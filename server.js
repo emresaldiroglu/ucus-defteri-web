@@ -232,9 +232,10 @@ const TOPLU_SURE_LIMITI_SAAT = 1000;
 
 // "Yenilikler" penceresi: yeni bir güncelleme eklendiğinde sürüm numarası artırılır,
 // kullanıcılar bir sonraki girişlerinde pencereyi bir kez görür. Yeni kayıtlara gösterilmez.
-const YENILIK_SURUMU = 12;
+const YENILIK_SURUMU = 13;
 const YENILIKLER = [
     { baslik: '🆕 Son eklenenler', maddeler: [
+        '🚁 Uçuş eklerken eğitim sınıflandırmasına AU(GŞ) seçeneği geldi. AU(SİM) ve AU(GŞ) uçuşları artık her temada sade beyaz yazıyla görünür; NVG gibi gece temalarında gece uçuşu (GGG) gibi yeşil görünmezler.',
         '🔦 Üstteki helikoptere fener (alta doğru soluk ışık) ve arkasında solan duman izi eklendi.',
         '🚁 Üstteki "Uçuş Logbook" satırında zaman zaman küçük bir helikopter geçiyor: logonun altından çıkıp düğmelerin altından sağa doğru uçuyor, sonra geri dönüp logonun altında kayboluyor. Sadece süs; "hareketi azalt" ayarı açıksa görünmez.',
         '🚁 Uçak simgeleri helikopter oldu: uygulamanın logosu, düğmelerdeki simgeler ve ana ekrana eklenen uygulama ikonu artık helikopter. Ana ekrandaki ikon, uygulamayı kaldırıp yeniden eklediğinde değişir.',
@@ -273,7 +274,7 @@ const YENILIKLER = [
 // Yeni bir özellik eklendiğinde buraya maddesi de eklenir.
 const KILAVUZ = [
     { baslik: '🚁 Uçuş ekleme', maddeler: [
-        { b: 'Yeni uçuş nasıl eklenir?', m: 'Ana ekrandaki "🚁 Yeni Uçuş Saati Girmek İçin Tıkla" şeridine dokun, form açılır. Tarihi, hava aracını, eğitim sınıflandırmasını (GGG, GŞ ya da AU(SİM)) ve süreyi seç, istersen görev açıklaması yaz, sonra "🚁 Uçuşu Ekle"ye bas. Kaydetmeden önce onay sorulur. Tarih kutusu her zaman bugünle açılır.' },
+        { b: 'Yeni uçuş nasıl eklenir?', m: 'Ana ekrandaki "🚁 Yeni Uçuş Saati Girmek İçin Tıkla" şeridine dokun, form açılır. Tarihi, hava aracını, eğitim sınıflandırmasını (GGG, GŞ, AU(SİM) ya da AU(GŞ)) ve süreyi seç, istersen görev açıklaması yaz, sonra "🚁 Uçuşu Ekle"ye bas. Kaydetmeden önce onay sorulur. Tarih kutusu her zaman bugünle açılır.' },
         { b: 'Süre nasıl girilir? (⏱️)', m: 'Süre kutusuna dokununca iPhone tarzı bir tekerlek açılır. Saati ve dakikayı parmağınla kaydırarak seç, "Tamam"a bas. Tek bir uçuş en fazla 24 saat olabilir.' },
         { b: '24 saati aşan toplu süre', y: true, m: 'Eski bir dönemden devreden toplam saati girmek istiyorsan süre kutusunun altındaki "24 saati aşan eskiye dönük toplu süre giriyorum" kutucuğunu işaretle. Tekerlek yerine saat ve dakika kutuları açılır (en fazla 1000 saat).\nBöyle kayıtlar listede "toplu" etiketiyle görünür, toplam saate ve dönem saatine dahil olur. İstatistikte uçuş sayısına ve ortalamaya katılmaz, şablon olarak kaydedilemez.' },
         { b: 'Son uçuşu kopyala (📋)', m: 'Form açıldığında en üstte listedeki son uçuşunun özeti ve "Son uçuşu kopyala" düğmesi durur. Basınca hava aracı, eğitim, süre ve açıklama forma yazılır. Tarihi ve süreyi kontrol edip uçuşu eklersin. Aynı tür uçuşları art arda girerken zaman kazandırır.' },
@@ -284,7 +285,7 @@ const KILAVUZ = [
         { b: 'Uçuşun tam açıklaması', m: 'Listede görev açıklaması kısaltılır. Bir uçuş satırına dokunursan altında tam açıklama açılır, tekrar dokununca kapanır.' },
         { b: '✏️ Uçuşu düzenleme', m: 'Satırdaki "✏️ Düzenle" düğmesi tarihi, hava aracını, eğitimi, süreyi ve açıklamayı değiştirmeni sağlar. "Kaydet"e basınca liste, dönem saati ve sayaçlar yeniden hesaplanır.' },
         { b: '🗑️ Silme ve geri alma', m: 'Silmeden önce onay sorulur. Silince bildirimde "Geri al" düğmesi çıkar, hemen basarsan uçuş yerine döner. Basmasan bile uçuş 30 gün boyunca "🗑️ Silinenler"de bekler, oradan geri getirebilirsin.' },
-        { b: '🌙 GGG ve ☀️ GŞ renkleri', m: 'GGG (gece görüş gözlüğü) uçuşları gece renginde ve 🌙 simgesiyle, GŞ (gündüz) uçuşları güneş renginde ve ☀️ simgesiyle listelenir. AU(SİM) uçuşları sade görünür. Böylece uçuş türlerini bir bakışta ayırt edersin.' },
+        { b: '🌙 GGG ve ☀️ GŞ renkleri', m: 'GGG (gece görüş gözlüğü) uçuşları gece renginde ve 🌙 simgesiyle, GŞ (gündüz) uçuşları güneş renginde ve ☀️ simgesiyle listelenir. AU(SİM) ve AU(GŞ) uçuşları sade, beyaz yazıyla görünür (hangi tema olursa olsun gece uçuşu gibi görünmezler). Böylece uçuş türlerini bir bakışta ayırt edersin.' },
         { b: 'Sayfalar', m: 'Açık liste her sayfada 10 uçuş gösterir. Listenin altındaki sayı düğmeleriyle diğer sayfalara geçersin.' }
     ]},
     { baslik: '🔍 Arama ve raporlar', maddeler: [
@@ -378,7 +379,7 @@ function adminMi(email) {
 const DONEM_HEDEF_SAAT = 140;
 const IZINLI_TARIH_ALANLARI = ['muayene1Tarih', 'muayene4Tarih', 'aletKartTarih', 'standTarih'];
 const HAVA_ARACLARI_LISTESI = ['s70', 's70i', 't70', 'atak', 'mi17', 'gökbey', 'cayrokopter', 'ab-205'];
-const EGITIM_TIPLERI = ['ggg', 'gş', 'au(sim)'];
+const EGITIM_TIPLERI = ['ggg', 'gş', 'au(sim)', 'au(gş)'];
 const KAN_GRUPLARI = ['A Rh+', 'A Rh-', 'B Rh+', 'B Rh-', 'AB Rh+', 'AB Rh-', '0 Rh+', '0 Rh-'];
 const AYLAR = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
 
@@ -710,6 +711,8 @@ function tarihSayaciHtml(baslangicTarihi, periyotYil, etiket, alan) {
 function ucusTemasi(egitimTipi) {
     if (egitimTipi === 'ggg') return { sinif: ' tema-ay', ikon: '<span class="tema-ikon" aria-hidden="true">🌙</span>' };
     if (egitimTipi === 'gş') return { sinif: ' tema-gunes', ikon: '<span class="tema-ikon" aria-hidden="true">☀️</span>' };
+    // AU(SİM) ve AU(GŞ): hangi tema olursa olsun sade beyaz satır (gece/gündüz renkleri kullanılmaz)
+    if (egitimTipi === 'au(sim)' || egitimTipi === 'au(gş)') return { sinif: ' tema-notr', ikon: '' };
     return { sinif: '', ikon: '' };
 }
 

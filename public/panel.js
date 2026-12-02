@@ -143,7 +143,7 @@
             kap.appendChild(eleman('div', 'bos-mesaj', 'Bu dönemde uçuş kaydı bulunmamaktadır.'));
         } else {
             panelVeri.donemUcuslari.forEach(function (f) {
-                var tema = f.egitimTipi === 'ggg' ? ' tema-ay' : (f.egitimTipi === 'gş' ? ' tema-gunes' : '');
+                var tema = f.egitimTipi === 'ggg' ? ' tema-ay' : (f.egitimTipi === 'gş' ? ' tema-gunes' : ((f.egitimTipi === 'au(sim)' || f.egitimTipi === 'au(gş)') ? ' tema-notr' : ''));
                 var ikon = f.egitimTipi === 'ggg' ? '🌙 ' : (f.egitimTipi === 'gş' ? '☀️ ' : '');
                 var satir = eleman('div', 'liste-satir' + tema);
                 var sol = document.createElement('div');
@@ -777,7 +777,7 @@
         }
 
         var toplam = 0, tekilSayi = 0, tekilToplam = 0, topluSayi = 0, topluDk = 0;
-        var aylar = {}, donemToplam = {}, tipler = { ggg: 0, 'gş': 0, 'au(sim)': 0 }, araclar = {};
+        var aylar = {}, donemToplam = {}, tipler = { ggg: 0, 'gş': 0, 'au(sim)': 0, 'au(gş)': 0 }, araclar = {};
         liste.forEach(function (f) {
             var dk = sureDakika(f.sure);
             toplam += dk;
@@ -833,7 +833,7 @@
         // Tür dağılımı
         kap.appendChild(eleman('div', 'ist-baslik', 'Uçuş türü dağılımı'));
         var dagilim = eleman('div', 'ist-dagilim');
-        var etiketler = [['ggg', '🌙 GGG', 'd-ggg'], ['gş', '☀️ GŞ', 'd-gs'], ['au(sim)', '🖥️ Sim', 'd-sim']];
+        var etiketler = [['ggg', '🌙 GGG', 'd-ggg'], ['gş', '☀️ GŞ', 'd-gs'], ['au(sim)', '🖥️ Sim', 'd-sim'], ['au(gş)', 'AU GŞ', 'd-augs']];
         var lejant = eleman('div', 'ist-lejant');
         etiketler.forEach(function (t) {
             var yuzde = toplam ? Math.round((tipler[t[0]] / toplam) * 100) : 0;
@@ -1171,7 +1171,7 @@
             return;
         }
         sonuc.liste.forEach(function (f) {
-            var tema = f.egitimTipi === 'ggg' ? ' tema-ay' : (f.egitimTipi === 'gş' ? ' tema-gunes' : '');
+            var tema = f.egitimTipi === 'ggg' ? ' tema-ay' : (f.egitimTipi === 'gş' ? ' tema-gunes' : ((f.egitimTipi === 'au(sim)' || f.egitimTipi === 'au(gş)') ? ' tema-notr' : ''));
             var ikon = f.egitimTipi === 'ggg' ? '🌙 ' : (f.egitimTipi === 'gş' ? '☀️ ' : '');
             var satir = eleman('div', 'cop-satir' + tema);
             var sol = document.createElement('div');
@@ -1362,6 +1362,7 @@
                 if (tipler['ggg']) noktalar.appendChild(eleman('i', 'n-ay'));
                 if (tipler['gş']) noktalar.appendChild(eleman('i', 'n-gunes'));
                 if (tipler['au(sim)']) noktalar.appendChild(eleman('i', 'n-sim'));
+                if (tipler['au(gş)']) noktalar.appendChild(eleman('i', 'n-augs'));
                 hucre.appendChild(noktalar);
                 hucre.appendChild(eleman('span', 'tk-sure', Math.floor(dk / 60) + ':' + iki(dk % 60)));
             }
@@ -1399,7 +1400,7 @@
         if (!ucuslar.length && !ajGunu.length) kap.appendChild(eleman('div', 'tk-ipucu', 'Bu günde kayıt yok.'));
         else if (!ucuslar.length) kap.appendChild(eleman('div', 'tk-ipucu', 'Bu günde uçuş kaydı yok.'));
         ucuslar.forEach(function (u) {
-            var tema = u.egitim === 'ggg' ? ' tema-ay' : (u.egitim === 'gş' ? ' tema-gunes' : '');
+            var tema = u.egitim === 'ggg' ? ' tema-ay' : (u.egitim === 'gş' ? ' tema-gunes' : ((u.egitim === 'au(sim)' || u.egitim === 'au(gş)') ? ' tema-notr' : ''));
             var ikon = u.egitim === 'ggg' ? '🌙 ' : (u.egitim === 'gş' ? '☀️ ' : '');
             var satir = eleman('div', 'liste-satir' + tema);
             var sol = document.createElement('div');
