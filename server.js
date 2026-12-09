@@ -1662,6 +1662,85 @@ app.delete('/api/ajanda-sil', oturumGerekli, async (req, res) => {
     } catch (e) { res.json({ success: false }); }
 });
 
+// Harita noktaları: her kullanıcı yalnızca kendi noktalarını görür, ekler, düzenler ve siler
+const HARITA_NOKTA_LIMITI = 2000;
+const HARITA_RENKLERI = ['kirmizi', 'mavi', 'yesil', 'sari', 'mor', 'turuncu'];
+const HaritaNoktaSchema = new mongoose.Schema({
+    userEmail: String,
+    ad: String,
+    not: String,
+    renk: String,
+    lat: Number,
+    lon: Number,
+    olusturma: { type: Date, default: Date.now }
+});
+HaritaNoktaSchema.index({ userEmail: 1, olusturma: -1 });
+const HaritaNokta = mongoose.model('HaritaNokta', HaritaNoktaSchema, 'harita_noktalar');
+
+function haritaMetniTemizle(v, enFazla, satirSonuIzinli) {
+    if (!metinMi(v)) return '';
+    const desen = satirSonuIzinli ? /[\u0000-\u0009\u000b-\u001f\u007f]/g : /[\u0000-\u001f\u007f]/g;
+    return v.replace(desen, ' ').trim().substring(0, enFazla);
+}
+
+function haritaNoktaDogrula(g) {
+    g = g || {};
+    const lat = Number(g.lat), lon = Number(g.lon);
+    if (g.lat === '' || g.lat === null || !Number.isFinite(lat) || lat < -90 || lat > 90) return { hata: 'Enlem -90 ile 90 arasında olmalı.' };
+    if (g.lon === '' || g.lon === null || !Number.isFinite(lon) || lon < -180 || lon > 180) return { hata: 'Boylam -180 ile 180 arasında olmalı.' };
+    const ad = haritaMetniTemizle(g.ad, 60, false);
+    if (!ad) return { hata: 'Nokta adı gerekli.' };
+    const renk = HARITA_RENKLERI.includes(g.renk) ? g.renk : 'kirmizi';
+    return { veri: { ad, not: haritaMetniTemizle(g.not, 500, true), renk, lat: Math.round(lat * 1e6) / 1e6, lon: Math.round(lon * 1e6) / 1e6 } };
+}
+
+async function haritaYanit(res, email) {
+    const liste = await HaritaNokta.find({ userEmail: email }).sort({ olusturma: -1 }).lean();
+    res.json({
+        success: true,
+        noktalar: liste.map(n => ({ id: String(n._id), ad: n.ad, not: n.not || '', renk: n.renk || 'kirmizi', lat: n.lat, lon: n.lon }))
+    });
+}
+
+app.get('/api/harita-noktalar', oturumGerekli, async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    try { await haritaYanit(res, req.oturumEmail); } catch (e) { res.json({ success: false, message: 'Noktalar yüklenemedi.' }); }
+});
+
+app.post('/api/harita-nokta-ekle', oturumGerekli, async (req, res) => {
+    const d = haritaNoktaDogrula(req.body);
+    if (d.hata) return res.json({ success: false, message: d.hata });
+    try {
+        const adet = await HaritaNokta.countDocuments({ userEmail: req.oturumEmail });
+        if (adet >= HARITA_NOKTA_LIMITI) return res.json({ success: false, message: `En fazla ${HARITA_NOKTA_LIMITI} nokta kaydedilebilir. Eskilerini silin.` });
+        await new HaritaNokta({ userEmail: req.oturumEmail, ...d.veri }).save();
+        await haritaYanit(res, req.oturumEmail);
+    } catch (e) { res.json({ success: false, message: 'Nokta kaydedilemedi.' }); }
+});
+
+app.post('/api/harita-nokta-guncelle', oturumGerekli, async (req, res) => {
+    const g = req.body || {};
+    if (!metinMi(g.id) || !mongoose.isValidObjectId(g.id)) return res.json({ success: false, message: 'Geçersiz nokta.' });
+    const d = haritaNoktaDogrula(g);
+    if (d.hata) return res.json({ success: false, message: d.hata });
+    try {
+        // Yalnızca oturumdaki kullanıcının kendi noktası değiştirilebilir
+        const sonuc = await HaritaNokta.updateOne({ _id: g.id, userEmail: req.oturumEmail }, { $set: d.veri });
+        const eslesen = (sonuc && (sonuc.matchedCount !== undefined ? sonuc.matchedCount : sonuc.n)) || 0;
+        if (!eslesen) return res.json({ success: false, message: 'Nokta bulunamadı.' });
+        await haritaYanit(res, req.oturumEmail);
+    } catch (e) { res.json({ success: false, message: 'Nokta güncellenemedi.' }); }
+});
+
+app.delete('/api/harita-nokta-sil', oturumGerekli, async (req, res) => {
+    const { id } = req.body || {};
+    if (!metinMi(id) || !mongoose.isValidObjectId(id)) return res.json({ success: false, message: 'Geçersiz nokta.' });
+    try {
+        await HaritaNokta.deleteOne({ _id: id, userEmail: req.oturumEmail });
+        await haritaYanit(res, req.oturumEmail);
+    } catch (e) { res.json({ success: false, message: 'Nokta silinemedi.' }); }
+});
+
 app.post('/api/add-template', oturumGerekli, async (req, res) => {
     const g = req.body || {};
     const ad = metinMi(g.ad) ? g.ad.replace(/[\u0000-\u001f\u007f]/g, '').trim() : '';
@@ -2015,6 +2094,7 @@ app.delete('/api/admin/kullanici', adminApiGerekli, async (req, res) => {
         const ucusSonuc = await Flight.deleteMany({ userEmail: emailFiltresi(email) });
         await DeletedFlight.deleteMany({ userEmail: emailFiltresi(email) });
         await Ajanda.deleteMany({ userEmail: emailFiltresi(email) });
+        await HaritaNokta.deleteMany({ userEmail: emailFiltresi(email) });
         const tarihSonuc = await ReportDate.deleteMany({ userEmail: emailFiltresi(email) });
         await User.deleteOne({ email });
 

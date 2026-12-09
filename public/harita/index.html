@@ -13,8 +13,9 @@
     --muted: #5b6b65;
     --line: #d5dcd9;
     --accent: #0b7a5a;
-    --me: #1668e3;
+    --on-accent: #ffffff;
     --cross: #d4342c;
+    --hover: #eef3f1;
   }
   @media (prefers-color-scheme: dark) {
     :root {
@@ -24,8 +25,9 @@
       --muted: #8fa39b;
       --line: #28352f;
       --accent: #3ccf9f;
-      --me: #5c9bff;
+      --on-accent: #04251b;
       --cross: #ff6a5f;
+      --hover: #1d2824;
     }
   }
   * { box-sizing: border-box; }
@@ -38,6 +40,11 @@
     flex-direction: column;
     overflow: hidden;
   }
+  button, input, textarea { font: inherit; color: inherit; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible, a:focus-visible {
+    outline: 3px solid var(--accent); outline-offset: 2px;
+  }
+
   #mapwrap { position: relative; flex: 1; min-height: 0; }
   #map { position: absolute; inset: 0; background: var(--bg); }
 
@@ -54,89 +61,251 @@
   #cross::before { left: 50%; top: 0; width: 2px; height: 100%; margin-left: -1px; }
   #cross::after { top: 50%; left: 0; height: 2px; width: 100%; margin-top: -1px; }
 
+  /* Leaflet kontrolleri tema renklerine uyar */
+  .leaflet-top { top: env(safe-area-inset-top, 0px); }
+  .leaflet-bar a, .leaflet-control-layers {
+    background: var(--panel); color: var(--fg); border-color: var(--line);
+  }
+  .leaflet-bar a:hover { background: var(--hover); }
+  .leaflet-control-layers-expanded { padding: 8px 10px; }
+  .leaflet-control-layers-toggle {
+    width: 34px; height: 34px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b6b65' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M12 3l9 5-9 5-9-5z'/%3E%3Cpath d='M3 12.5l9 5 9-5'/%3E%3Cpath d='M3 17l9 5 9-5'/%3E%3C/svg%3E");
+    background-size: 22px 22px; background-position: center; background-repeat: no-repeat;
+  }
+  .leaflet-control-attribution { background: color-mix(in srgb, var(--panel) 82%, transparent); color: var(--muted); font-size: 10px; }
+  .leaflet-control-attribution a { color: var(--muted); }
+  .leaflet-control-scale-line { background: color-mix(in srgb, var(--panel) 82%, transparent); color: var(--fg); border-color: var(--fg); }
+  .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--panel); color: var(--fg); }
+  .leaflet-popup-content { margin: 12px 14px; }
+  .pin { background: none; border: 0; }
+  .pin svg { display: block; filter: drop-shadow(0 1px 2px rgba(0,0,0,.45)); }
+
+  /* Üst arama çubuğu */
+  .ust {
+    position: absolute; z-index: 900; left: 10px; right: 56px;
+    top: calc(10px + env(safe-area-inset-top, 0px));
+    display: flex; flex-direction: column; gap: 8px; pointer-events: none;
+  }
+  .ust > * { pointer-events: auto; }
+  .arama {
+    display: flex; align-items: stretch; margin: 0;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,.25); overflow: hidden;
+  }
+  .arama input {
+    flex: 1; min-width: 0; border: 0; background: transparent; padding: 12px; font-size: 16px;
+  }
+  .arama input:focus-visible { outline-offset: -3px; }
+  .ikon {
+    width: 44px; flex: none; border: 0; border-left: 1px solid var(--line);
+    background: none; cursor: pointer; display: grid; place-items: center;
+  }
+  .ikon:hover { background: var(--hover); }
+  .ikon svg { width: 21px; height: 21px; }
+  .ikon[disabled] { opacity: .5; cursor: default; }
+
+  .kart {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+    box-shadow: 0 2px 8px rgba(0,0,0,.25); max-height: 52vh; overflow: auto; overscroll-behavior: contain;
+  }
+  .kart[hidden] { display: none; }
+  .satir {
+    display: flex; align-items: center; gap: 10px; width: 100%; text-align: left;
+    padding: 10px 12px; border: 0; border-bottom: 1px solid var(--line);
+    background: none; cursor: pointer; font-size: 14px;
+  }
+  .satir:last-child { border-bottom: 0; }
+  .satir:hover { background: var(--hover); }
+  .satir .metin { min-width: 0; flex: 1; }
+  .satir .ad { display: block; font-weight: 600; overflow-wrap: anywhere; }
+  .satir .alt { display: block; font: 12px ui-monospace, Menlo, Consolas, monospace; color: var(--muted); overflow-wrap: anywhere; }
+  .nokta-renk { width: 14px; height: 14px; border-radius: 50%; flex: none; border: 2px solid var(--panel); box-shadow: 0 0 0 1px var(--line); }
+  .mesaj { margin: 0; padding: 12px; font-size: 14px; color: var(--muted); }
+  .kart .mesaj + .btn { margin: 0 12px 12px; }
+  .cekmece-ust { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel); }
+  .cekmece-ust strong { flex: 1; }
+  .cekmece-ust a { font-size: 13px; color: var(--accent); }
+  .mini { border: 0; background: none; cursor: pointer; font-size: 20px; line-height: 1; padding: 4px 8px; border-radius: 6px; }
+  .mini:hover { background: var(--hover); }
+  #noktaFiltre { display: block; width: calc(100% - 24px); margin: 8px 12px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); font-size: 16px; }
+
   .fab {
     position: absolute; z-index: 900; right: 12px;
-    width: 46px; height: 46px; border-radius: 50%;
     border: 1px solid var(--line); background: var(--panel); color: var(--fg);
     display: grid; place-items: center; cursor: pointer;
     box-shadow: 0 2px 8px rgba(0,0,0,.25);
   }
-  .fab:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-  #btnLocate { bottom: 14px; }
-  #btnLayer { bottom: 68px; font-size: 11px; font-weight: 700; letter-spacing: .02em; }
-  .fab svg { width: 22px; height: 22px; }
+  #btnLocate { bottom: 14px; width: 46px; height: 46px; border-radius: 50%; }
+  #btnLocate svg { width: 22px; height: 22px; }
+  #btnEkle {
+    bottom: 68px; height: 46px; padding: 0 16px; border-radius: 23px;
+    background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 700;
+    display: flex; align-items: center; gap: 6px;
+  }
 
+  #toast {
+    position: absolute; left: 50%; top: calc(66px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); z-index: 1000;
+    background: var(--panel); color: var(--fg); border: 1px solid var(--line);
+    padding: 6px 12px; border-radius: 6px; font-size: 13px; box-shadow: 0 2px 8px rgba(0,0,0,.25);
+    max-width: calc(100% - 24px); text-align: center;
+  }
+  #toast[hidden] { display: none; }
+
+  /* Alt bilgi paneli */
   #panel {
     background: var(--panel);
     border-top: 1px solid var(--line);
     padding: 10px max(14px, env(safe-area-inset-left, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px));
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
     gap: 8px 14px;
   }
-  .cell { min-width: 0; text-align: left; background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; }
-  .cell:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+  .cell { min-width: 0; text-align: left; background: none; border: 0; padding: 0; cursor: pointer; }
   .cell.wide { grid-column: 1 / -1; }
   .lbl { display: block; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
   .val {
     display: block; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-    font-variant-numeric: tabular-nums; font-size: 17px; font-weight: 600;
+    font-variant-numeric: tabular-nums; font-size: 15px; font-weight: 600;
     overflow-wrap: anywhere;
   }
-  .val.big { font-size: 21px; color: var(--accent); }
+  .val.big { font-size: 22px; color: var(--accent); }
   .sub { display: block; font-size: 12px; color: var(--muted); font-family: ui-monospace, Menlo, Consolas, monospace; }
   #me { grid-column: 1 / -1; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 6px; }
-  #toast {
-    position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 950;
-    background: var(--panel); color: var(--fg); border: 1px solid var(--line);
-    padding: 6px 12px; border-radius: 6px; font-size: 13px; box-shadow: 0 2px 8px rgba(0,0,0,.25);
-    max-width: calc(100% - 24px);
-  }
-  #toast[hidden] { display: none; }
   @media (min-width: 640px) {
-    #panel { grid-template-columns: 1.1fr 1.3fr 1fr; }
+    #panel { grid-template-columns: 1.3fr 1.1fr 1fr; }
     .cell.wide { grid-column: auto; }
   }
+
+  /* Düğmeler, popup ve diyalog */
+  .btn {
+    padding: 9px 14px; border-radius: 8px; border: 1px solid var(--line);
+    background: var(--panel); cursor: pointer; font-size: 14px; text-decoration: none; display: inline-block;
+  }
+  .btn:hover { background: var(--hover); }
+  .btn.birincil { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 600; }
+  .btn.tehlike { color: var(--cross); border-color: var(--cross); }
+  .btn[disabled] { opacity: .6; cursor: default; }
+  .pp { min-width: 180px; max-width: 250px; }
+  .pp strong { display: block; overflow-wrap: anywhere; }
+  .pp-not { margin: 6px 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; }
+  .pp-kod { font: 12px ui-monospace, Menlo, Consolas, monospace; color: var(--muted); cursor: pointer; margin-top: 4px; overflow-wrap: anywhere; }
+  .pp-bt { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .pp-bt .btn { padding: 6px 10px; font-size: 13px; }
+
+  dialog {
+    border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--fg);
+    padding: 0; width: min(440px, calc(100% - 24px)); max-height: calc(100% - 24px);
+  }
+  dialog::backdrop { background: rgba(0,0,0,.55); }
+  dialog form { padding: 16px; margin: 0; }
+  dialog h2 { margin: 0 0 4px; font-size: 18px; }
+  dialog .alan { display: block; margin-top: 12px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  dialog input[type=text], dialog textarea {
+    display: block; width: 100%; margin-top: 4px; padding: 10px; border: 1px solid var(--line);
+    border-radius: 8px; background: var(--bg); font-size: 16px; text-transform: none; letter-spacing: 0;
+  }
+  dialog textarea { resize: vertical; }
+  .konum-satir { display: flex; gap: 8px; align-items: stretch; }
+  .konum-satir input { flex: 1; min-width: 0; }
+  .konum-satir .btn { margin-top: 4px; white-space: nowrap; }
+  .renkler { display: flex; gap: 10px; margin-top: 8px; flex-wrap: wrap; }
+  .renk-sec { position: relative; display: inline-block; width: 30px; height: 30px; cursor: pointer; }
+  .renk-sec input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+  .renk-sec span { display: block; width: 100%; height: 100%; border-radius: 50%; }
+  .renk-sec input:checked + span { box-shadow: 0 0 0 3px var(--panel), 0 0 0 5px var(--fg); }
+  .renk-sec input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 4px; }
+  .hata { margin: 12px 0 0; color: var(--cross); font-size: 14px; }
+  .hata[hidden] { display: none; }
+  .dlg-bt { display: flex; gap: 8px; margin-top: 16px; align-items: center; flex-wrap: wrap; }
+  .dlg-bt .bosluk { flex: 1; }
+  .dlg-bt .btn[hidden] { display: none; }
 </style>
 </head>
 <body>
   <div id="mapwrap">
     <div id="map"></div>
     <div id="cross" aria-hidden="true"></div>
-    <div id="toast" hidden></div>
-    <button class="fab" id="btnLayer" type="button" aria-label="Harita türünü değiştir">UYDU</button>
+
+    <div class="ust">
+      <form id="aramaForm" class="arama" role="search" autocomplete="off">
+        <input id="aramaKutu" type="search" enterkeyhint="search" placeholder="Adres, koordinat, MGRS" aria-label="Adres, koordinat veya MGRS ara">
+        <button type="submit" class="ikon" id="btnAra" aria-label="Ara">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        </button>
+        <button type="button" class="ikon" id="btnNoktalar" aria-label="Noktalarım" aria-expanded="false" aria-controls="cekmece">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0113 0c0 5-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>
+        </button>
+      </form>
+      <div id="sonuclar" class="kart" role="listbox" aria-label="Arama sonuçları" hidden></div>
+      <aside id="cekmece" class="kart" aria-label="Noktalarım" hidden>
+        <div class="cekmece-ust">
+          <strong>Noktalarım<span id="cekmeceSayi"></span></strong>
+          <a href="/">Panele dön</a>
+          <button type="button" class="mini" id="cekmeceKapat" aria-label="Kapat">×</button>
+        </div>
+        <div id="cekmeceIcerik"></div>
+      </aside>
+    </div>
+
+    <div id="toast" role="status" hidden></div>
+    <button class="fab" id="btnEkle" type="button">＋ Nokta</button>
     <button class="fab" id="btnLocate" type="button" aria-label="Konumuma git">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
     </button>
   </div>
 
   <div id="panel">
+    <button class="cell wide" id="cMgrs" type="button" title="Kopyalamak için dokunun">
+      <span class="lbl">MGRS</span>
+      <span class="val big" id="vMgrs">–</span>
+    </button>
     <button class="cell" id="cLatLon" type="button" title="Kopyalamak için dokunun">
       <span class="lbl">Enlem / Boylam</span>
       <span class="val" id="vLatLon">–</span>
       <span class="sub" id="vDms">&nbsp;</span>
     </button>
-    <button class="cell" id="cMgrs" type="button" title="Kopyalamak için dokunun">
-      <span class="lbl">MGRS</span>
-      <span class="val big" id="vMgrs">–</span>
-    </button>
-    <button class="cell wide" id="cAlt" type="button" title="Kopyalamak için dokunun">
+    <button class="cell" id="cAlt" type="button" title="Kopyalamak için dokunun">
       <span class="lbl">İrtifa (deniz seviyesinden)</span>
       <span class="val" id="vAlt">–</span>
     </button>
     <div id="me">Konumum aranıyor…</div>
   </div>
 
+  <dialog id="dlg" aria-labelledby="dlgBaslik">
+    <form id="dlgForm" novalidate>
+      <h2 id="dlgBaslik">Yeni nokta</h2>
+      <label class="alan" for="dlgAd">Ad</label>
+      <input id="dlgAd" type="text" maxlength="60" autocomplete="off">
+      <label class="alan" for="dlgKonum">Konum (enlem boylam, derece veya MGRS)</label>
+      <div class="konum-satir">
+        <input id="dlgKonum" type="text" autocomplete="off" inputmode="text">
+        <button type="button" class="btn" id="dlgMerkez">Artı işaretine al</button>
+      </div>
+      <label class="alan" for="dlgNot">Not</label>
+      <textarea id="dlgNot" rows="3" maxlength="500"></textarea>
+      <div class="alan" id="renkEtiket">Renk</div>
+      <div class="renkler" id="renkler" role="radiogroup" aria-labelledby="renkEtiket"></div>
+      <p id="dlgHata" class="hata" role="alert" hidden></p>
+      <div class="dlg-bt">
+        <button type="button" class="btn tehlike" id="dlgSil" hidden>Sil</button>
+        <span class="bosluk"></span>
+        <button type="button" class="btn" id="dlgIptal">Vazgeç</button>
+        <button type="submit" class="btn birincil" id="dlgKaydet">Kaydet</button>
+      </div>
+    </form>
+  </dialog>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script>
-// MGRS-START
+// GEO-START
 const D2R = Math.PI / 180;
 const MGRS_BANDS = 'CDEFGHJKLMNPQRSTUVWX';
 const COL_SETS = ['ABCDEFGH', 'JKLMNPQR', 'STUVWXYZ'];
 const ROW_LETTERS = 'ABCDEFGHJKLMNPQRSTUV';
+const WGS_A = 6378137, WGS_F = 1 / 298.257223563, UTM_K0 = 0.9996;
 
 function latLonToUTM(lat, lon) {
-  const a = 6378137, f = 1 / 298.257223563, k0 = 0.9996;
   let zone = Math.floor((lon + 180) / 6) + 1;
   if (lat >= 56 && lat < 64 && lon >= 3 && lon < 12) zone = 32;
   if (lat >= 72 && lat < 84) {
@@ -146,15 +315,15 @@ function latLonToUTM(lat, lon) {
     else if (lon >= 33 && lon < 42) zone = 37;
   }
   const lon0 = ((zone - 1) * 6 - 180 + 3) * D2R;
-  const n = f / (2 - f);
+  const n = WGS_F / (2 - WGS_F);
   const n2 = n * n, n3 = n2 * n, n4 = n3 * n;
-  const A = a / (1 + n) * (1 + n2 / 4 + n4 / 64);
+  const A = WGS_A / (1 + n) * (1 + n2 / 4 + n4 / 64);
   const alpha = [
     n / 2 - 2 * n2 / 3 + 5 * n3 / 16,
     13 * n2 / 48 - 3 * n3 / 5,
     61 * n3 / 240
   ];
-  const e = Math.sqrt(f * (2 - f));
+  const e = Math.sqrt(WGS_F * (2 - WGS_F));
   const phi = lat * D2R, lam = lon * D2R - lon0;
   const sphi = Math.sin(phi);
   const t = Math.sinh(Math.atanh(sphi) - e * Math.atanh(e * sphi));
@@ -165,10 +334,30 @@ function latLonToUTM(lat, lon) {
     xi += alpha[j - 1] * Math.sin(2 * j * xi0) * Math.cosh(2 * j * eta0);
     eta += alpha[j - 1] * Math.cos(2 * j * xi0) * Math.sinh(2 * j * eta0);
   }
-  let easting = k0 * A * eta + 500000;
-  let northing = k0 * A * xi;
+  let easting = UTM_K0 * A * eta + 500000;
+  let northing = UTM_K0 * A * xi;
   if (northing < 0) northing += 10000000;
   return { zone, easting, northing };
+}
+
+function utmToLatLon(zone, easting, northing, south) {
+  const n = WGS_F / (2 - WGS_F), n2 = n * n, n3 = n2 * n, n4 = n3 * n;
+  const A = WGS_A / (1 + n) * (1 + n2 / 4 + n4 / 64);
+  const beta = [n / 2 - 2 * n2 / 3 + 37 * n3 / 96, n2 / 48 + n3 / 15, 17 * n3 / 480];
+  const delta = [2 * n - 2 * n2 / 3 - 2 * n3, 7 * n2 / 3 - 8 * n3 / 5, 56 * n3 / 15];
+  const xi = (south ? northing - 10000000 : northing) / (UTM_K0 * A);
+  const eta = (easting - 500000) / (UTM_K0 * A);
+  let xi0 = xi, eta0 = eta;
+  for (let j = 1; j <= 3; j++) {
+    xi0 -= beta[j - 1] * Math.sin(2 * j * xi) * Math.cosh(2 * j * eta);
+    eta0 -= beta[j - 1] * Math.cos(2 * j * xi) * Math.sinh(2 * j * eta);
+  }
+  const chi = Math.asin(Math.sin(xi0) / Math.cosh(eta0));
+  let phi = chi;
+  for (let j = 1; j <= 3; j++) phi += delta[j - 1] * Math.sin(2 * j * chi);
+  const lon0 = ((zone - 1) * 6 - 180 + 3) * D2R;
+  const lam = Math.atan2(Math.sinh(eta0), Math.cos(xi0));
+  return { lat: phi / D2R, lon: (lon0 + lam) / D2R };
 }
 
 function latLonToMGRS(lat, lon) {
@@ -182,8 +371,109 @@ function latLonToMGRS(lat, lon) {
   const nn = String(Math.floor(u.northing % 100000)).padStart(5, '0');
   return { zone: u.zone, band, col, row, e, n: nn };
 }
-// MGRS-END
 
+// "35T PF 66370 41552" gibi MGRS metnini enlem/boylama çevirir (2 ile 10 hane, çift sayıda)
+function mgrsToLatLon(str) {
+  const m = String(str).replace(/\s+/g, '').toUpperCase().match(/^(\d{1,2})([C-HJ-NP-X])([A-HJ-NP-Z])([A-HJ-NP-V])(\d*)$/);
+  if (!m || m[5].length % 2 || m[5].length > 10) return null;
+  const zone = parseInt(m[1], 10);
+  if (zone < 1 || zone > 60) return null;
+  const bandIdx = MGRS_BANDS.indexOf(m[2]);
+  const colIdx = COL_SETS[(zone - 1) % 3].indexOf(m[3]);
+  let rowIdx = ROW_LETTERS.indexOf(m[4]);
+  if (bandIdx < 0 || colIdx < 0 || rowIdx < 0) return null;
+  rowIdx = (rowIdx - (zone % 2 === 0 ? 5 : 0) + 20) % 20;
+  const half = m[5].length / 2;
+  const cell = Math.pow(10, 5 - half);
+  const ePart = half ? parseInt(m[5].slice(0, half), 10) * cell : 0;
+  const nPart = half ? parseInt(m[5].slice(half), 10) * cell : 0;
+  const shift = cell / 2; // karenin ortası (tam haneli girişte 0,5 m, yuvarlama kayması olmaz)
+  const easting = (colIdx + 1) * 100000 + ePart + shift;
+  const baseN = rowIdx * 100000 + nPart + shift;
+  const south = bandIdx < 10; // C..M güney, N..X kuzey
+  const minLat = -80 + bandIdx * 8;
+  const maxLat = bandIdx === 19 ? 84 : minLat + 8;
+  for (let k = 0; k < 5; k++) {
+    const northing = baseN + k * 2000000;
+    if (northing > 10000000) break;
+    const p = utmToLatLon(zone, easting, northing, south);
+    // Bant sınırında kare ortası birkaç metre taşabilir; 2 bin km'lik tekrar döngüsünden çok küçük bir pay bırakılır
+    if (p.lat >= minLat - 2e-4 && p.lat < maxLat + 2e-4) return p;
+  }
+  return null;
+}
+
+// 39°12'30.5"N 27°05'10"E, N39 12 30 E27 05 10, 39.5N 27.1E (K/G/D/B Türkçe yön harfleri de olur)
+function dmsParcala(s) {
+  const t = s.trim().toUpperCase();
+  let m = t.match(/^([^NSEWKGDB]+?)\s*([NSKG])\s*[,;]?\s*([^NSEWKGDB]+?)\s*([EWDB])$/);
+  if (m) return [m[1], m[2], m[3], m[4]];
+  m = t.match(/^([NSKG])\s*([^NSEWKGDB]+?)\s*[,;]?\s*([EWDB])\s*([^NSEWKGDB]+)$/);
+  if (m) return [m[2], m[1], m[4], m[3]];
+  return null;
+}
+function dereceDeger(txt, yon) {
+  const parcalar = txt.replace(/[°º'′’"″”:]/g, ' ').replace(/,/g, '.').trim().split(/\s+/);
+  if (!parcalar[0] || parcalar.length > 3) return null;
+  const sayilar = parcalar.map(Number);
+  if (sayilar.some(x => !Number.isFinite(x))) return null;
+  const d = sayilar[0], mi = sayilar[1] || 0, sn = sayilar[2] || 0;
+  if (mi < 0 || mi >= 60 || sn < 0 || sn >= 60) return null;
+  let v = Math.abs(d) + mi / 60 + sn / 3600;
+  if (d < 0 || 'SGWB'.includes(yon)) v = -v;
+  return v;
+}
+function sayiAyir(s) {
+  s = s.trim();
+  let parcalar;
+  if (s.includes(';')) parcalar = s.split(';');
+  else if (/,\s/.test(s)) parcalar = s.split(/,\s+/);
+  else if ((s.match(/,/g) || []).length === 1 && !/\s/.test(s)) parcalar = s.split(',');
+  else parcalar = s.split(/\s+/);
+  return parcalar.length === 2 ? parcalar.map(p => p.trim()) : null;
+}
+const KOORD_HATA = 'Enlem -90 ile 90, boylam -180 ile 180 arasında olmalı. Önce enlem yazın.';
+
+// null: koordinat değil (adres olarak aranır) | { hata } | { lat, lon, tip }
+function parseCoordinate(text) {
+  const s = String(text).trim();
+  if (!s) return null;
+  const sikisik = s.replace(/\s+/g, '').toUpperCase();
+  if (/^\d{1,2}[C-HJ-NP-X][A-HJ-NP-Z][A-HJ-NP-V](\d{2}|\d{4}|\d{6}|\d{8}|\d{10})$/.test(sikisik)) {
+    const p = mgrsToLatLon(sikisik);
+    return p ? { lat: p.lat, lon: p.lon, tip: 'MGRS' } : { hata: 'Bu MGRS değeri geçerli bir kare göstermiyor.' };
+  }
+  const dms = dmsParcala(s);
+  if (dms) {
+    const lat = dereceDeger(dms[0], dms[1]), lon = dereceDeger(dms[2], dms[3]);
+    if (lat !== null && lon !== null) {
+      if (Math.abs(lat) > 90 || Math.abs(lon) > 180) return { hata: KOORD_HATA };
+      return { lat, lon, tip: 'Derece' };
+    }
+  }
+  const cift = sayiAyir(s);
+  if (cift && cift.every(p => /^[+-]?\d+(?:[.,]\d+)?$/.test(p))) {
+    const lat = parseFloat(cift[0].replace(',', '.')), lon = parseFloat(cift[1].replace(',', '.'));
+    if (Math.abs(lat) > 90 || Math.abs(lon) > 180) return { hata: KOORD_HATA };
+    return { lat, lon, tip: 'Ondalık' };
+  }
+  if (/^[\d\s.,;:+\-°º'′’"″”NSEWKGDB]+$/i.test(s) && (s.match(/\d+/g) || []).length >= 2) {
+    return { hata: 'Koordinat anlaşılamadı. Örnekler: 39.6, 27.0 | 39°36\'N 27°00\'E | 35S ND 00000 83362' };
+  }
+  return null;
+}
+// GEO-END
+
+// ---------- Yardımcılar ----------
+const $ = id => document.getElementById(id);
+function el(tag, props, ...cocuklar) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (k in e) e[k] = v; else e.setAttribute(k, v);
+  }
+  cocuklar.forEach(c => e.append(c));
+  return e;
+}
 function fmtMGRS(m) {
   return m ? `${m.zone}${m.band} ${m.col}${m.row} ${m.e} ${m.n}` : null;
 }
@@ -196,56 +486,65 @@ function dms(v, pos, neg) {
   const s = (mFull - m) * 60;
   return `${d}°${String(m).padStart(2, '0')}′${s.toFixed(1).padStart(4, '0')}″${h}`;
 }
-
-const $ = id => document.getElementById(id);
-const map = L.map('map', { zoomControl: false, worldCopyJump: true }).setView([39.0, 35.0], 6);
-L.control.zoom({ position: 'topright' }).addTo(map);
-
-const layers = {
-  map: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19, attribution: '© OpenStreetMap'
-  }),
-  sat: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-    maxZoom: 19, attribution: 'Esri World Imagery'
-  })
-};
-let layerKey = 'map';
-layers.map.addTo(map);
-$('btnLayer').addEventListener('click', () => {
-  map.removeLayer(layers[layerKey]);
-  layerKey = layerKey === 'map' ? 'sat' : 'map';
-  layers[layerKey].addTo(map);
-  $('btnLayer').textContent = layerKey === 'map' ? 'UYDU' : 'HARİTA';
-});
-
-// ---------- Toast ----------
+function ondalik(lat, lon) { return `${lat.toFixed(6)}, ${lon.toFixed(6)}`; }
 let toastTimer;
 function toast(msg) {
   const t = $('toast');
   t.textContent = msg; t.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { t.hidden = true; }, 2200);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 2400);
+}
+async function kopyala(metin, ad) {
+  if (!metin) return;
+  try { await navigator.clipboard.writeText(metin); toast(ad + ' kopyalandı'); }
+  catch (e) { toast('Kopyalanamadı'); }
 }
 
-// ---------- Artı işareti altındaki değerler ----------
+// ---------- Harita ve katmanlar ----------
+const map = L.map('map', { zoomControl: false, attributionControl: false, worldCopyJump: true, maxZoom: 20 }).setView([39.0, 35.0], 6);
+L.control.attribution({ position: 'bottomleft', prefix: false }).addTo(map);
+L.control.scale({ position: 'bottomleft', imperial: false }).addTo(map);
+L.control.zoom({ position: 'bottomleft' }).addTo(map);
+
+const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
+function karo(url, secenek) { return L.tileLayer(url, Object.assign({ maxZoom: 20 }, secenek)); }
+const katmanlar = {
+  'Harita': karo('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxNativeZoom: 19, attribution: '© OpenStreetMap' }),
+  'Sokak (açık)': karo('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', { subdomains: 'abcd', maxNativeZoom: 20, attribution: '© OpenStreetMap, © CARTO' }),
+  'Uydu': karo(ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 19, attribution: 'Esri, Maxar, Earthstar Geographics' }),
+  'Uydu + yer adları': L.layerGroup([
+    karo(ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 19, attribution: 'Esri, Maxar, Earthstar Geographics' }),
+    karo(ESRI + 'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 19, attribution: 'Esri' })
+  ]),
+  'Topoğrafik': karo('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { subdomains: 'abc', maxNativeZoom: 17, attribution: '© OpenStreetMap, SRTM | © OpenTopoMap' }),
+  'Arazi (Esri)': karo(ESRI + 'World_Topo_Map/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 19, attribution: 'Esri, HERE, Garmin, USGS' }),
+  'Karanlık': karo('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { subdomains: 'abcd', maxNativeZoom: 20, attribution: '© OpenStreetMap, © CARTO' })
+};
+let ilkKatman = 'Harita';
+try { const k = localStorage.getItem('harita.katman'); if (k && katmanlar[k]) ilkKatman = k; } catch (e) {}
+katmanlar[ilkKatman].addTo(map);
+L.control.layers(katmanlar, null, { position: 'topright', collapsed: true }).addTo(map);
+map.on('baselayerchange', ev => { try { localStorage.setItem('harita.katman', ev.name); } catch (e) {} });
+
+// ---------- Artı işaretinin altındaki değerler ----------
 let current = { lat: null, lon: null, mgrs: '', alt: '' };
 let elevAbort = null, elevTimer = null;
+let kullaniciHareketEtti = false;
 
+function merkez() { return map.wrapLatLng(map.getCenter()); }
 function updateReadout() {
-  const c = map.wrapLatLng(map.getCenter());
-  const lat = c.lat, lon = c.lng;
-  current.lat = lat; current.lon = lon;
-  $('vLatLon').textContent = `${lat.toFixed(6)}, ${lon.toFixed(6)}`;
-  $('vDms').textContent = `${dms(lat, 'K', 'G')}  ${dms(lon, 'D', 'B')}`;
-  const m = fmtMGRS(latLonToMGRS(lat, lon));
+  const c = merkez();
+  current.lat = c.lat; current.lon = c.lng;
+  $('vLatLon').textContent = ondalik(c.lat, c.lng);
+  $('vDms').textContent = `${dms(c.lat, 'K', 'G')}  ${dms(c.lng, 'D', 'B')}`;
+  const m = fmtMGRS(latLonToMGRS(c.lat, c.lng));
   current.mgrs = m || '';
   $('vMgrs').textContent = m || 'Kutup bölgesi';
   $('vAlt').textContent = '…';
   current.alt = '';
   clearTimeout(elevTimer);
-  elevTimer = setTimeout(() => fetchElevation(lat, lon), 350);
+  elevTimer = setTimeout(() => fetchElevation(c.lat, c.lng), 350);
 }
-
 async function fetchElevation(lat, lon) {
   if (elevAbort) elevAbort.abort();
   elevAbort = new AbortController();
@@ -264,26 +563,14 @@ async function fetchElevation(lat, lon) {
   }
 }
 map.on('move', () => {
-  // hareket sırasında anlık enlem/boylam/MGRS, irtifa durunca güncellenir
-  const c = map.wrapLatLng(map.getCenter());
-  $('vLatLon').textContent = `${c.lat.toFixed(6)}, ${c.lng.toFixed(6)}`;
-  const m = fmtMGRS(latLonToMGRS(c.lat, c.lng));
-  $('vMgrs').textContent = m || 'Kutup bölgesi';
+  const c = merkez();
+  $('vLatLon').textContent = ondalik(c.lat, c.lng);
+  $('vMgrs').textContent = fmtMGRS(latLonToMGRS(c.lat, c.lng)) || 'Kutup bölgesi';
 });
 map.on('moveend', updateReadout);
-
-// Panelden kopyalama
-function bindCopy(id, getter, name) {
-  $(id).addEventListener('click', async () => {
-    const text = getter();
-    if (!text) return;
-    try { await navigator.clipboard.writeText(text); toast(name + ' kopyalandı'); }
-    catch (e) { toast('Kopyalanamadı'); }
-  });
-}
-bindCopy('cLatLon', () => current.lat == null ? '' : `${current.lat.toFixed(6)}, ${current.lon.toFixed(6)}`, 'Koordinat');
-bindCopy('cMgrs', () => current.mgrs, 'MGRS');
-bindCopy('cAlt', () => current.alt, 'İrtifa');
+$('cLatLon').addEventListener('click', () => current.lat != null && kopyala(ondalik(current.lat, current.lon), 'Koordinat'));
+$('cMgrs').addEventListener('click', () => kopyala(current.mgrs, 'MGRS'));
+$('cAlt').addEventListener('click', () => kopyala(current.alt, 'İrtifa'));
 
 // ---------- Kendi konumum ----------
 let meMarker = null, lastFix = null, firstFix = true;
@@ -292,23 +579,22 @@ function onPos(pos) {
   lastFix = { lat: latitude, lon: longitude };
   const ll = [latitude, longitude];
   if (!meMarker) {
-    meMarker = L.circleMarker(ll, {
-      radius: 9, weight: 3, color: '#ffffff', fillColor: getComputedStyle(document.documentElement).getPropertyValue('--me').trim() || '#1668e3',
-      fillOpacity: 1
-    }).addTo(map);
+    meMarker = L.circleMarker(ll, { radius: 9, weight: 3, color: '#ffffff', fillColor: '#1668e3', fillOpacity: 1 }).addTo(map);
   } else {
     meMarker.setLatLng(ll);
   }
   let txt = `Konumum: ±${Math.round(accuracy)} m`;
   if (typeof altitude === 'number') txt += ` · GPS irtifası ${Math.round(altitude)} m`;
   $('me').textContent = txt;
-  if (firstFix) { firstFix = false; map.setView(ll, 16); }
+  if (firstFix) {
+    firstFix = false;
+    if (!kullaniciHareketEtti) map.setView(ll, 16);
+  }
 }
 function onErr(err) {
-  const msg = err.code === 1 ? 'Konum izni verilmedi. Tarayıcı ayarlarından izin verin.'
+  $('me').textContent = err.code === 1 ? 'Konum izni verilmedi. Tarayıcı ayarlarından izin verin.'
     : err.code === 2 ? 'Konum alınamıyor.' : 'Konum zaman aşımına uğradı.';
-  $('me').textContent = msg;
-  if (firstFix) { updateReadout(); }
+  if (firstFix) updateReadout();
 }
 if ('geolocation' in navigator) {
   navigator.geolocation.watchPosition(onPos, onErr, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
@@ -316,11 +602,353 @@ if ('geolocation' in navigator) {
   $('me').textContent = 'Bu tarayıcı konumu desteklemiyor.';
 }
 $('btnLocate').addEventListener('click', () => {
-  if (lastFix) map.setView([lastFix.lat, lastFix.lon], Math.max(map.getZoom(), 16));
+  if (lastFix) { kullaniciHareketEtti = true; map.setView([lastFix.lat, lastFix.lon], Math.max(map.getZoom(), 16)); }
   else toast('Konum henüz alınamadı');
+});
+map.on('dragstart', () => { kullaniciHareketEtti = true; });
+
+// ---------- Nokta simgeleri ----------
+const RENKLER = { kirmizi: '#d4342c', mavi: '#1668e3', yesil: '#1f9d55', sari: '#e0a800', mor: '#7b3fe4', turuncu: '#e8710a' };
+const RENK_AD = { kirmizi: 'Kırmızı', mavi: 'Mavi', yesil: 'Yeşil', sari: 'Sarı', mor: 'Mor', turuncu: 'Turuncu' };
+function pinIkonu(renk) {
+  const svg = `<svg viewBox="0 0 28 38" width="28" height="38" aria-hidden="true"><path d="M14 1C7 1 1.5 6.5 1.5 13.4c0 9.6 12.5 23.6 12.5 23.6s12.5-14 12.5-23.6C26.5 6.5 21 1 14 1z" fill="${renk}" stroke="#fff" stroke-width="2"/><circle cx="14" cy="13.5" r="4.6" fill="#fff"/></svg>`;
+  return L.divIcon({ className: 'pin', html: svg, iconSize: [28, 38], iconAnchor: [14, 38], popupAnchor: [0, -34] });
+}
+function popupGovde(baslik, not, lat, lon, butonlar) {
+  const kap = el('div', { className: 'pp' });
+  kap.append(el('strong', { textContent: baslik }));
+  if (not) kap.append(el('div', { className: 'pp-not', textContent: not }));
+  const ll = el('div', { className: 'pp-kod', textContent: ondalik(lat, lon), title: 'Kopyalamak için dokunun' });
+  ll.addEventListener('click', () => kopyala(ondalik(lat, lon), 'Koordinat'));
+  const mg = fmtMGRS(latLonToMGRS(lat, lon));
+  kap.append(ll);
+  if (mg) {
+    const mk = el('div', { className: 'pp-kod', textContent: mg, title: 'Kopyalamak için dokunun' });
+    mk.addEventListener('click', () => kopyala(mg, 'MGRS'));
+    kap.append(mk);
+  }
+  const bt = el('div', { className: 'pp-bt' });
+  butonlar.forEach(([ad, fn, birincil]) => {
+    const b = el('button', { type: 'button', className: 'btn' + (birincil ? ' birincil' : ''), textContent: ad });
+    b.addEventListener('click', fn);
+    bt.append(b);
+  });
+  kap.append(bt);
+  return kap;
+}
+
+// ---------- Arama (adres, koordinat, MGRS) ----------
+let gecici = null;
+function geciciKaldir() { if (gecici) { gecici.remove(); gecici = null; } }
+function geciciIsaretle(lat, lon, baslik) {
+  geciciKaldir();
+  gecici = L.marker([lat, lon], { icon: pinIkonu('#0b7a5a'), keyboard: false }).addTo(map);
+  const icerik = popupGovde(baslik, '', lat, lon, [
+    ['Nokta olarak kaydet', () => ekleAc(lat, lon, baslik.length > 60 ? baslik.slice(0, 60) : baslik), true],
+    ['Kaldır', geciciKaldir]
+  ]);
+  gecici.bindPopup(icerik, { autoPan: false }).openPopup();
+}
+function gitVe(lat, lon, baslik, bbox) {
+  kullaniciHareketEtti = true;
+  if (bbox) map.fitBounds([[bbox[0], bbox[2]], [bbox[1], bbox[3]]], { maxZoom: 17, padding: [30, 30] });
+  else map.setView([lat, lon], Math.max(map.getZoom(), 15));
+  geciciIsaretle(lat, lon, baslik);
+}
+function sonuclariGizle() { $('sonuclar').hidden = true; }
+function sonucMesaj(metin) {
+  const k = $('sonuclar');
+  k.replaceChildren(el('p', { className: 'mesaj', textContent: metin }));
+  k.hidden = false;
+}
+async function adresAra(q) {
+  const url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&accept-language=tr&q=' + encodeURIComponent(q);
+  const r = await fetch(url, { headers: { Accept: 'application/json' } });
+  if (!r.ok) throw new Error('http ' + r.status);
+  return r.json();
+}
+$('aramaForm').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const q = $('aramaKutu').value.trim();
+  if (!q) return;
+  cekmeceKapat();
+  const k = parseCoordinate(q);
+  if (k && k.hata) { sonucMesaj(k.hata); return; }
+  if (k) { sonuclariGizle(); gitVe(k.lat, k.lon, k.tip + ' koordinatı'); return; }
+  const btn = $('btnAra');
+  btn.disabled = true;
+  sonucMesaj('Aranıyor…');
+  try {
+    const liste = await adresAra(q);
+    if (!Array.isArray(liste) || !liste.length) { sonucMesaj('Sonuç bulunamadı. Başka bir yazımla deneyin.'); return; }
+    const kap = $('sonuclar');
+    kap.replaceChildren();
+    liste.forEach(r => {
+      const lat = parseFloat(r.lat), lon = parseFloat(r.lon);
+      if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
+      const bbox = Array.isArray(r.boundingbox) ? r.boundingbox.map(Number) : null;
+      const b = el('button', { type: 'button', className: 'satir', role: 'option' });
+      b.append(el('span', { className: 'metin' }, el('span', { className: 'ad', textContent: r.display_name || q })));
+      b.addEventListener('click', () => {
+        sonuclariGizle();
+        const kisa = String(r.name || (r.display_name || q).split(',')[0]).trim() || q;
+        gitVe(lat, lon, kisa, bbox && bbox.every(Number.isFinite) ? bbox : null);
+      });
+      kap.append(b);
+    });
+    kap.hidden = false;
+  } catch (e) {
+    sonucMesaj('Arama şu an yapılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.');
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+// ---------- Kullanıcıya özel noktalar ----------
+let noktalar = [];
+let oturumVar = null;      // null: bilinmiyor, true/false: giriş durumu
+let yuklemeHatasi = false;
+let filtre = '';
+const GIRIS_METNI = 'Noktalarınızı kaydetmek ve her cihazda görmek için giriş yapın. Noktalar yalnızca sizin hesabınızda saklanır.';
+const SURE_DOLDU_METNI = 'Oturum süresi doldu. Noktalarınızı kaydetmek için tekrar giriş yapın.';
+let girisMetni = GIRIS_METNI;
+const noktaKatmani = L.layerGroup().addTo(map);
+const markerById = new Map();
+
+async function api(yol, yontem, govde) {
+  const r = await fetch(yol, {
+    method: yontem,
+    headers: govde ? { 'Content-Type': 'application/json' } : undefined,
+    body: govde ? JSON.stringify(govde) : undefined,
+    credentials: 'same-origin'
+  });
+  if (r.status === 401) { oturumVar = false; noktalar = []; noktaCiz(); const e = new Error('oturum'); e.oturum = true; throw e; }
+  return r.json();
+}
+async function noktalariYukle() {
+  yuklemeHatasi = false;
+  try {
+    const j = await api('/api/harita-noktalar', 'GET');
+    if (j && j.success) { oturumVar = true; noktalar = j.noktalar || []; }
+    else yuklemeHatasi = true;
+  } catch (e) {
+    if (!e.oturum) yuklemeHatasi = true;
+  }
+  noktaCiz();
+}
+function noktaCiz() {
+  noktaKatmani.clearLayers();
+  markerById.clear();
+  noktalar.forEach(n => {
+    const m = L.marker([n.lat, n.lon], { icon: pinIkonu(RENKLER[n.renk] || RENKLER.kirmizi), title: n.ad });
+    m.bindPopup(() => popupGovde(n.ad, n.not, n.lat, n.lon, [
+      ['Düzenle', () => { map.closePopup(); dialogAc(n); }, true],
+      ['Merkeze al', () => map.panTo([n.lat, n.lon])]
+    ]));
+    m.addTo(noktaKatmani);
+    markerById.set(n.id, m);
+  });
+  cekmeceCiz();
+}
+
+// Nokta listesi (çekmece)
+function cekmeceAc() {
+  sonuclariGizle();
+  $('cekmece').hidden = false;
+  $('btnNoktalar').setAttribute('aria-expanded', 'true');
+  cekmeceCiz();
+}
+function cekmeceKapat() {
+  $('cekmece').hidden = true;
+  $('btnNoktalar').setAttribute('aria-expanded', 'false');
+}
+$('btnNoktalar').addEventListener('click', () => { $('cekmece').hidden ? cekmeceAc() : cekmeceKapat(); });
+$('cekmeceKapat').addEventListener('click', cekmeceKapat);
+
+function noktayaGit(id) {
+  const n = noktalar.find(x => x.id === id);
+  if (!n) return;
+  kullaniciHareketEtti = true;
+  map.setView([n.lat, n.lon], Math.max(map.getZoom(), 15));
+  const m = markerById.get(id);
+  if (m) m.openPopup();
+  cekmeceKapat();
+}
+function cekmeceCiz() {
+  const kap = $('cekmeceIcerik');
+  kap.replaceChildren();
+  $('cekmeceSayi').textContent = oturumVar && noktalar.length ? ` (${noktalar.length})` : '';
+  if (oturumVar === false) {
+    kap.append(
+      el('p', { className: 'mesaj', textContent: girisMetni }),
+      el('a', { className: 'btn birincil', href: '/', textContent: 'Giriş yap' })
+    );
+    return;
+  }
+  if (yuklemeHatasi) {
+    const b = el('button', { type: 'button', className: 'btn', textContent: 'Tekrar dene' });
+    b.addEventListener('click', noktalariYukle);
+    kap.append(el('p', { className: 'mesaj', textContent: 'Noktalar yüklenemedi.' }), b);
+    return;
+  }
+  if (oturumVar === null) { kap.append(el('p', { className: 'mesaj', textContent: 'Yükleniyor…' })); return; }
+  if (!noktalar.length) {
+    kap.append(el('p', { className: 'mesaj', textContent: 'Henüz nokta yok. Haritayı kaydırıp artı işaretini istediğiniz yere getirin, sonra “＋ Nokta” düğmesine dokunun. Arama sonucunu da nokta olarak kaydedebilirsiniz.' }));
+    return;
+  }
+  if (noktalar.length > 6) {
+    const f = el('input', { id: 'noktaFiltre', type: 'search', placeholder: 'Noktalarda ara', value: filtre });
+    f.setAttribute('aria-label', 'Noktalarda ara');
+    f.addEventListener('input', () => { filtre = f.value; listeCiz(); });
+    kap.append(f);
+  }
+  kap.append(el('div', { id: 'noktaListe' }));
+  listeCiz();
+}
+function listeCiz() {
+  const liste = $('noktaListe');
+  if (!liste) return;
+  liste.replaceChildren();
+  const f = filtre.trim().toLocaleLowerCase('tr');
+  const gorunen = noktalar.filter(n => !f || n.ad.toLocaleLowerCase('tr').includes(f) || (n.not || '').toLocaleLowerCase('tr').includes(f));
+  if (!gorunen.length) { liste.append(el('p', { className: 'mesaj', textContent: 'Eşleşen nokta yok.' })); return; }
+  gorunen.forEach(n => {
+    const nokta = el('span', { className: 'nokta-renk' });
+    nokta.style.background = RENKLER[n.renk] || RENKLER.kirmizi;
+    const mg = fmtMGRS(latLonToMGRS(n.lat, n.lon)) || ondalik(n.lat, n.lon);
+    const b = el('button', { type: 'button', className: 'satir' }, nokta,
+      el('span', { className: 'metin' }, el('span', { className: 'ad', textContent: n.ad }), el('span', { className: 'alt', textContent: mg })));
+    b.addEventListener('click', () => noktayaGit(n.id));
+    liste.append(b);
+  });
+}
+
+// Nokta ekleme / düzenleme penceresi
+const dlg = $('dlg');
+let duzenlenenId = null, silOnay = false, silZamani = null, kaydediliyor = false;
+(function renkSecicileriKur() {
+  Object.keys(RENKLER).forEach(k => {
+    const lab = el('label', { className: 'renk-sec', title: RENK_AD[k] });
+    const inp = el('input', { type: 'radio', name: 'renk', value: k });
+    inp.setAttribute('aria-label', RENK_AD[k]);
+    const sp = el('span');
+    sp.style.background = RENKLER[k];
+    lab.append(inp, sp);
+    $('renkler').append(lab);
+  });
+})();
+function secilenRenk() {
+  const c = document.querySelector('input[name=renk]:checked');
+  return c ? c.value : 'kirmizi';
+}
+function dlgHata(metin) {
+  const h = $('dlgHata');
+  h.textContent = metin || '';
+  h.hidden = !metin;
+}
+function silSifirla() {
+  silOnay = false;
+  clearTimeout(silZamani);
+  $('dlgSil').textContent = 'Sil';
+}
+function dialogAc(n) {
+  duzenlenenId = n.id || null;
+  $('dlgBaslik').textContent = duzenlenenId ? 'Noktayı düzenle' : 'Yeni nokta';
+  $('dlgAd').value = n.ad || '';
+  $('dlgKonum').value = ondalik(n.lat, n.lon);
+  $('dlgNot').value = n.not || '';
+  const secili = document.querySelector(`input[name=renk][value="${n.renk || 'kirmizi'}"]`);
+  (secili || document.querySelector('input[name=renk]')).checked = true;
+  $('dlgSil').hidden = !duzenlenenId;
+  silSifirla();
+  dlgHata('');
+  kaydediliyor = false;
+  $('dlgKaydet').disabled = false;
+  if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
+  $('dlgAd').focus();
+}
+function dialogKapat() {
+  silSifirla();
+  if (typeof dlg.close === 'function') dlg.close(); else dlg.removeAttribute('open');
+}
+function ekleAc(lat, lon, adOnerisi) {
+  if (oturumVar === false) { cekmeceAc(); return; }
+  dialogAc({ lat, lon, ad: adOnerisi || '' });
+}
+$('btnEkle').addEventListener('click', () => {
+  const c = merkez();
+  ekleAc(c.lat, c.lng, '');
+});
+$('dlgIptal').addEventListener('click', dialogKapat);
+$('dlgMerkez').addEventListener('click', () => { const c = merkez(); $('dlgKonum').value = ondalik(c.lat, c.lng); });
+$('dlgSil').addEventListener('click', async () => {
+  if (!duzenlenenId || kaydediliyor) return;
+  if (!silOnay) {
+    silOnay = true;
+    $('dlgSil').textContent = 'Emin misiniz? Sil';
+    silZamani = setTimeout(silSifirla, 4000);
+    return;
+  }
+  kaydediliyor = true;
+  try {
+    const j = await api('/api/harita-nokta-sil', 'DELETE', { id: duzenlenenId });
+    if (j && j.success) { noktalar = j.noktalar || []; noktaCiz(); dialogKapat(); toast('Nokta silindi'); }
+    else { silSifirla(); dlgHata((j && j.message) || 'Nokta silinemedi.'); }
+  } catch (e) {
+    if (e.oturum) { girisMetni = SURE_DOLDU_METNI; dialogKapat(); cekmeceAc(); }
+    else { silSifirla(); dlgHata('Bağlantı hatası. Tekrar deneyin.'); }
+  } finally { kaydediliyor = false; }
+});
+$('dlgForm').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  if (kaydediliyor) return;
+  const ad = $('dlgAd').value.trim();
+  if (!ad) { dlgHata('Nokta adı gerekli.'); $('dlgAd').focus(); return; }
+  const k = parseCoordinate($('dlgKonum').value);
+  if (!k || k.hata) {
+    dlgHata((k && k.hata) || 'Konum anlaşılamadı. Örnekler: 39.6, 27.0 | 39°36\'N 27°00\'E | 35S ND 00000 83362');
+    $('dlgKonum').focus();
+    return;
+  }
+  dlgHata('');
+  const govde = { ad, not: $('dlgNot').value, renk: secilenRenk(), lat: k.lat, lon: k.lon };
+  const yeni = !duzenlenenId;
+  if (!yeni) govde.id = duzenlenenId;
+  kaydediliyor = true;
+  $('dlgKaydet').disabled = true;
+  try {
+    const j = await api(yeni ? '/api/harita-nokta-ekle' : '/api/harita-nokta-guncelle', 'POST', govde);
+    if (j && j.success) {
+      noktalar = j.noktalar || [];
+      oturumVar = true;
+      noktaCiz();
+      if (yeni) geciciKaldir();
+      dialogKapat();
+      toast('Nokta kaydedildi');
+    } else {
+      dlgHata((j && j.message) || 'Nokta kaydedilemedi.');
+    }
+  } catch (e) {
+    if (e.oturum) { girisMetni = SURE_DOLDU_METNI; dialogKapat(); cekmeceAc(); }
+    else dlgHata('Bağlantı hatası. Tekrar deneyin.');
+  } finally {
+    kaydediliyor = false;
+    $('dlgKaydet').disabled = false;
+  }
+});
+dlg.addEventListener('close', silSifirla);
+
+// Genel: dışarı dokununca arama sonuçları kapanır, Esc ile paneller kapanır
+document.addEventListener('click', ev => {
+  if (!ev.target.closest('.ust')) sonuclariGizle();
+});
+map.on('click dragstart', sonuclariGizle);
+document.addEventListener('keydown', ev => {
+  if (ev.key === 'Escape' && !dlg.open) { sonuclariGizle(); cekmeceKapat(); }
 });
 
 updateReadout();
+noktalariYukle();
 </script>
 </body>
 </html>
