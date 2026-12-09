@@ -286,6 +286,7 @@
     <button class="cell" id="cAlt" type="button" title="Kopyalamak için dokunun">
       <span class="lbl">İrtifa (deniz seviyesinden)</span>
       <span class="val" id="vAlt">–</span>
+      <span class="sub" id="vAltFt">&nbsp;</span>
     </button>
     <div id="me">Konumum aranıyor…</div>
   </div>
@@ -561,6 +562,11 @@ function dms(v, pos, neg) {
   return `${d}°${String(m).padStart(2, '0')}′${s.toFixed(1).padStart(4, '0')}″${h}`;
 }
 function ondalik(lat, lon) { return `${lat.toFixed(6)}, ${lon.toFixed(6)}`; }
+// Yüksekliği metre ve feet olarak biçimler (1 m = 3,280839895 ft)
+function irtifaMetni(metre) {
+  const m = Math.round(metre), ft = Math.round(metre * 3.280839895);
+  return { m: `${m.toLocaleString('tr-TR')} m`, ft: `${ft.toLocaleString('tr-TR')} ft` };
+}
 let toastTimer;
 function toast(msg) {
   const t = $('toast');
@@ -669,6 +675,7 @@ function updateReadout() {
   current.mgrs = m || '';
   $('vMgrs').textContent = m || 'Kutup bölgesi';
   $('vAlt').textContent = '…';
+  $('vAltFt').textContent = ' ';
   current.alt = '';
   clearTimeout(elevTimer);
   elevTimer = setTimeout(() => fetchElevation(c.lat, c.lng), 350);
@@ -683,11 +690,14 @@ async function fetchElevation(lat, lon) {
     const j = await r.json();
     const v = j && j.elevation && j.elevation[0];
     if (typeof v !== 'number') throw new Error('veri yok');
-    current.alt = `${Math.round(v)} m`;
-    $('vAlt').textContent = current.alt;
+    const irt = irtifaMetni(v);
+    current.alt = `${irt.m} (${irt.ft})`;
+    $('vAlt').textContent = irt.m;
+    $('vAltFt').textContent = irt.ft;
   } catch (err) {
     if (err.name === 'AbortError') return;
     $('vAlt').textContent = 'alınamadı';
+    $('vAltFt').textContent = ' ';
   }
 }
 map.on('move', () => {
@@ -713,7 +723,7 @@ function onPos(pos) {
     meMarker.setLatLng(ll);
   }
   let txt = `Konumum: ±${Math.round(accuracy)} m`;
-  if (typeof altitude === 'number') txt += ` · GPS irtifası ${Math.round(altitude)} m`;
+  if (typeof altitude === 'number') { const irt = irtifaMetni(altitude); txt += ` · GPS irtifası ${irt.m} (${irt.ft})`; }
   meBilgi = txt;
   mesafeGuncelle();
   if (firstFix) {

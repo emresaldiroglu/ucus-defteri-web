@@ -626,6 +626,7 @@ html[data-tema="acik"] .toast-eylem { color: #fff; }
 .arac-cubugu { flex-wrap: nowrap; overflow-x: auto; gap: 8px; margin: 12px 0 0; padding: 2px 2px 6px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
 .arac-cubugu::-webkit-scrollbar { display: none; }
 .arac-cubugu .arac-btn { flex: none; min-width: 0; width: auto; display: inline-flex; align-items: center; justify-content: center; padding: 9px 14px; font-size: 13px; font-weight: 700; border-radius: 999px; white-space: nowrap; text-decoration: none; color: #fff; }
+.arac-cubugu .arac-btn-ikon { padding: 7px 13px; font-size: 18px; line-height: 1.25; }
 .arac-cubugu .arac-btn[aria-expanded="true"] { background: linear-gradient(135deg, var(--mavi), var(--mavi-koyu)); border-color: transparent; }
 html[data-tema="acik"] .arac-cubugu .arac-btn { color: #14223d; }
 html[data-tema="acik"] .arac-cubugu .arac-btn[aria-expanded="true"] { color: #fff; }

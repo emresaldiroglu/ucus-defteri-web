@@ -872,6 +872,7 @@ function panelHtmlOlustur(email, flights, kayitliTarihler, yonetici, profil, sab
             </div>
 
             <div class="arac-cubugu" role="toolbar" aria-label="Araçlar">
+                <a href="/harita" target="_blank" rel="noopener" class="arac-btn arac-btn-ikon" aria-label="Harita" title="Harita">🌍</a>
                 <button type="button" class="arac-btn" aria-expanded="false" data-eylem="akordeon" data-icerik="filtreIcerikKutusu" data-ok="filtreOkIkon">🔍 Ara</button>
                 <button type="button" class="arac-btn" data-eylem="istatistik-ac">📊 İstatistik</button>
                 <button type="button" class="arac-btn" data-eylem="takvim-ac">📅 Takvim</button>
