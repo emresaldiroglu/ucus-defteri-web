@@ -130,6 +130,12 @@ app.get('/kdu.html', (req, res) => {
     });
 });
 
+// Harita sayfası: /harita adresinden açılır (konum, MGRS, enlem/boylam, irtifa)
+app.get(['/harita', '/harita/'], (req, res) => {
+    res.set('Cache-Control', 'no-cache');
+    res.sendFile(path.join(__dirname, 'public', 'harita', 'index.html'));
+});
+
 // KDU ekranındaki ID/şifre kontrolü sunucuda yapılır (istemci kodunda şifre tutulmaz).
 // Render ortam değişkenleri: KDU_ID ve KDU_SIFRE (tanımlı değilse aşağıdaki varsayılanlar kullanılır).
 function kduSabitKarsilastir(girilen, beklenen) {

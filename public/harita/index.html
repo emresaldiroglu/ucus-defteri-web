@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nokta Harita</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+  :root {
+    --bg: #f3f5f4;
+    --panel: #ffffff;
+    --fg: #14201c;
+    --muted: #5b6b65;
+    --line: #d5dcd9;
+    --accent: #0b7a5a;
+    --me: #1668e3;
+    --cross: #d4342c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0e1412;
+      --panel: #151d1a;
+      --fg: #e6efeb;
+      --muted: #8fa39b;
+      --line: #28352f;
+      --accent: #3ccf9f;
+      --me: #5c9bff;
+      --cross: #ff6a5f;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font: 15px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  #mapwrap { position: relative; flex: 1; min-height: 0; }
+  #map { position: absolute; inset: 0; background: var(--bg); }
+
+  /* Ekran merkezindeki artı işareti */
+  #cross {
+    position: absolute; left: 50%; top: 50%;
+    width: 44px; height: 44px; margin: -22px 0 0 -22px;
+    pointer-events: none; z-index: 800;
+  }
+  #cross::before, #cross::after {
+    content: ""; position: absolute; background: var(--cross);
+    box-shadow: 0 0 0 1px rgba(255,255,255,.7);
+  }
+  #cross::before { left: 50%; top: 0; width: 2px; height: 100%; margin-left: -1px; }
+  #cross::after { top: 50%; left: 0; height: 2px; width: 100%; margin-top: -1px; }
+
+  .fab {
+    position: absolute; z-index: 900; right: 12px;
+    width: 46px; height: 46px; border-radius: 50%;
+    border: 1px solid var(--line); background: var(--panel); color: var(--fg);
+    display: grid; place-items: center; cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0,0,0,.25);
+  }
+  .fab:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  #btnLocate { bottom: 14px; }
+  #btnLayer { bottom: 68px; font-size: 11px; font-weight: 700; letter-spacing: .02em; }
+  .fab svg { width: 22px; height: 22px; }
+
+  #panel {
+    background: var(--panel);
+    border-top: 1px solid var(--line);
+    padding: 10px max(14px, env(safe-area-inset-left, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) max(14px, env(safe-area-inset-left, 0px));
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 14px;
+  }
+  .cell { min-width: 0; text-align: left; background: none; border: 0; padding: 0; color: inherit; font: inherit; cursor: pointer; }
+  .cell:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+  .cell.wide { grid-column: 1 / -1; }
+  .lbl { display: block; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .val {
+    display: block; font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-variant-numeric: tabular-nums; font-size: 17px; font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .val.big { font-size: 21px; color: var(--accent); }
+  .sub { display: block; font-size: 12px; color: var(--muted); font-family: ui-monospace, Menlo, Consolas, monospace; }
+  #me { grid-column: 1 / -1; font-size: 12px; color: var(--muted); border-top: 1px solid var(--line); padding-top: 6px; }
+  #toast {
+    position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 950;
+    background: var(--panel); color: var(--fg); border: 1px solid var(--line);
+    padding: 6px 12px; border-radius: 6px; font-size: 13px; box-shadow: 0 2px 8px rgba(0,0,0,.25);
+    max-width: calc(100% - 24px);
+  }
+  #toast[hidden] { display: none; }
+  @media (min-width: 640px) {
+    #panel { grid-template-columns: 1.1fr 1.3fr 1fr; }
+    .cell.wide { grid-column: auto; }
+  }
+</style>
+</head>
+<body>
+  <div id="mapwrap">
+    <div id="map"></div>
+    <div id="cross" aria-hidden="true"></div>
+    <div id="toast" hidden></div>
+    <button class="fab" id="btnLayer" type="button" aria-label="Harita türünü değiştir">UYDU</button>
+    <button class="fab" id="btnLocate" type="button" aria-label="Konumuma git">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
+    </button>
+  </div>
+
+  <div id="panel">
+    <button class="cell" id="cLatLon" type="button" title="Kopyalamak için dokunun">
+      <span class="lbl">Enlem / Boylam</span>
+      <span class="val" id="vLatLon">–</span>
+      <span class="sub" id="vDms">&nbsp;</span>
+    </button>
+    <button class="cell" id="cMgrs" type="button" title="Kopyalamak için dokunun">
+      <span class="lbl">MGRS</span>
+      <span class="val big" id="vMgrs">–</span>
+    </button>
+    <button class="cell wide" id="cAlt" type="button" title="Kopyalamak için dokunun">
+      <span class="lbl">İrtifa (deniz seviyesinden)</span>
+      <span class="val" id="vAlt">–</span>
+    </button>
+    <div id="me">Konumum aranıyor…</div>
+  </div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+// MGRS-START
+const D2R = Math.PI / 180;
+const MGRS_BANDS = 'CDEFGHJKLMNPQRSTUVWX';
+const COL_SETS = ['ABCDEFGH', 'JKLMNPQR', 'STUVWXYZ'];
+const ROW_LETTERS = 'ABCDEFGHJKLMNPQRSTUV';
+
+function latLonToUTM(lat, lon) {
+  const a = 6378137, f = 1 / 298.257223563, k0 = 0.9996;
+  let zone = Math.floor((lon + 180) / 6) + 1;
+  if (lat >= 56 && lat < 64 && lon >= 3 && lon < 12) zone = 32;
+  if (lat >= 72 && lat < 84) {
+    if (lon >= 0 && lon < 9) zone = 31;
+    else if (lon >= 9 && lon < 21) zone = 33;
+    else if (lon >= 21 && lon < 33) zone = 35;
+    else if (lon >= 33 && lon < 42) zone = 37;
+  }
+  const lon0 = ((zone - 1) * 6 - 180 + 3) * D2R;
+  const n = f / (2 - f);
+  const n2 = n * n, n3 = n2 * n, n4 = n3 * n;
+  const A = a / (1 + n) * (1 + n2 / 4 + n4 / 64);
+  const alpha = [
+    n / 2 - 2 * n2 / 3 + 5 * n3 / 16,
+    13 * n2 / 48 - 3 * n3 / 5,
+    61 * n3 / 240
+  ];
+  const e = Math.sqrt(f * (2 - f));
+  const phi = lat * D2R, lam = lon * D2R - lon0;
+  const sphi = Math.sin(phi);
+  const t = Math.sinh(Math.atanh(sphi) - e * Math.atanh(e * sphi));
+  const xi0 = Math.atan2(t, Math.cos(lam));
+  const eta0 = Math.atanh(Math.sin(lam) / Math.sqrt(1 + t * t));
+  let xi = xi0, eta = eta0;
+  for (let j = 1; j <= 3; j++) {
+    xi += alpha[j - 1] * Math.sin(2 * j * xi0) * Math.cosh(2 * j * eta0);
+    eta += alpha[j - 1] * Math.cos(2 * j * xi0) * Math.sinh(2 * j * eta0);
+  }
+  let easting = k0 * A * eta + 500000;
+  let northing = k0 * A * xi;
+  if (northing < 0) northing += 10000000;
+  return { zone, easting, northing };
+}
+
+function latLonToMGRS(lat, lon) {
+  if (lat < -80 || lat > 84) return null; // UPS bölgesi, UTM/MGRS ızgarası yok
+  const u = latLonToUTM(lat, lon);
+  const band = MGRS_BANDS[Math.min(Math.floor(lat / 8 + 10), MGRS_BANDS.length - 1)];
+  const colSet = COL_SETS[(u.zone - 1) % 3];
+  const col = colSet[Math.floor(u.easting / 100000) - 1];
+  const row = ROW_LETTERS[(Math.floor(u.northing / 100000) + (u.zone % 2 === 0 ? 5 : 0)) % 20];
+  const e = String(Math.floor(u.easting % 100000)).padStart(5, '0');
+  const nn = String(Math.floor(u.northing % 100000)).padStart(5, '0');
+  return { zone: u.zone, band, col, row, e, n: nn };
+}
+// MGRS-END
+
+function fmtMGRS(m) {
+  return m ? `${m.zone}${m.band} ${m.col}${m.row} ${m.e} ${m.n}` : null;
+}
+function dms(v, pos, neg) {
+  const h = v >= 0 ? pos : neg;
+  v = Math.abs(v);
+  const d = Math.floor(v);
+  const mFull = (v - d) * 60;
+  const m = Math.floor(mFull);
+  const s = (mFull - m) * 60;
+  return `${d}°${String(m).padStart(2, '0')}′${s.toFixed(1).padStart(4, '0')}″${h}`;
+}
+
+const $ = id => document.getElementById(id);
+const map = L.map('map', { zoomControl: false, worldCopyJump: true }).setView([39.0, 35.0], 6);
+L.control.zoom({ position: 'topright' }).addTo(map);
+
+const layers = {
+  map: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '© OpenStreetMap'
+  }),
+  sat: L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 19, attribution: 'Esri World Imagery'
+  })
+};
+let layerKey = 'map';
+layers.map.addTo(map);
+$('btnLayer').addEventListener('click', () => {
+  map.removeLayer(layers[layerKey]);
+  layerKey = layerKey === 'map' ? 'sat' : 'map';
+  layers[layerKey].addTo(map);
+  $('btnLayer').textContent = layerKey === 'map' ? 'UYDU' : 'HARİTA';
+});
+
+// ---------- Toast ----------
+let toastTimer;
+function toast(msg) {
+  const t = $('toast');
+  t.textContent = msg; t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 2200);
+}
+
+// ---------- Artı işareti altındaki değerler ----------
+let current = { lat: null, lon: null, mgrs: '', alt: '' };
+let elevAbort = null, elevTimer = null;
+
+function updateReadout() {
+  const c = map.wrapLatLng(map.getCenter());
+  const lat = c.lat, lon = c.lng;
+  current.lat = lat; current.lon = lon;
+  $('vLatLon').textContent = `${lat.toFixed(6)}, ${lon.toFixed(6)}`;
+  $('vDms').textContent = `${dms(lat, 'K', 'G')}  ${dms(lon, 'D', 'B')}`;
+  const m = fmtMGRS(latLonToMGRS(lat, lon));
+  current.mgrs = m || '';
+  $('vMgrs').textContent = m || 'Kutup bölgesi';
+  $('vAlt').textContent = '…';
+  current.alt = '';
+  clearTimeout(elevTimer);
+  elevTimer = setTimeout(() => fetchElevation(lat, lon), 350);
+}
+
+async function fetchElevation(lat, lon) {
+  if (elevAbort) elevAbort.abort();
+  elevAbort = new AbortController();
+  try {
+    const url = `https://api.open-meteo.com/v1/elevation?latitude=${lat.toFixed(5)}&longitude=${lon.toFixed(5)}`;
+    const r = await fetch(url, { signal: elevAbort.signal });
+    if (!r.ok) throw new Error('http ' + r.status);
+    const j = await r.json();
+    const v = j && j.elevation && j.elevation[0];
+    if (typeof v !== 'number') throw new Error('veri yok');
+    current.alt = `${Math.round(v)} m`;
+    $('vAlt').textContent = current.alt;
+  } catch (err) {
+    if (err.name === 'AbortError') return;
+    $('vAlt').textContent = 'alınamadı';
+  }
+}
+map.on('move', () => {
+  // hareket sırasında anlık enlem/boylam/MGRS, irtifa durunca güncellenir
+  const c = map.wrapLatLng(map.getCenter());
+  $('vLatLon').textContent = `${c.lat.toFixed(6)}, ${c.lng.toFixed(6)}`;
+  const m = fmtMGRS(latLonToMGRS(c.lat, c.lng));
+  $('vMgrs').textContent = m || 'Kutup bölgesi';
+});
+map.on('moveend', updateReadout);
+
+// Panelden kopyalama
+function bindCopy(id, getter, name) {
+  $(id).addEventListener('click', async () => {
+    const text = getter();
+    if (!text) return;
+    try { await navigator.clipboard.writeText(text); toast(name + ' kopyalandı'); }
+    catch (e) { toast('Kopyalanamadı'); }
+  });
+}
+bindCopy('cLatLon', () => current.lat == null ? '' : `${current.lat.toFixed(6)}, ${current.lon.toFixed(6)}`, 'Koordinat');
+bindCopy('cMgrs', () => current.mgrs, 'MGRS');
+bindCopy('cAlt', () => current.alt, 'İrtifa');
+
+// ---------- Kendi konumum ----------
+let meMarker = null, lastFix = null, firstFix = true;
+function onPos(pos) {
+  const { latitude, longitude, altitude, accuracy } = pos.coords;
+  lastFix = { lat: latitude, lon: longitude };
+  const ll = [latitude, longitude];
+  if (!meMarker) {
+    meMarker = L.circleMarker(ll, {
+      radius: 9, weight: 3, color: '#ffffff', fillColor: getComputedStyle(document.documentElement).getPropertyValue('--me').trim() || '#1668e3',
+      fillOpacity: 1
+    }).addTo(map);
+  } else {
+    meMarker.setLatLng(ll);
+  }
+  let txt = `Konumum: ±${Math.round(accuracy)} m`;
+  if (typeof altitude === 'number') txt += ` · GPS irtifası ${Math.round(altitude)} m`;
+  $('me').textContent = txt;
+  if (firstFix) { firstFix = false; map.setView(ll, 16); }
+}
+function onErr(err) {
+  const msg = err.code === 1 ? 'Konum izni verilmedi. Tarayıcı ayarlarından izin verin.'
+    : err.code === 2 ? 'Konum alınamıyor.' : 'Konum zaman aşımına uğradı.';
+  $('me').textContent = msg;
+  if (firstFix) { updateReadout(); }
+}
+if ('geolocation' in navigator) {
+  navigator.geolocation.watchPosition(onPos, onErr, { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
+} else {
+  $('me').textContent = 'Bu tarayıcı konumu desteklemiyor.';
+}
+$('btnLocate').addEventListener('click', () => {
+  if (lastFix) map.setView([lastFix.lat, lastFix.lon], Math.max(map.getZoom(), 16));
+  else toast('Konum henüz alınamadı');
+});
+
+updateReadout();
+</script>
+</body>
+</html>
