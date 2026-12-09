@@ -60,6 +60,24 @@
   }
   #cross::before { left: 50%; top: 0; width: 2px; height: 100%; margin-left: -1px; }
   #cross::after { top: 50%; left: 0; height: 2px; width: 100%; margin-top: -1px; }
+  /* Üst uç gerçek kuzeyi gösterir: harita hiç dönmediği için ekranın üstü her zaman kuzeydir */
+  #cross .kuzey-ok {
+    position: absolute; left: 50%; top: -13px; margin-left: -7px; width: 0; height: 0;
+    border-left: 7px solid transparent; border-right: 7px solid transparent; border-bottom: 13px solid var(--cross);
+    filter: drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff);
+  }
+  #cross .kuzey-k {
+    position: absolute; left: 50%; top: -33px; transform: translateX(-50%);
+    font: 700 14px/1 system-ui, sans-serif; color: var(--cross);
+    text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 2px #fff;
+  }
+  .mesafe-ikon { background: none; border: 0; }
+  .mesafe {
+    position: absolute; transform: translate(-50%, -50%); white-space: nowrap; pointer-events: none;
+    background: var(--panel); color: var(--fg); border: 1px solid var(--line); border-radius: 10px;
+    padding: 1px 8px; font: 700 12px/18px ui-monospace, Menlo, Consolas, monospace;
+    font-variant-numeric: tabular-nums; box-shadow: 0 1px 4px rgba(0,0,0,.35);
+  }
 
   /* Leaflet kontrolleri tema renklerine uyar */
   .leaflet-top { top: env(safe-area-inset-top, 0px); }
@@ -225,7 +243,7 @@
 <body>
   <div id="mapwrap">
     <div id="map"></div>
-    <div id="cross" aria-hidden="true"></div>
+    <div id="cross" aria-hidden="true"><span class="kuzey-ok"></span><span class="kuzey-k">K</span></div>
 
     <div class="ust">
       <form id="aramaForm" class="arama" role="search" autocomplete="off">
@@ -462,6 +480,62 @@ function parseCoordinate(text) {
   }
   return null;
 }
+// WGS84 elipsoidi üzerinde iki nokta arası en kısa mesafe (Vincenty ters çözümü), metre
+function geodesicDist(lat1, lon1, lat2, lon2) {
+  const a = WGS_A, f = WGS_F, b = a * (1 - f);
+  const L = (lon2 - lon1) * D2R;
+  const U1 = Math.atan((1 - f) * Math.tan(lat1 * D2R)), U2 = Math.atan((1 - f) * Math.tan(lat2 * D2R));
+  const sU1 = Math.sin(U1), cU1 = Math.cos(U1), sU2 = Math.sin(U2), cU2 = Math.cos(U2);
+  let lam = L, lamP, adim = 0, sinSig, cosSig, sig, cos2Al, cos2SigM;
+  do {
+    const sl = Math.sin(lam), cl = Math.cos(lam);
+    sinSig = Math.sqrt((cU2 * sl) ** 2 + (cU1 * sU2 - sU1 * cU2 * cl) ** 2);
+    if (sinSig === 0) return 0;
+    cosSig = sU1 * sU2 + cU1 * cU2 * cl;
+    sig = Math.atan2(sinSig, cosSig);
+    const sinAl = cU1 * cU2 * sl / sinSig;
+    cos2Al = 1 - sinAl * sinAl;
+    cos2SigM = cos2Al !== 0 ? cosSig - 2 * sU1 * sU2 / cos2Al : 0;
+    const C = f / 16 * cos2Al * (4 + f * (4 - 3 * cos2Al));
+    lamP = lam;
+    lam = L + (1 - C) * f * sinAl * (sig + C * sinSig * (cos2SigM + C * cosSig * (-1 + 2 * cos2SigM * cos2SigM)));
+  } while (Math.abs(lam - lamP) > 1e-12 && ++adim < 100);
+  if (adim >= 100) { // neredeyse zıt noktalar: küre yaklaşımı
+    const h = Math.sin((lat2 - lat1) * D2R / 2) ** 2 + Math.cos(lat1 * D2R) * Math.cos(lat2 * D2R) * Math.sin(L / 2) ** 2;
+    return 2 * 6371008.8 * Math.asin(Math.sqrt(h));
+  }
+  const u2 = cos2Al * (a * a - b * b) / (b * b);
+  const A = 1 + u2 / 16384 * (4096 + u2 * (-768 + u2 * (320 - 175 * u2)));
+  const B = u2 / 1024 * (256 + u2 * (-128 + u2 * (74 - 47 * u2)));
+  const dSig = B * sinSig * (cos2SigM + B / 4 * (cosSig * (-1 + 2 * cos2SigM * cos2SigM) -
+    B / 6 * cos2SigM * (-3 + 4 * sinSig * sinSig) * (-3 + 4 * cos2SigM * cos2SigM)));
+  return b * A * (sig - dSig);
+}
+
+// Büyük daire üzerinde n+1 nokta (n=1: düz çizgi). Boylamlar kesintisiz ve bitişi lon2'ye hizalı döner.
+function buyukDairePuanlari(lat1, lon1, lat2, lon2, n) {
+  if (n <= 1) return [[lat1, lon1], [lat2, lon2]];
+  const f1 = lat1 * D2R, l1 = lon1 * D2R, f2 = lat2 * D2R, l2 = lon2 * D2R;
+  const d = 2 * Math.asin(Math.sqrt(Math.sin((f2 - f1) / 2) ** 2 + Math.cos(f1) * Math.cos(f2) * Math.sin((l2 - l1) / 2) ** 2));
+  if (d < 1e-9 || Math.abs(Math.sin(d)) < 1e-9) return [[lat1, lon1], [lat2, lon2]];
+  const pts = [];
+  for (let i = 0; i <= n; i++) {
+    const t = i / n, a = Math.sin((1 - t) * d) / Math.sin(d), b = Math.sin(t * d) / Math.sin(d);
+    const x = a * Math.cos(f1) * Math.cos(l1) + b * Math.cos(f2) * Math.cos(l2);
+    const y = a * Math.cos(f1) * Math.sin(l1) + b * Math.cos(f2) * Math.sin(l2);
+    const z = a * Math.sin(f1) + b * Math.sin(f2);
+    pts.push([Math.atan2(z, Math.hypot(x, y)) / D2R, Math.atan2(y, x) / D2R]);
+  }
+  let onceki = lon1;
+  pts.forEach(p => {
+    while (p[1] - onceki > 180) p[1] -= 360;
+    while (p[1] - onceki < -180) p[1] += 360;
+    onceki = p[1];
+  });
+  const kayma = Math.round((lon2 - pts[n][1]) / 360) * 360;
+  if (kayma) pts.forEach(p => { p[1] += kayma; });
+  return pts;
+}
 // GEO-END
 
 // ---------- Yardımcılar ----------
@@ -531,6 +605,60 @@ let current = { lat: null, lon: null, mgrs: '', alt: '' };
 let elevAbort = null, elevTimer = null;
 let kullaniciHareketEtti = false;
 
+// ---------- Konumumdan artı işaretine mesafe (deniz mili) ----------
+const NM = 1852; // 1 deniz mili = 1852 m
+let lastFix = null;                 // { lat, lon }
+let meBilgi = 'Konumum aranıyor…';
+let mesafeNM = null;
+const mesafeHalo = L.polyline([], { color: '#ffffff', weight: 6, opacity: 0.7, interactive: false });
+const mesafeCizgi = L.polyline([], { color: '#1668e3', weight: 3, dashArray: '9 8', interactive: false });
+const mesafeEtiket = L.marker([0, 0], {
+  interactive: false, keyboard: false, zIndexOffset: 500,
+  icon: L.divIcon({ className: 'mesafe-ikon', html: '<span class="mesafe"></span>', iconSize: [0, 0] })
+});
+function nmMetni(nm) {
+  const hane = nm < 10 ? 2 : nm < 100 ? 1 : 0;
+  return nm.toLocaleString('tr-TR', { minimumFractionDigits: hane, maximumFractionDigits: hane }) + ' NM';
+}
+function mesafeGizle() {
+  [mesafeHalo, mesafeCizgi, mesafeEtiket].forEach(k => { if (map.hasLayer(k)) map.removeLayer(k); });
+}
+function meSatiriYaz() {
+  let t = meBilgi;
+  if (lastFix && mesafeNM !== null) {
+    t += mesafeNM * NM >= 9 ? ` · Artı işaretine ${nmMetni(mesafeNM)}` : ' · Artı işaretinin üzerindesiniz';
+  }
+  $('me').textContent = t;
+}
+function mesafeGuncelle() {
+  if (!lastFix) { mesafeGizle(); mesafeNM = null; return; }
+  const c = map.getCenter();
+  const w = map.wrapLatLng(c);
+  const metre = geodesicDist(lastFix.lat, lastFix.lon, w.lat, w.lng);
+  mesafeNM = metre / NM;
+  if (metre < 9) { mesafeGizle(); meSatiriYaz(); return; }
+  const pts = buyukDairePuanlari(lastFix.lat, lastFix.lon, c.lat, c.lng, mesafeNM > 30 ? 64 : 1);
+  mesafeHalo.setLatLngs(pts);
+  mesafeCizgi.setLatLngs(pts);
+  // Etiket çizginin ortasında durur; çizgi ekrandan taşacak kadar uzunsa artı işaretine 90 px kala çizgi üzerinde durur
+  const pM = map.latLngToContainerPoint(pts[0]);
+  const pC = map.latLngToContainerPoint(pts[pts.length - 1]);
+  let orta;
+  if (pM.distanceTo(pC) <= 200) {
+    orta = map.containerPointToLatLng(L.point((pM.x + pC.x) / 2, (pM.y + pC.y) / 2));
+  } else {
+    let pK = map.latLngToContainerPoint(pts[pts.length - 2]);
+    if (pK.distanceTo(pC) < 1) pK = pM;
+    const dx = pK.x - pC.x, dy = pK.y - pC.y, u = Math.hypot(dx, dy) || 1;
+    orta = map.containerPointToLatLng(L.point(pC.x + dx / u * 90, pC.y + dy / u * 90));
+  }
+  mesafeEtiket.setLatLng(orta);
+  if (!map.hasLayer(mesafeHalo)) { mesafeHalo.addTo(map); mesafeCizgi.addTo(map); mesafeEtiket.addTo(map); }
+  const e = mesafeEtiket.getElement();
+  if (e && e.firstChild) e.firstChild.textContent = nmMetni(mesafeNM);
+  meSatiriYaz();
+}
+
 function merkez() { return map.wrapLatLng(map.getCenter()); }
 function updateReadout() {
   const c = merkez();
@@ -566,6 +694,7 @@ map.on('move', () => {
   const c = merkez();
   $('vLatLon').textContent = ondalik(c.lat, c.lng);
   $('vMgrs').textContent = fmtMGRS(latLonToMGRS(c.lat, c.lng)) || 'Kutup bölgesi';
+  mesafeGuncelle();
 });
 map.on('moveend', updateReadout);
 $('cLatLon').addEventListener('click', () => current.lat != null && kopyala(ondalik(current.lat, current.lon), 'Koordinat'));
@@ -573,7 +702,7 @@ $('cMgrs').addEventListener('click', () => kopyala(current.mgrs, 'MGRS'));
 $('cAlt').addEventListener('click', () => kopyala(current.alt, 'İrtifa'));
 
 // ---------- Kendi konumum ----------
-let meMarker = null, lastFix = null, firstFix = true;
+let meMarker = null, firstFix = true;
 function onPos(pos) {
   const { latitude, longitude, altitude, accuracy } = pos.coords;
   lastFix = { lat: latitude, lon: longitude };
@@ -585,15 +714,17 @@ function onPos(pos) {
   }
   let txt = `Konumum: ±${Math.round(accuracy)} m`;
   if (typeof altitude === 'number') txt += ` · GPS irtifası ${Math.round(altitude)} m`;
-  $('me').textContent = txt;
+  meBilgi = txt;
+  mesafeGuncelle();
   if (firstFix) {
     firstFix = false;
     if (!kullaniciHareketEtti) map.setView(ll, 16);
   }
 }
 function onErr(err) {
-  $('me').textContent = err.code === 1 ? 'Konum izni verilmedi. Tarayıcı ayarlarından izin verin.'
+  meBilgi = err.code === 1 ? 'Konum izni verilmedi. Tarayıcı ayarlarından izin verin.'
     : err.code === 2 ? 'Konum alınamıyor.' : 'Konum zaman aşımına uğradı.';
+  meSatiriYaz();
   if (firstFix) updateReadout();
 }
 if ('geolocation' in navigator) {
