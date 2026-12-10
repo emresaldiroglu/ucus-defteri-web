@@ -241,21 +241,21 @@
 
   /* Konum paneli: haritanın üstünde, sol alt köşeye yaslı, saydam pencere */
   body[data-mod="hud"] .sheet {
-    position: absolute; left: 0; right: auto; bottom: 0; margin-top: 0;
-    width: min(66vw, 330px); max-height: none; padding: 0 12px calc(8px + env(safe-area-inset-bottom, 0px)); border-radius: 0 20px 0 0;
+    position: absolute; left: 8px; right: auto; bottom: 8px; margin-top: 0;
+    width: min(66vw, 330px); max-height: none; padding: 0 12px 9px; border-radius: 18px;
     text-shadow: 0 0 3px var(--gece-1);
   }
-  body[data-mod="hud"] .sheet.glass { background: color-mix(in srgb, var(--cam) 55%, transparent); border: 1px solid color-mix(in srgb, var(--cizgi) 70%, transparent); border-left: 0; border-bottom: 0; box-shadow: var(--golge); }
+  body[data-mod="hud"] .sheet.glass { background: color-mix(in srgb, var(--cam) 55%, transparent); border: 1px solid color-mix(in srgb, var(--cizgi) 70%, transparent); box-shadow: var(--golge); }
   body[data-mod="hud"] .tutamac { margin: 0 -12px; height: 18px; }
   body[data-mod="hud"] .tutamac button { height: 18px; }
   body[data-mod="hud"] .mgrs-deger { font-size: clamp(14px, 4.4vw, 18px); letter-spacing: 0; }
   body[data-mod="hud"] .hud-satir { grid-template-columns: auto minmax(0, 1fr); gap: 8px 14px; }
   body[data-mod="hud"] .me-satir { font-size: 9px; gap: 6px; margin-top: 6px; padding-top: 6px; }
   body[data-mod="hud"] .me-satir::before { width: 7px; height: 7px; box-shadow: 0 0 0 2px color-mix(in srgb, var(--ben) 30%, transparent); }
-  body[data-mod="hud"] .sag { bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+  body[data-mod="hud"] .sag { bottom: 8px; }
   body[data-mod="hud"] .cografi { white-space: nowrap; font-size: 10.5px; }
   body[data-mod="hud"] .alt-satir { white-space: nowrap; font-size: 9px; }
-  body[data-mod="hud"] #toast { bottom: calc(var(--sheet-h, 0px) + 22px); max-width: calc(100% - 90px); }
+  body[data-mod="hud"] #toast { bottom: calc(var(--sheet-h, 0px) + 20px); max-width: calc(100% - 90px); }
   body[data-mod="hud"] .leaflet-bottom { margin-bottom: calc(var(--sheet-h, 0px) + 12px); }
   .eylemler { display: grid; grid-template-columns: 1.15fr 1fr; gap: 10px; margin-top: 12px; }
   .eylem {
@@ -811,7 +811,7 @@ function dms(v, pos, neg) {
   const s = (toplam % 600) / 10;
   return `${d}°${String(m).padStart(2, '0')}′${s.toFixed(1).padStart(4, '0')}″${h}`;
 }
-function cografiMetni(lat, lon, ayrac) { return `${dms(lat, 'K', 'G')}${ayrac}${dms(lon, 'D', 'B')}`; }
+function cografiMetni(lat, lon, ayrac) { return `${dms(lat, 'N', 'S')}${ayrac}${dms(lon, 'E', 'W')}`; }
 function ondalik(lat, lon) { return `${lat.toFixed(6)}, ${lon.toFixed(6)}`; }
 function yuvarla6(v) { return Math.round(v * 1e6) / 1e6; }
 // Yüksekliği metre ve feet olarak biçimler (1 m = 3,280839895 ft)
