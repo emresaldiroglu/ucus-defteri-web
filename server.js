@@ -1666,11 +1666,13 @@ app.delete('/api/ajanda-sil', oturumGerekli, async (req, res) => {
 // Harita noktaları: her kullanıcı yalnızca kendi noktalarını görür, ekler, düzenler ve siler
 const HARITA_NOKTA_LIMITI = 2000;
 const HARITA_RENKLERI = ['kirmizi', 'mavi', 'yesil', 'sari', 'mor', 'turuncu'];
+const HARITA_SEKILLERI = ['damla', 'daire', 'kare', 'ucgen', 'elmas', 'yildiz', 'arti'];
 const HaritaNoktaSchema = new mongoose.Schema({
     userEmail: String,
     ad: String,
     not: String,
     renk: String,
+    sekil: String,
     lat: Number,
     lon: Number,
     olusturma: { type: Date, default: Date.now }
@@ -1692,14 +1694,15 @@ function haritaNoktaDogrula(g) {
     const ad = haritaMetniTemizle(g.ad, 60, false);
     if (!ad) return { hata: 'Nokta adı gerekli.' };
     const renk = HARITA_RENKLERI.includes(g.renk) ? g.renk : 'kirmizi';
-    return { veri: { ad, not: haritaMetniTemizle(g.not, 500, true), renk, lat: Math.round(lat * 1e6) / 1e6, lon: Math.round(lon * 1e6) / 1e6 } };
+    const sekil = HARITA_SEKILLERI.includes(g.sekil) ? g.sekil : 'damla';
+    return { veri: { ad, not: haritaMetniTemizle(g.not, 500, true), renk, sekil, lat: Math.round(lat * 1e6) / 1e6, lon: Math.round(lon * 1e6) / 1e6 } };
 }
 
 async function haritaYanit(res, email) {
     const liste = await HaritaNokta.find({ userEmail: email }).sort({ olusturma: -1 }).lean();
     res.json({
         success: true,
-        noktalar: liste.map(n => ({ id: String(n._id), ad: n.ad, not: n.not || '', renk: n.renk || 'kirmizi', lat: n.lat, lon: n.lon }))
+        noktalar: liste.map(n => ({ id: String(n._id), ad: n.ad, not: n.not || '', renk: n.renk || 'kirmizi', sekil: n.sekil || 'damla', lat: n.lat, lon: n.lon }))
     });
 }
 
