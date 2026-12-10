@@ -311,7 +311,7 @@ const KILAVUZ = [
         { b: 'Hedefi değiştirme', m: 'Profil penceresindeki "Dönem Hedefi (saat)" alanına kendi hedefini yazabilirsin (10 ile 1000 saat arası). Boş bırakırsan varsayılan 140 saat kullanılır.' }
     ]},
     { baslik: '📆 Sayaçlar ve süreler', maddeler: [
-        { b: '🌙 GGG sayacı (60 gün)', m: 'Son gerçek GGG uçuşundan sonra 60 gün geçerlilik sayar (simülatör uçuşları sayılmaz). Kalan gün yeşilse 30\'dan fazla, turuncuysa 16-30, kırmızıysa 15 ve altıdır. Karta dokunursan tüm hava araçlarının durumu ayrı ayrı görünür.' },
+        { b: '🌙 GGG sayacı (60 gün)', m: 'Son gerçek GGG uçuşundan sonra 60 gün gecerlilik sayar (simülatör uçuşları sayılmaz). Kalan gün yeşilse 30\'dan fazla, turuncuysa 16-30, kırmızıysa 15 ve altıdır. Karta dokunursan tüm hava araçlarının durumu ayrı ayrı görünür.' },
         { b: '☀️ Son uçuş sayacı (60 gün)', m: 'Son gerçek uçuşundan sonra 60 gün sayar, renkleri GGG sayacıyla aynıdır. Karta dokununca her hava aracı için ayrı durumu görürsün.' },
         { b: 'Muayene, Alet Kart ve Standardizasyon', m: 'Kartlara dokununca son yapıldığı tarihi girebilirsin. 1 Yıllık Muayene, Alet Kart ve Standardizasyon için 1 yıl, 4 Yıllık Muayene için 4 yıl sonrası hesaplanır. Kartta kalan gün ve "Son Tarih" yazar. Kalan süre 90 günün altına inince kart kırmızıya döner.' },
         { b: '✅ Bugün yenilendi', y: true, m: 'Muayene, Alet Kart ya da Standardizasyon kartına dokununca açılan pencerede "✅ Bugün yenilendi" düğmesi vardır. Basınca bugünün tarihi tek dokunuşla kaydedilir. Yanlışlıkla bastıysan çıkan bildirimdeki "Geri al" önceki tarihi geri getirir. Tarihi kendin seçmek istersen aynı pencerede tarih kutusu da durur.' },
@@ -1268,7 +1268,7 @@ app.get('/', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
-// Sayfa yenilendiğinde (GET /login) geçerli oturum varsa paneli tekrar göster
+// Sayfa yenilendiğinde (GET /login) gecerli oturum varsa paneli tekrar göster
 app.get('/login', (req, res) => {
     const oturum = oturumOku(req);
     if (!oturum) return res.redirect('/');
@@ -1321,7 +1321,7 @@ const loginHandler = async (req, res) => {
 
         let isMatch = false;
         if (cerezle) {
-            isMatch = true; // geçerli imzalı oturum çerezi
+            isMatch = true; // gecerli imzalı oturum çerezi
         } else {
             isMatch = await bcrypt.compare(password, user.password || '');
             if (!isMatch && user.password && password === user.password) {
@@ -1742,6 +1742,92 @@ app.delete('/api/harita-nokta-sil', oturumGerekli, async (req, res) => {
     } catch (e) { res.json({ success: false, message: 'Nokta silinemedi.' }); }
 });
 
+// Harita rotaları: sıralı noktalar, yer hızı; her kullanıcı yalnızca kendi rotalarını görür ve değiştirir
+const HARITA_ROTA_LIMITI = 300;
+const HARITA_ROTA_NOKTA_LIMITI = 100;
+const HaritaRotaSchema = new mongoose.Schema({
+    userEmail: String,
+    ad: String,
+    hiz: Number,
+    noktalar: [{ _id: false, ad: String, lat: Number, lon: Number }],
+    olusturma: { type: Date, default: Date.now },
+    guncelleme: { type: Date, default: Date.now }
+});
+HaritaRotaSchema.index({ userEmail: 1, guncelleme: -1 });
+const HaritaRota = mongoose.model('HaritaRota', HaritaRotaSchema, 'harita_rotalar');
+
+function haritaRotaDogrula(g) {
+    g = g || {};
+    const ad = haritaMetniTemizle(g.ad, 60, false);
+    if (!ad) return { hata: 'Rota adı gerekli.' };
+    const hizSayi = Number(g.hiz);
+    const hiz = Number.isFinite(hizSayi) && hizSayi >= 10 && hizSayi <= 600 ? Math.round(hizSayi) : 100;
+    if (!Array.isArray(g.noktalar) || g.noktalar.length < 2) return { hata: 'Rotada en az 2 nokta olmalı.' };
+    if (g.noktalar.length > HARITA_ROTA_NOKTA_LIMITI) return { hata: `Bir rotada en fazla ${HARITA_ROTA_NOKTA_LIMITI} nokta olabilir.` };
+    const noktalar = [];
+    for (let i = 0; i < g.noktalar.length; i++) {
+        const n = g.noktalar[i] || {};
+        const gecerli = typeof n.lat === 'number' && typeof n.lon === 'number' &&
+            Number.isFinite(n.lat) && Number.isFinite(n.lon) &&
+            n.lat >= -90 && n.lat <= 90 && n.lon >= -180 && n.lon <= 180;
+        if (!gecerli) return { hata: `${i + 1}. noktanın koordinatı geçersiz.` };
+        noktalar.push({
+            ad: haritaMetniTemizle(n.ad, 40, false) || `WP${i + 1}`,
+            lat: Math.round(n.lat * 1e6) / 1e6,
+            lon: Math.round(n.lon * 1e6) / 1e6
+        });
+    }
+    return { veri: { ad, hiz, noktalar } };
+}
+
+async function haritaRotaYanit(res, email, ekstra) {
+    const liste = await HaritaRota.find({ userEmail: email }).sort({ guncelleme: -1 }).lean();
+    res.json(Object.assign({
+        success: true,
+        rotalar: liste.map(r => ({
+            id: String(r._id),
+            ad: r.ad,
+            hiz: r.hiz || 100,
+            noktalar: (r.noktalar || []).map(n => ({ ad: n.ad, lat: n.lat, lon: n.lon })),
+            guncelleme: r.guncelleme
+        }))
+    }, ekstra || {}));
+}
+
+app.get('/api/harita-rotalar', oturumGerekli, async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    try { await haritaRotaYanit(res, req.oturumEmail); } catch (e) { res.json({ success: false, message: 'Rotalar yüklenemedi.' }); }
+});
+
+app.post('/api/harita-rota-kaydet', oturumGerekli, async (req, res) => {
+    const g = req.body || {};
+    const d = haritaRotaDogrula(g);
+    if (d.hata) return res.json({ success: false, message: d.hata });
+    try {
+        if (g.id !== undefined && g.id !== null && g.id !== '') {
+            if (!metinMi(g.id) || !mongoose.isValidObjectId(g.id)) return res.json({ success: false, message: 'Geçersiz rota.' });
+            // Yalnızca oturumdaki kullanıcının kendi rotası değiştirilebilir
+            const sonuc = await HaritaRota.updateOne({ _id: g.id, userEmail: req.oturumEmail }, { $set: Object.assign({}, d.veri, { guncelleme: new Date() }) });
+            const eslesen = (sonuc && (sonuc.matchedCount !== undefined ? sonuc.matchedCount : sonuc.n)) || 0;
+            if (!eslesen) return res.json({ success: false, message: 'Rota bulunamadı.' });
+            return await haritaRotaYanit(res, req.oturumEmail, { kaydedilenId: String(g.id) });
+        }
+        const adet = await HaritaRota.countDocuments({ userEmail: req.oturumEmail });
+        if (adet >= HARITA_ROTA_LIMITI) return res.json({ success: false, message: `En fazla ${HARITA_ROTA_LIMITI} rota kaydedilebilir. Eskilerini silin.` });
+        const kayit = await new HaritaRota(Object.assign({ userEmail: req.oturumEmail }, d.veri)).save();
+        await haritaRotaYanit(res, req.oturumEmail, { kaydedilenId: String(kayit._id) });
+    } catch (e) { res.json({ success: false, message: 'Rota kaydedilemedi.' }); }
+});
+
+app.delete('/api/harita-rota-sil', oturumGerekli, async (req, res) => {
+    const { id } = req.body || {};
+    if (!metinMi(id) || !mongoose.isValidObjectId(id)) return res.json({ success: false, message: 'Geçersiz rota.' });
+    try {
+        await HaritaRota.deleteOne({ _id: id, userEmail: req.oturumEmail });
+        await haritaRotaYanit(res, req.oturumEmail);
+    } catch (e) { res.json({ success: false, message: 'Rota silinemedi.' }); }
+});
+
 app.post('/api/add-template', oturumGerekli, async (req, res) => {
     const g = req.body || {};
     const ad = metinMi(g.ad) ? g.ad.replace(/[\u0000-\u001f\u007f]/g, '').trim() : '';
@@ -2096,6 +2182,7 @@ app.delete('/api/admin/kullanici', adminApiGerekli, async (req, res) => {
         await DeletedFlight.deleteMany({ userEmail: emailFiltresi(email) });
         await Ajanda.deleteMany({ userEmail: emailFiltresi(email) });
         await HaritaNokta.deleteMany({ userEmail: emailFiltresi(email) });
+        await HaritaRota.deleteMany({ userEmail: emailFiltresi(email) });
         const tarihSonuc = await ReportDate.deleteMany({ userEmail: emailFiltresi(email) });
         await User.deleteOne({ email });
 
