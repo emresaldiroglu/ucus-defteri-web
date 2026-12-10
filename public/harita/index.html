@@ -26,6 +26,7 @@
     --mavi: #4aa3ff;
     --mavi-koyu: #2b7de0;
     --altin: #ffc857;
+    --cografi: #3ddc97;
     --yazi: #e8eefb;
     --yazi-soluk: #9fb0cf;
     --cizgi: rgba(255, 255, 255, .13);
@@ -46,6 +47,7 @@
     --ic: rgba(20, 34, 61, .06);
     --ic-ustu: rgba(20, 34, 61, .11);
     --altin: #a85f00;
+    --cografi: #0b7a46;
     --yazi: #14223d;
     --yazi-soluk: #586a8c;
     --cizgi: rgba(20, 34, 61, .15);
@@ -65,6 +67,7 @@
     --mavi: #2fd05d;
     --mavi-koyu: #14893a;
     --altin: #b8ff46;
+    --cografi: #3dff7a;
     --yazi: #c9ffd9;
     --yazi-soluk: #6fbf88;
     --cizgi: rgba(70, 255, 122, .24);
@@ -200,9 +203,10 @@
     display: block; margin-top: 2px; font: 700 clamp(21px, 6.8vw, 28px)/1.15 var(--mono);
     color: var(--altin); font-variant-numeric: tabular-nums; letter-spacing: .01em; overflow-wrap: anywhere;
   }
-  .hud-satir { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 10px 16px; padding-top: 12px; border-top: 1px solid var(--cizgi); }
+  .hud-satir { display: grid; align-items: start; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 10px 16px; padding-top: 12px; border-top: 1px solid var(--cizgi); }
   .hucre { min-width: 0; text-align: left; border: 0; background: none; padding: 0; }
   .deger { display: block; margin-top: 3px; font: 600 15px/1.25 var(--mono); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .cografi { color: var(--cografi); white-space: pre-line; font-size: 14px; }
   .alt-satir { display: block; margin-top: 2px; font: 11.5px/1.3 var(--mono); color: var(--yazi-soluk); }
   .me-satir { display: flex; align-items: center; gap: 9px; margin-top: 12px; padding-top: 11px; border-top: 1px solid var(--cizgi); font-size: 12.5px; color: var(--yazi-soluk); }
   .me-satir::before { content: ""; width: 9px; height: 9px; flex: none; border-radius: 50%; background: var(--ben); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ben) 30%, transparent); }
@@ -277,6 +281,11 @@
   .pp { min-width: 190px; max-width: 260px; }
   .pp strong { display: block; font-size: 15px; overflow-wrap: anywhere; }
   .pp-not { margin: 6px 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; color: var(--yazi-soluk); }
+  .pp-kod { display: flex; gap: 8px; }
+  .pp-et { flex: none; min-width: 52px; font-weight: 800; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; padding-top: 1px; }
+  .pp-de { min-width: 0; }
+  .pp-mgrs .pp-de { color: var(--altin); font-weight: 700; }
+  .pp-cografi .pp-de { color: var(--cografi); font-weight: 700; }
   .pp-kod { margin-top: 5px; font: 12px/1.35 var(--mono); color: var(--yazi-soluk); cursor: pointer; overflow-wrap: anywhere; }
   .pp-bt { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
   .btn { padding: 9px 14px; border-radius: 12px; border: 1px solid var(--cizgi); background: var(--ic); color: var(--yazi); font-size: 14px; font-weight: 700; text-decoration: none; display: inline-block; }
@@ -375,9 +384,9 @@
       <div class="hud-detay">
         <div class="hud-satir">
           <button class="hucre" id="cLatLon" type="button" title="Kopyalamak için dokunun">
-            <span class="lbl">Enlem / Boylam</span>
-            <span class="deger" id="vLatLon">–</span>
-            <span class="alt-satir" id="vDms">&nbsp;</span>
+            <span class="lbl">Coğrafi</span>
+            <span class="deger cografi" id="vDms">–</span>
+            <span class="alt-satir" id="vLatLon">&nbsp;</span>
           </button>
           <button class="hucre" id="cAlt" type="button" title="Kopyalamak için dokunun">
             <span class="lbl">İrtifa</span>
@@ -741,6 +750,7 @@ function dms(v, pos, neg) {
   const s = (toplam % 600) / 10;
   return `${d}°${String(m).padStart(2, '0')}′${s.toFixed(1).padStart(4, '0')}″${h}`;
 }
+function cografiMetni(lat, lon, ayrac) { return `${dms(lat, 'K', 'G')}${ayrac}${dms(lon, 'D', 'B')}`; }
 function ondalik(lat, lon) { return `${lat.toFixed(6)}, ${lon.toFixed(6)}`; }
 function yuvarla6(v) { return Math.round(v * 1e6) / 1e6; }
 // Yüksekliği metre ve feet olarak biçimler (1 m = 3,280839895 ft)
@@ -915,7 +925,7 @@ function updateReadout() {
   const c = merkez();
   current.lat = c.lat; current.lon = c.lng;
   $('vLatLon').textContent = ondalik(c.lat, c.lng);
-  $('vDms').textContent = `${dms(c.lat, 'K', 'G')}  ${dms(c.lng, 'D', 'B')}`;
+  $('vDms').textContent = cografiMetni(c.lat, c.lng, '\n');
   const m = fmtMGRS(latLonToMGRS(c.lat, c.lng));
   current.mgrs = m || '';
   $('vMgrs').textContent = m || 'Kutup bölgesi';
@@ -924,6 +934,14 @@ function updateReadout() {
   current.alt = '';
   clearTimeout(elevTimer);
   elevTimer = setTimeout(() => fetchElevation(c.lat, c.lng), 350);
+}
+async function irtifaGetir(lat, lon) {
+  const r = await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lat.toFixed(5)}&longitude=${lon.toFixed(5)}`);
+  if (!r.ok) throw new Error('http ' + r.status);
+  const j = await r.json();
+  const v = j && j.elevation && j.elevation[0];
+  if (typeof v !== 'number') throw new Error('veri yok');
+  return v;
 }
 async function fetchElevation(lat, lon) {
   if (elevAbort) elevAbort.abort();
@@ -948,11 +966,12 @@ async function fetchElevation(lat, lon) {
 map.on('move', () => {
   const c = merkez();
   $('vLatLon').textContent = ondalik(c.lat, c.lng);
+  $('vDms').textContent = cografiMetni(c.lat, c.lng, '\n');
   $('vMgrs').textContent = fmtMGRS(latLonToMGRS(c.lat, c.lng)) || 'Kutup bölgesi';
   mesafeGuncelle();
 });
 map.on('moveend', updateReadout);
-$('cLatLon').addEventListener('click', () => current.lat != null && kopyala(ondalik(current.lat, current.lon), 'Koordinat'));
+$('cLatLon').addEventListener('click', () => current.lat != null && kopyala(cografiMetni(current.lat, current.lon, ' '), 'Coğrafi koordinat'));
 $('cMgrs').addEventListener('click', () => kopyala(current.mgrs, 'MGRS'));
 $('cAlt').addEventListener('click', () => kopyala(current.alt, 'İrtifa'));
 
@@ -1087,15 +1106,21 @@ function popupGovde(baslik, not, lat, lon, butonlar) {
   const kap = el('div', { className: 'pp' });
   kap.append(el('strong', { textContent: baslik }));
   if (not) kap.append(el('div', { className: 'pp-not', textContent: not }));
-  const ll = el('div', { className: 'pp-kod', textContent: ondalik(lat, lon), title: 'Kopyalamak için dokunun' });
-  ll.addEventListener('click', () => kopyala(ondalik(lat, lon), 'Koordinat'));
   const mg = fmtMGRS(latLonToMGRS(lat, lon));
-  kap.append(ll);
-  if (mg) {
-    const mk = el('div', { className: 'pp-kod', textContent: mg, title: 'Kopyalamak için dokunun' });
-    mk.addEventListener('click', () => kopyala(mg, 'MGRS'));
-    kap.append(mk);
-  }
+  const satir = (etiket, metin, sinif, kopyaMetin) => {
+    const d = el('div', { className: 'pp-kod' + (sinif ? ' ' + sinif : ''), title: 'Kopyalamak için dokunun' },
+      el('span', { className: 'pp-et', textContent: etiket }), el('span', { className: 'pp-de', textContent: metin }));
+    d.addEventListener('click', () => kopyala(kopyaMetin || d.lastChild.textContent, etiket));
+    kap.append(d);
+    return d;
+  };
+  if (mg) satir('MGRS', mg, 'pp-mgrs');
+  satir('Coğrafi', cografiMetni(lat, lon, '  '), 'pp-cografi');
+  const irt = satir('İrtifa', '…', '');
+  irtifaGetir(lat, lon).then(v => {
+    const s = irtifaMetni(v);
+    irt.lastChild.textContent = `${s.m} (${s.ft})`;
+  }).catch(() => { irt.lastChild.textContent = 'alınamadı'; });
   const bt = el('div', { className: 'pp-bt' });
   butonlar.forEach(([ad, fn, birincil]) => {
     const b = el('button', { type: 'button', className: 'btn' + (birincil ? ' birincil' : ''), textContent: ad });
