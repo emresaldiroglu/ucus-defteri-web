@@ -197,7 +197,11 @@
   .zoom-grup { display: flex; flex-direction: column; border-radius: 24px; overflow: hidden; }
   .zoom-grup button { width: 46px; height: 42px; border: 0; background: transparent; display: grid; place-items: center; color: var(--yazi); }
   .zoom-grup button[aria-pressed="true"] { background: linear-gradient(135deg, var(--mavi), var(--mavi-koyu)); color: #fff; }
-  .zoom-grup button + button { border-top: 1px solid var(--cizgi); }
+  .zoom-grup button:not(:last-child) { border-bottom: 1px solid var(--cizgi); }
+  .zoom-grup button { position: relative; }
+  .zoom-grup #btnEkle { background: linear-gradient(135deg, var(--mavi), var(--mavi-koyu)); color: #fff; }
+  .zoom-grup .rozet { position: absolute; top: 3px; right: 3px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; font: 800 10.5px/17px var(--yazi-tipi); }
+  body:not([data-mod="hud"]) #btnEkle, body:not([data-mod="hud"]) #btnRota { display: none; }
   .zoom-grup button:active { background: var(--ic-ustu); }
 
   #toast {
@@ -235,17 +239,21 @@
   body.kompakt .hud-detay { display: none; }
   body.kompakt .hud-mgrs { padding-bottom: 4px; }
 
-  /* Konum paneli saydam ve harita üstünde; Nokta ekle ve Rota sağ üstte */
-  body[data-mod="hud"] .sheet { position: absolute; left: 0; right: 0; bottom: 0; margin-top: 0; text-shadow: 0 0 3px var(--gece-1); }
-  body[data-mod="hud"] .sheet.glass { background: color-mix(in srgb, var(--cam) 48%, transparent); border-color: color-mix(in srgb, var(--cizgi) 55%, transparent); box-shadow: none; }
-  body[data-mod="hud"] .sag { bottom: calc(var(--sheet-h, 0px) + 14px); }
-  body[data-mod="hud"] #toast { bottom: calc(var(--sheet-h, 0px) + 14px); }
-  body[data-mod="hud"] .leaflet-bottom { margin-bottom: calc(var(--sheet-h, 0px) + 4px); }
-  .ekle-grup { position: absolute; right: 12px; top: calc(env(safe-area-inset-top, 0px) + 78px); z-index: 900; }
-  .ekle-grup button { position: relative; }
-  .ekle-grup .birincil { background: linear-gradient(135deg, var(--mavi), var(--mavi-koyu)); color: #fff; }
-  .ekle-grup .rozet { position: absolute; top: 3px; right: 3px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; font: 800 10.5px/17px var(--yazi-tipi); }
-  body:not([data-mod="hud"]) .ekle-grup { display: none; }
+  /* Konum paneli: haritanın üstünde, sol altta, yaklaşık yarım genişlikte yüzen saydam pencere */
+  body[data-mod="hud"] .sheet {
+    position: absolute; left: 10px; right: auto; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); margin-top: 0;
+    width: min(56vw, 300px); max-height: none; padding: 0 12px 10px; border-radius: 20px;
+    text-shadow: 0 0 3px var(--gece-1);
+  }
+  body[data-mod="hud"] .sheet.glass { background: color-mix(in srgb, var(--cam) 55%, transparent); border: 1px solid color-mix(in srgb, var(--cizgi) 70%, transparent); box-shadow: var(--golge); }
+  body[data-mod="hud"] .tutamac { margin: 0 -12px; height: 18px; }
+  body[data-mod="hud"] .tutamac button { height: 18px; }
+  body[data-mod="hud"] .mgrs-deger { font-size: clamp(14px, 4.4vw, 18px); letter-spacing: 0; }
+  body[data-mod="hud"] .hud-satir { grid-template-columns: minmax(0, 1fr); }
+  body[data-mod="hud"] .me-satir { font-size: 10.5px; }
+  body[data-mod="hud"] .sag { bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+  body[data-mod="hud"] #toast { bottom: calc(var(--sheet-h, 0px) + 22px); max-width: calc(100% - 90px); }
+  body[data-mod="hud"] .leaflet-bottom { margin-bottom: calc(var(--sheet-h, 0px) + 12px); }
   .eylemler { display: grid; grid-template-columns: 1.15fr 1fr; gap: 10px; margin-top: 12px; }
   .eylem {
     position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 50px; padding: 0 14px;
@@ -406,12 +414,10 @@
       </div>
     </div>
 
-    <div class="ekle-grup zoom-grup glass">
-      <button type="button" id="btnEkle" class="birincil" aria-label="Nokta ekle" title="Artı işaretine nokta ekle"><i class="ik" data-ik="pinArti"></i></button>
-      <button type="button" id="btnRota" aria-label="Rota" title="Rota oluştur"><i class="ik" data-ik="rota"></i><span id="rotaRozet" class="rozet" hidden>0</span></button>
-    </div>
     <div class="sag">
       <div class="zoom-grup glass">
+        <button type="button" id="btnEkle" aria-label="Nokta ekle" title="Artı işaretine nokta ekle"><i class="ik" data-ik="pinArti"></i></button>
+        <button type="button" id="btnRota" aria-label="Rota" title="Rota oluştur"><i class="ik" data-ik="rota"></i><span id="rotaRozet" class="rozet" hidden>0</span></button>
         <button type="button" id="btnZoomIn" aria-label="Yakınlaştır"><i class="ik" data-ik="arti"></i></button>
         <button type="button" id="btnZoomOut" aria-label="Uzaklaştır"><i class="ik" data-ik="eksi"></i></button>
         <button type="button" id="btnLocate" aria-label="Konumuma git"><i class="ik" data-ik="konum"></i></button>
