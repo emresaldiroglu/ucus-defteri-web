@@ -173,7 +173,8 @@
   .ctr-giris { width: 76px; min-width: 0; padding: 8px 10px; border: 1px solid var(--cizgi); border-radius: 10px; background: var(--ic); font: 600 16px var(--mono); color: var(--yazi); text-align: right; }
   .pp-nm { font: 700 12px var(--mono); color: var(--yazi-soluk); }
   .pp-ctr .btn { padding: 8px 14px; margin-left: auto; }
-  .mesafe.olc { padding: 3px 10px; }
+  .mesafe.olc { padding: 2px 8px; font-size: 12px; line-height: 15px; }
+  .o-bas { color: var(--yazi); }
   .olc-nokta { position: absolute; transform: translate(-50%, -50%); width: 22px; height: 22px; border-radius: 50%; background: #fff; color: #111; border: 2px solid #111; font: 800 12px/18px var(--mono); text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,.6); pointer-events: none; }
   .ha { width: 0; height: 0; }
   .ha-n { position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff; background: var(--hc, #22d3ee); box-shadow: 0 1px 4px rgba(0,0,0,.6); }
@@ -1457,10 +1458,13 @@ ctrYukle();
 // ---------- İki parmakla ölçüm: iki nokta arası mesafe (NM) ve iki yönlü radyal ----------
 const olcumKatmani = L.layerGroup().addTo(map);
 let olcumZamani = 0;
-function olcumuTemizle() { olcumKatmani.clearLayers(); }
-function radyalMetni(az) { return String(Math.round((az + 360) % 360) % 360).padStart(3, '0') + '°'; }
-function olcumCiz(a, b) {
-  olcumuTemizle();
+let olcumA = null, olcumB = null;
+function olcumuTemizle() { olcumKatmani.clearLayers(); olcumA = olcumB = null; }
+// Yön gösterimi: 0 yerine 360 yazılır (ör. R-360)
+function yonMetni(az) { const d = Math.round((az + 360) % 360) % 360; return String(d === 0 ? 360 : d).padStart(3, '0') + '°'; }
+function olcumCiz(a, b, yeniden) {
+  olcumKatmani.clearLayers();
+  olcumA = a; olcumB = b;
   const ab = geodesicInverse(a.lat, a.lng, b.lat, b.lng);
   const ba = geodesicInverse(b.lat, b.lng, a.lat, a.lng);
   const nm = ab.m / NM;
@@ -1469,11 +1473,22 @@ function olcumCiz(a, b) {
   L.polyline(pts, { color: '#ffffff', weight: 2.5, dashArray: '8 6', interactive: false }).addTo(olcumKatmani);
   const nokta = (ll, harf) => L.marker(ll, { interactive: false, keyboard: false, icon: L.divIcon({ className: 'mesafe-ikon', html: `<span class="olc-nokta">${harf}</span>`, iconSize: [0, 0] }) }).addTo(olcumKatmani);
   nokta(a, 'A'); nokta(b, 'B');
-  const orta = map.containerPointToLatLng(map.latLngToContainerPoint(a).add(map.latLngToContainerPoint(b)).divideBy(2));
-  const html = `<span class="mesafe olc"><span class="m-nm">${nmMetni(nm)}</span><span class="m-der">A→B ${radyalMetni(ab.az1)}</span><span class="m-der">B→A ${radyalMetni(ba.az1)}</span></span>`;
-  L.marker(orta, { interactive: false, keyboard: false, zIndexOffset: 1000, icon: L.divIcon({ className: 'mesafe-ikon', html, iconSize: [0, 0] }) }).addTo(olcumKatmani);
-  olcumZamani = Date.now();
+  // Yazılar çizgiye paralel döner ve çizginin üstünde durur; A bilgisi A'nın, B bilgisi B'nin yanındadır
+  const pa = map.latLngToContainerPoint(a), pb = map.latLngToContainerPoint(b);
+  const dx = pb.x - pa.x, dy = pb.y - pa.y, uz = Math.hypot(dx, dy) || 1;
+  const ux = dx / uz, uy = dy / uz;
+  let aci = Math.atan2(dy, dx) * 180 / Math.PI;
+  if (aci > 90) aci -= 180; else if (aci < -90) aci += 180;
+  const yaz = (nokta2, html, sinif) => L.marker(map.containerPointToLatLng(nokta2), { interactive: false, keyboard: false, zIndexOffset: 1000,
+    icon: L.divIcon({ className: 'mesafe-ikon', html: `<span class="mesafe olc ${sinif}" style="transform:rotate(${aci.toFixed(1)}deg) translate(-50%,calc(-100% - 7px));transform-origin:0 0">${html}</span>`, iconSize: [0, 0] }) }).addTo(olcumKatmani);
+  const d = Math.min(52, uz * 0.3);
+  // Baş: o noktadan diğerine gidiş yönü; R: diğer noktanın üzerinde bulunulan radyal (diğer noktadan bu noktaya)
+  yaz(L.point(pa.x + ux * d, pa.y + uy * d), `<span class="o-bas">BAŞ ${yonMetni(ab.az1)}</span><span class="m-der">R-${yonMetni(ba.az1)}</span>`, 'olc-a');
+  yaz(L.point(pb.x - ux * d, pb.y - uy * d), `<span class="o-bas">BAŞ ${yonMetni(ba.az1)}</span><span class="m-der">R-${yonMetni(ab.az1)}</span>`, 'olc-b');
+  yaz(L.point((pa.x + pb.x) / 2, (pa.y + pb.y) / 2), `<span class="m-nm">${nmMetni(nm)}</span>`, 'olc-nm');
+  if (!yeniden) olcumZamani = Date.now();
 }
+map.on('zoomend', () => { if (olcumA) olcumCiz(olcumA, olcumB, true); });
 (function ikiParmakOlcum() {
   const kap = map.getContainer();
   let o = null;
