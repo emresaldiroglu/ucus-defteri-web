@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#0b1220">
 <title>Harita</title>
 <script>
@@ -96,7 +96,7 @@
   .ik svg { width: 1.35em; height: 1.35em; }
 
   /* Sabit konum: tarayıcı çubukları değişse de harita her zaman görünür alanın tamamını kaplar */
-  #app { position: fixed; inset: 0; display: flex; flex-direction: column; }
+  #app { position: fixed; left: 0; top: 0; width: 100%; height: var(--app-h, 100dvh); min-height: 100%; display: flex; flex-direction: column; }
   #mapwrap { position: relative; flex: 1; min-height: 0; }
   #map { position: absolute; inset: 0; background: var(--gece-1); }
 
@@ -909,9 +909,21 @@ uzakModuGuncelle();
 $('btnZoomIn').addEventListener('click', () => map.zoomIn());
 $('btnZoomOut').addEventListener('click', () => map.zoomOut());
 new ResizeObserver(() => map.invalidateSize({ animate: false })).observe($('mapwrap'));
+// Uygulama yüksekliği görünür alanın gerçek ölçüsünden alınır (telefona göre değişen adres çubuğu / alt çubuk ne olursa olsun alt kısım boş kalmaz)
+function uygulamaYuksekliginiAyarla() {
+  const vv = window.visualViewport;
+  const h = Math.max(window.innerHeight || 0, document.documentElement.clientHeight || 0, vv ? Math.round(vv.height + vv.offsetTop) : 0);
+  if (h > 0) document.documentElement.style.setProperty('--app-h', h + 'px');
+  map.invalidateSize({ animate: false });
+}
+uygulamaYuksekliginiAyarla();
+[150, 500, 1200, 2500].forEach(ms => setTimeout(uygulamaYuksekliginiAyarla, ms));
+window.addEventListener('pageshow', uygulamaYuksekliginiAyarla);
+window.addEventListener('load', uygulamaYuksekliginiAyarla);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) uygulamaYuksekliginiAyarla(); });
 // Adres çubuğu açılıp kapanınca veya ekran dönünce harita boyutunu yeniden hesapla
-['resize', 'orientationchange'].forEach(o => window.addEventListener(o, () => setTimeout(() => map.invalidateSize({ animate: false }), 120)));
-if (window.visualViewport) window.visualViewport.addEventListener('resize', () => map.invalidateSize({ animate: false }));
+['resize', 'orientationchange'].forEach(o => window.addEventListener(o, () => { uygulamaYuksekliginiAyarla(); setTimeout(uygulamaYuksekliginiAyarla, 200); }));
+if (window.visualViewport) window.visualViewport.addEventListener('resize', uygulamaYuksekliginiAyarla);
 new ResizeObserver(() => document.documentElement.style.setProperty('--sheet-h', $('sheet').offsetHeight + 'px')).observe($('sheet'));
 
 const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
