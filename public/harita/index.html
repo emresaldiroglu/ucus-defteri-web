@@ -173,6 +173,8 @@
   .ctr-giris { width: 76px; min-width: 0; padding: 8px 10px; border: 1px solid var(--cizgi); border-radius: 10px; background: var(--ic); font: 600 16px var(--mono); color: var(--yazi); text-align: right; }
   .pp-nm { font: 700 12px var(--mono); color: var(--yazi-soluk); }
   .pp-ctr .btn { padding: 8px 14px; margin-left: auto; }
+  .mesafe.olc { padding: 3px 10px; }
+  .olc-nokta { position: absolute; transform: translate(-50%, -50%); width: 22px; height: 22px; border-radius: 50%; background: #fff; color: #111; border: 2px solid #111; font: 800 12px/18px var(--mono); text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,.6); pointer-events: none; }
   .ha { width: 0; height: 0; }
   .ha-n { position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff; background: var(--hc, #22d3ee); box-shadow: 0 1px 4px rgba(0,0,0,.6); }
   .ha.mil .ha-n { border-radius: 3px; }
@@ -1428,6 +1430,56 @@ function ekKatmanCiz() {
 ekKatmanCiz();
 haVeriYukle();
 ctrYukle();
+
+// ---------- İki parmakla ölçüm: iki nokta arası mesafe (NM) ve iki yönlü radyal ----------
+const olcumKatmani = L.layerGroup().addTo(map);
+let olcumZamani = 0;
+function olcumuTemizle() { olcumKatmani.clearLayers(); }
+function radyalMetni(az) { return String(Math.round((az + 360) % 360) % 360).padStart(3, '0') + '°'; }
+function olcumCiz(a, b) {
+  olcumuTemizle();
+  const ab = geodesicInverse(a.lat, a.lng, b.lat, b.lng);
+  const ba = geodesicInverse(b.lat, b.lng, a.lat, a.lng);
+  const nm = ab.m / NM;
+  const pts = buyukDairePuanlari(a.lat, a.lng, b.lat, b.lng, nm > 30 ? 64 : 1);
+  L.polyline(pts, { color: '#000', weight: 6, opacity: 0.45, interactive: false }).addTo(olcumKatmani);
+  L.polyline(pts, { color: '#ffffff', weight: 2.5, dashArray: '8 6', interactive: false }).addTo(olcumKatmani);
+  const nokta = (ll, harf) => L.marker(ll, { interactive: false, keyboard: false, icon: L.divIcon({ className: 'mesafe-ikon', html: `<span class="olc-nokta">${harf}</span>`, iconSize: [0, 0] }) }).addTo(olcumKatmani);
+  nokta(a, 'A'); nokta(b, 'B');
+  const orta = map.containerPointToLatLng(map.latLngToContainerPoint(a).add(map.latLngToContainerPoint(b)).divideBy(2));
+  const html = `<span class="mesafe olc"><span class="m-nm">${nmMetni(nm)}</span><span class="m-der">A→B ${radyalMetni(ab.az1)}</span><span class="m-der">B→A ${radyalMetni(ba.az1)}</span></span>`;
+  L.marker(orta, { interactive: false, keyboard: false, zIndexOffset: 1000, icon: L.divIcon({ className: 'mesafe-ikon', html, iconSize: [0, 0] }) }).addTo(olcumKatmani);
+  olcumZamani = Date.now();
+}
+(function ikiParmakOlcum() {
+  const kap = map.getContainer();
+  let o = null;
+  const nokta = t => { const r = kap.getBoundingClientRect(); return { x: t.clientX - r.left, y: t.clientY - r.top }; };
+  kap.addEventListener('touchstart', ev => {
+    if (ev.touches.length === 2) o = { t0: Date.now(), p0: [nokta(ev.touches[0]), nokta(ev.touches[1])], hareket: 0 };
+    else if (ev.touches.length > 2) o = null;
+  }, { passive: true });
+  kap.addEventListener('touchmove', ev => {
+    if (!o || ev.touches.length !== 2) return;
+    for (let i = 0; i < 2; i++) {
+      const p = nokta(ev.touches[i]);
+      o.hareket = Math.max(o.hareket, Math.hypot(p.x - o.p0[i].x, p.y - o.p0[i].y));
+    }
+  }, { passive: true });
+  const bitir = ev => {
+    if (!o || ev.touches.length > 0) return;
+    const s = o; o = null;
+    if (ev.type !== 'touchend' || Date.now() - s.t0 > 1500 || s.hareket > 14) return;
+    if (Math.hypot(s.p0[0].x - s.p0[1].x, s.p0[0].y - s.p0[1].y) < 24) return;
+    const a = map.wrapLatLng(map.containerPointToLatLng(L.point(s.p0[0].x, s.p0[0].y)));
+    const b = map.wrapLatLng(map.containerPointToLatLng(L.point(s.p0[1].x, s.p0[1].y)));
+    olcumCiz(a, b);
+  };
+  kap.addEventListener('touchend', bitir, { passive: true });
+  kap.addEventListener('touchcancel', bitir, { passive: true });
+  // Haritaya tekrar dokunulunca ölçüm kaybolur (iki parmağın bırakılmasından doğan tıklama sayılmaz)
+  map.on('click', () => { if (Date.now() - olcumZamani > 500) olcumuTemizle(); });
+})();
 
 // ---------- Kayıt listesi: noktalar ve rotalar ----------
 let listeSekme = 'nokta';
