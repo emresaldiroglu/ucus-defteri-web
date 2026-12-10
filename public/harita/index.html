@@ -174,6 +174,7 @@
   .pp-nm { font: 700 12px var(--mono); color: var(--yazi-soluk); }
   .pp-ctr .btn { padding: 8px 14px; margin-left: auto; }
   .mesafe.olc { padding: 2px 8px; font-size: 12px; line-height: 15px; }
+  .o-yon { color: var(--yazi); }
   .o-ust { color: var(--yazi-soluk); font-size: 9.5px; line-height: 11px; letter-spacing: .06em; }
   .olc-nokta { position: absolute; transform: translate(-50%, -50%); width: 22px; height: 22px; border-radius: 50%; background: #fff; color: #111; border: 2px solid #111; font: 800 12px/18px var(--mono); text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,.6); pointer-events: none; }
   .ha { width: 0; height: 0; }
@@ -1482,9 +1483,9 @@ function olcumCiz(a, b, yeniden) {
   const yaz = (nokta2, html, sinif, alta) => L.marker(map.containerPointToLatLng(nokta2), { interactive: false, keyboard: false, zIndexOffset: 1000,
     icon: L.divIcon({ className: 'mesafe-ikon', html: `<span class="mesafe olc ${sinif}" style="transform:rotate(${aci.toFixed(1)}deg) translate(-50%,${alta ? '7px' : 'calc(-100% - 7px)'});transform-origin:0 0">${html}</span>`, iconSize: [0, 0] }) }).addTo(olcumKatmani);
   const d = Math.min(52, uz * 0.3);
-  // A kutusu çizginin üstünde: B→A radyali; B kutusu çizginin altında: A→B radyali
-  yaz(L.point(pa.x + ux * d, pa.y + uy * d), `<span class="o-ust">B→A</span><span class="m-der">R-${yonMetni(ba.az1)}</span>`, 'olc-a', false);
-  yaz(L.point(pb.x - ux * d, pb.y - uy * d), `<span class="o-ust">A→B</span><span class="m-der">R-${yonMetni(ab.az1)}</span>`, 'olc-b', true);
+  // Her kutuda başlıktaki yöne giden açı ve ters yöndeki radyal (R-); A kutusu çizginin üstünde, B kutusu altında
+  yaz(L.point(pa.x + ux * d, pa.y + uy * d), `<span class="o-ust">A→B</span><span class="o-yon">${yonMetni(ab.az1)}</span><span class="m-der">R-${yonMetni(ba.az1)}</span>`, 'olc-a', false);
+  yaz(L.point(pb.x - ux * d, pb.y - uy * d), `<span class="o-ust">B→A</span><span class="o-yon">${yonMetni(ba.az1)}</span><span class="m-der">R-${yonMetni(ab.az1)}</span>`, 'olc-b', true);
   yaz(L.point((pa.x + pb.x) / 2, (pa.y + pb.y) / 2), `<span class="m-nm">${nmMetni(nm)}</span>`, 'olc-nm');
   if (!yeniden) olcumZamani = Date.now();
 }
