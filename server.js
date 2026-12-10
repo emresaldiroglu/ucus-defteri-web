@@ -1831,6 +1831,49 @@ app.delete('/api/harita-rota-sil', oturumGerekli, async (req, res) => {
     } catch (e) { res.json({ success: false, message: 'Rota silinemedi.' }); }
 });
 
+// Havaalanı CTR yarıçapları: kullanıcı kendi girdiği değerleri (deniz mili) kendi hesabında tutar
+const HARITA_CTR_LIMITI = 200;
+const HaritaCtrSchema = new mongoose.Schema({
+    userEmail: String,
+    icao: String,
+    nm: Number,
+    guncelleme: { type: Date, default: Date.now }
+});
+HaritaCtrSchema.index({ userEmail: 1, icao: 1 }, { unique: true });
+const HaritaCtr = mongoose.model('HaritaCtr', HaritaCtrSchema, 'harita_ctr');
+
+async function haritaCtrYanit(res, email) {
+    const liste = await HaritaCtr.find({ userEmail: email }).limit(HARITA_CTR_LIMITI).lean();
+    const ctr = {};
+    liste.forEach(c => { ctr[c.icao] = c.nm; });
+    res.json({ success: true, ctr });
+}
+
+app.get('/api/harita-ctr', oturumGerekli, async (req, res) => {
+    try { await haritaCtrYanit(res, req.oturumEmail); }
+    catch (e) { res.json({ success: false, message: 'CTR bilgileri alınamadı.' }); }
+});
+
+app.post('/api/harita-ctr-kaydet', oturumGerekli, async (req, res) => {
+    const g = req.body || {};
+    const icao = metinMi(g.icao) ? g.icao.trim().toUpperCase() : '';
+    if (!/^[A-Z]{4}$/.test(icao)) return res.json({ success: false, message: 'Geçersiz ICAO kodu.' });
+    const bos = g.nm === null || g.nm === '' || g.nm === undefined || Number(g.nm) === 0;
+    const nm = Number(g.nm);
+    if (!bos && (!Number.isFinite(nm) || nm < 0.1 || nm > 100)) return res.json({ success: false, message: 'Yarıçap 0,1 ile 100 NM arasında olmalı.' });
+    try {
+        if (bos) {
+            await HaritaCtr.deleteOne({ userEmail: req.oturumEmail, icao });
+        } else {
+            if (await HaritaCtr.countDocuments({ userEmail: req.oturumEmail }) >= HARITA_CTR_LIMITI && !(await HaritaCtr.exists({ userEmail: req.oturumEmail, icao }))) {
+                return res.json({ success: false, message: 'En fazla ' + HARITA_CTR_LIMITI + ' CTR kaydedilebilir.' });
+            }
+            await HaritaCtr.updateOne({ userEmail: req.oturumEmail, icao }, { $set: { nm: Math.round(nm * 100) / 100, guncelleme: new Date() } }, { upsert: true });
+        }
+        await haritaCtrYanit(res, req.oturumEmail);
+    } catch (e) { res.json({ success: false, message: 'CTR kaydedilemedi.' }); }
+});
+
 app.post('/api/add-template', oturumGerekli, async (req, res) => {
     const g = req.body || {};
     const ad = metinMi(g.ad) ? g.ad.replace(/[\u0000-\u001f\u007f]/g, '').trim() : '';
@@ -2186,6 +2229,7 @@ app.delete('/api/admin/kullanici', adminApiGerekli, async (req, res) => {
         await Ajanda.deleteMany({ userEmail: emailFiltresi(email) });
         await HaritaNokta.deleteMany({ userEmail: emailFiltresi(email) });
         await HaritaRota.deleteMany({ userEmail: emailFiltresi(email) });
+        await HaritaCtr.deleteMany({ userEmail: emailFiltresi(email) });
         const tarihSonuc = await ReportDate.deleteMany({ userEmail: emailFiltresi(email) });
         await User.deleteOne({ email });
 
