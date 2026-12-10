@@ -325,14 +325,21 @@
   .konum-satir .btn { margin-top: 5px; white-space: nowrap; }
   .nk { position: relative; width: 0; height: 0; }
   .nk-sekil { position: absolute; display: block; line-height: 0; filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
-  .nk-damla .nk-sekil { left: -14px; top: -38px; }
-  .nk-duz .nk-sekil { left: -14px; top: -14px; }
-  .nk-ad { position: absolute; left: 17px; white-space: nowrap; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; font-size: 12.5px; font-weight: 700; line-height: 1.2; color: var(--yazi); text-shadow: 0 0 2px var(--yuzey), 0 0 2px var(--yuzey), 0 0 4px var(--yuzey), 0 1px 3px var(--yuzey); pointer-events: none; }
-  .nk-damla .nk-ad { top: -31px; }
-  .nk-duz .nk-ad { top: -8px; }
+  .nk { --b: 1; --y: 13px; --h: 28px; }
+  .nk-sekil svg { width: calc(28px * var(--b)); height: calc(var(--h) * var(--b)); }
+  .nk-damla .nk-sekil { left: calc(-14px * var(--b)); top: calc(-38px * var(--b)); }
+  .nk-duz .nk-sekil { left: calc(-14px * var(--b)); top: calc(-14px * var(--b)); }
+  .nk-ad { position: absolute; left: calc(14px * var(--b) + 4px); font-size: var(--y); white-space: nowrap; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; font-weight: 700; line-height: 1.2; color: var(--yazi); text-shadow: 0 0 2px var(--yuzey), 0 0 2px var(--yuzey), 0 0 4px var(--yuzey), 0 1px 3px var(--yuzey); pointer-events: none; }
+  .nk-damla .nk-ad { top: calc(-24px * var(--b) - var(--y) * 0.6); }
+  .nk-duz .nk-ad { top: calc(var(--y) * -0.6); }
   .nk-nokta { display: none; position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%; border: 2px solid #fff; box-sizing: content-box; margin: -2px 0 0 -2px; box-shadow: 0 1px 3px rgba(0,0,0,.6); }
   #map.uzak .nk-sekil, #map.uzak .nk-ad { display: none; }
   #map.uzak .nk-nokta { display: block; }
+  dialog input[type=range] { display: block; width: 100%; margin: 8px 0 0; accent-color: var(--mavi); height: 28px; }
+  .deger-kucuk { color: var(--yazi); font: 700 12px var(--mono); letter-spacing: 0; margin-left: 6px; text-transform: none; }
+  .onizleme { position: relative; height: 150px; margin-top: 12px; border: 1px dashed var(--cizgi); border-radius: 12px; background: var(--ic); overflow: hidden; }
+  .onizleme .nk { position: absolute; left: 28%; top: 55%; }
+  .onizleme .nk-damla { top: 90%; }
   .sekiller { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
   .sekil-sec { position: relative; display: inline-block; width: 38px; height: 38px; cursor: pointer; }
   .sekil-sec input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
@@ -473,6 +480,11 @@
     <div class="renkler" id="renkler" role="radiogroup" aria-labelledby="renkEtiket"></div>
     <div class="alan" id="sekilEtiket">Şekil</div>
     <div class="sekiller" id="sekiller" role="radiogroup" aria-labelledby="sekilEtiket"></div>
+    <label class="alan" for="dlgBoyut">Şekil boyutu <b id="dlgBoyutDeger" class="deger-kucuk"></b></label>
+    <input type="range" id="dlgBoyut" min="0.5" max="3" step="0.1" value="1">
+    <label class="alan" for="dlgYazi">Yazı boyutu <b id="dlgYaziDeger" class="deger-kucuk"></b></label>
+    <input type="range" id="dlgYazi" min="8" max="28" step="1" value="13">
+    <div class="onizleme" id="dlgOnizleme" aria-hidden="true"></div>
     <p id="dlgHata" class="hata" role="alert" hidden></p>
     <div class="dlg-bt">
       <button type="button" class="btn tehlike" id="dlgSil" hidden>Sil</button>
@@ -1108,7 +1120,8 @@ function renkleriYenile() {
 // ---------- Nokta simgeleri ----------
 const RENKLER = { kirmizi: '#d4342c', mavi: '#1668e3', yesil: '#1f9d55', sari: '#e0a800', mor: '#7b3fe4', turuncu: '#e8710a' };
 const RENK_AD = { kirmizi: 'Kırmızı', mavi: 'Mavi', yesil: 'Yeşil', sari: 'Sarı', mor: 'Mor', turuncu: 'Turuncu' };
-const SEKIL_AD = { damla: 'Damla', daire: 'Daire', kare: 'Kare', ucgen: 'Üçgen', elmas: 'Elmas', yildiz: 'Yıldız', arti: 'Artı' };
+const SEKIL_AD = { damla: 'Damla', daire: 'Daire', kare: 'Kare', ucgen: 'Üçgen', elmas: 'Elmas', yildiz: 'Yıldız', arti: 'Artı', altigen: 'Altıgen', halka: 'Halka', hedef: 'Hedef', capraz: 'Çarpı', ok: 'Ok', bayrak: 'Bayrak', ucak: 'Uçak', dag: 'Dağ' };
+const SEKIL_NOKTASIZ = new Set(['halka', 'capraz', 'ok', 'bayrak', 'ucak', 'dag']);
 const YILDIZ_NOKTALARI = (() => { const p = []; for (let i = 0; i < 10; i++) { const r = i % 2 ? 5.2 : 12; const a = -Math.PI / 2 + i * Math.PI / 5; p.push((14 + r * Math.cos(a)).toFixed(1) + ',' + (14.6 + r * Math.sin(a)).toFixed(1)); } return p.join(' '); })();
 const SEKIL_YOL = {
   daire: '<circle cx="14" cy="14" r="10"/>',
@@ -1116,7 +1129,15 @@ const SEKIL_YOL = {
   ucgen: '<path d="M14 3.5 25.5 24H2.5z"/>',
   elmas: '<path d="M14 2 26 14 14 26 2 14z"/>',
   yildiz: `<polygon points="${YILDIZ_NOKTALARI}"/>`,
-  arti: '<path d="M10 3h8v7h7v8h-7v7h-8v-7H3v-8h7z"/>'
+  arti: '<path d="M10 3h8v7h7v8h-7v7h-8v-7H3v-8h7z"/>',
+  altigen: '<path d="M26 14 20 24.4H8L2 14 8 3.6h12z"/>',
+  halka: '<path fill-rule="evenodd" d="M14 3a11 11 0 1 0 0 22 11 11 0 1 0 0-22zm0 5a6 6 0 1 1 0 12 6 6 0 1 1 0-12z"/>',
+  hedef: '<path fill-rule="evenodd" d="M14 3a11 11 0 1 0 0 22 11 11 0 1 0 0-22zm0 5a6 6 0 1 1 0 12 6 6 0 1 1 0-12z"/>',
+  capraz: '<path d="M10 3h8v7h7v8h-7v7h-8v-7H3v-8h7z" transform="rotate(45 14 14)"/>',
+  ok: '<path d="M14 2 25 14h-7v11h-8V14H3z"/>',
+  bayrak: '<path d="M5 2h3v24H5zM8 3l16 5.5L8 14z"/>',
+  ucak: '<path d="M14 1c1.2 0 1.8 1.5 1.8 3v6L26 16v3l-10.2-3v6l3.2 2.5v2L14 25l-5 1.5v-2l3.2-2.5v-6L2 19v-3l10.2-6V4c0-1.5.6-3 1.8-3z"/>',
+  dag: '<path d="M1 24 10 8l5 8 4-6 8 14z"/>'
 };
 // Simgenin SVG'si: dolgu rengi verilmezse mevcut yazı rengi kullanılır (seçici için)
 function sekilSvg(sekil, renk) {
@@ -1124,15 +1145,17 @@ function sekilSvg(sekil, renk) {
   if (sekil === 'damla' || !SEKIL_YOL[sekil]) {
     return `<svg viewBox="0 0 28 38" width="28" height="38" aria-hidden="true"><path d="M14 1C7 1 1.5 6.5 1.5 13.4c0 9.6 12.5 23.6 12.5 23.6s12.5-14 12.5-23.6C26.5 6.5 21 1 14 1z" fill="${dolgu}" stroke="#fff" stroke-width="2"/><circle cx="14" cy="13.5" r="4.6" fill="#fff"/></svg>`;
   }
-  return `<svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true"><g fill="${dolgu}" stroke="#fff" stroke-width="2" stroke-linejoin="round">${SEKIL_YOL[sekil]}</g><circle cx="14" cy="14" r="2.6" fill="#fff"/></svg>`;
+  return `<svg viewBox="0 0 28 28" width="28" height="28" aria-hidden="true"><g fill="${dolgu}" stroke="#fff" stroke-width="2" stroke-linejoin="round">${SEKIL_YOL[sekil]}</g>${SEKIL_NOKTASIZ.has(sekil) ? '' : '<circle cx="14" cy="14" r="2.6" fill="#fff"/>'}</svg>`;
 }
 // Haritadaki nokta: yakında simge + ad, uzakta (ölçek >= 100 km) yalnızca küçük nokta
 function noktaIkonu(n) {
   const sekil = SEKIL_AD[n.sekil] ? n.sekil : 'damla';
   const renk = RENKLER[n.renk] || RENKLER.kirmizi;
   const damla = sekil === 'damla';
-  const html = `<div class="nk ${damla ? 'nk-damla' : 'nk-duz'}"><span class="nk-sekil">${sekilSvg(sekil, renk)}</span><span class="nk-ad"></span><span class="nk-nokta" style="background:${renk}"></span></div>`;
-  const ic = L.divIcon({ className: 'pin', html, iconSize: [0, 0], iconAnchor: [0, 0], popupAnchor: [0, damla ? -36 : -16] });
+  const b = Math.min(3, Math.max(0.5, Number(n.boyut) || 1));
+  const y = Math.min(28, Math.max(8, Number(n.yazi) || 13));
+  const html = `<div class="nk ${damla ? 'nk-damla' : 'nk-duz'}" style="--b:${b};--y:${y}px;--h:${damla ? 38 : 28}px"><span class="nk-sekil">${sekilSvg(sekil, renk)}</span><span class="nk-ad"></span><span class="nk-nokta" style="background:${renk}"></span></div>`;
+  const ic = L.divIcon({ className: 'pin', html, iconSize: [0, 0], iconAnchor: [0, 0], popupAnchor: [0, Math.round((damla ? -36 : -16) * b)] });
   return ic;
 }
 function pinIkonu(renk) {
@@ -1597,7 +1620,7 @@ let duzenlenenId = null, silOnay = false, silZamani = null, kaydediliyor = false
     const sp = el('span');
     sp.innerHTML = k === 'damla'
       ? '<svg viewBox="0 0 28 38" aria-hidden="true"><path d="M14 1C7 1 1.5 6.5 1.5 13.4c0 9.6 12.5 23.6 12.5 23.6s12.5-14 12.5-23.6C26.5 6.5 21 1 14 1z" fill="currentColor"/><circle cx="14" cy="13.5" r="4.6" fill="#fff"/></svg>'
-      : `<svg viewBox="0 0 28 28" aria-hidden="true"><g fill="currentColor" stroke-linejoin="round">${SEKIL_YOL[k]}</g></svg>`;
+      : `<svg viewBox="0 0 28 28" aria-hidden="true"><g fill="currentColor" stroke-linejoin="round">${SEKIL_YOL[k]}</g>${k === 'hedef' ? '<circle cx="14" cy="14" r="3" fill="currentColor"/>' : ''}</svg>`;
     lab.append(inp, sp);
     $('sekiller').append(lab);
   });
@@ -1606,6 +1629,19 @@ function secilenSekil() {
   const c = document.querySelector('input[name=sekil]:checked');
   return c ? c.value : 'damla';
 }
+function onizlemeGuncelle() {
+  const b = Number($('dlgBoyut').value), y = Number($('dlgYazi').value);
+  $('dlgBoyutDeger').textContent = '×' + String(b).replace('.', ',');
+  $('dlgYaziDeger').textContent = y + ' px';
+  const kap = $('dlgOnizleme');
+  kap.replaceChildren();
+  const ic = noktaIkonu({ sekil: secilenSekil(), renk: secilenRenk(), boyut: b, yazi: y }).options.html;
+  kap.innerHTML = ic;
+  const ad = kap.querySelector('.nk-ad'); if (ad) ad.textContent = $('dlgAd').value.trim() || 'Nokta adı';
+}
+['dlgBoyut', 'dlgYazi', 'dlgAd'].forEach(i => $(i).addEventListener('input', onizlemeGuncelle));
+$('sekiller').addEventListener('change', onizlemeGuncelle);
+$('renkler').addEventListener('change', onizlemeGuncelle);
 function sekilRenginiGuncelle() { $('sekiller').style.setProperty('--sk', RENKLER[secilenRenk()] || RENKLER.kirmizi); }
 $('renkler').addEventListener('change', sekilRenginiGuncelle);
 function secilenRenk() {
@@ -1632,7 +1668,10 @@ function dialogAc(n) {
   (secili || document.querySelector('input[name=renk]')).checked = true;
   const sk = document.querySelector(`input[name=sekil][value="${n.sekil || 'damla'}"]`);
   (sk || document.querySelector('input[name=sekil]')).checked = true;
+  $('dlgBoyut').value = n.boyut || 1;
+  $('dlgYazi').value = n.yazi || 13;
   sekilRenginiGuncelle();
+  onizlemeGuncelle();
   $('dlgSil').hidden = !duzenlenenId;
   silSifirla();
   dlgHata('');
@@ -1689,7 +1728,7 @@ $('dlgForm').addEventListener('submit', async ev => {
     return;
   }
   dlgHata('');
-  const govde = { ad, not: $('dlgNot').value, renk: secilenRenk(), sekil: secilenSekil(), lat: k.lat, lon: k.lon };
+  const govde = { ad, not: $('dlgNot').value, renk: secilenRenk(), sekil: secilenSekil(), boyut: Number($('dlgBoyut').value), yazi: Number($('dlgYazi').value), lat: k.lat, lon: k.lon };
   const yeni = !duzenlenenId;
   if (!yeni) govde.id = duzenlenenId;
   kaydediliyor = true;

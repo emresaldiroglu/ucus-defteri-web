@@ -1666,13 +1666,20 @@ app.delete('/api/ajanda-sil', oturumGerekli, async (req, res) => {
 // Harita noktaları: her kullanıcı yalnızca kendi noktalarını görür, ekler, düzenler ve siler
 const HARITA_NOKTA_LIMITI = 2000;
 const HARITA_RENKLERI = ['kirmizi', 'mavi', 'yesil', 'sari', 'mor', 'turuncu'];
-const HARITA_SEKILLERI = ['damla', 'daire', 'kare', 'ucgen', 'elmas', 'yildiz', 'arti'];
+const HARITA_SEKILLERI = ['damla', 'daire', 'kare', 'ucgen', 'elmas', 'yildiz', 'arti', 'altigen', 'halka', 'hedef', 'capraz', 'ok', 'bayrak', 'ucak', 'dag'];
+function haritaSayi(v, en, cok, varsayilan) {
+    const n = Number(v);
+    if (v === '' || v === null || v === undefined || !Number.isFinite(n)) return varsayilan;
+    return Math.min(cok, Math.max(en, Math.round(n * 10) / 10));
+}
 const HaritaNoktaSchema = new mongoose.Schema({
     userEmail: String,
     ad: String,
     not: String,
     renk: String,
     sekil: String,
+    boyut: Number,
+    yazi: Number,
     lat: Number,
     lon: Number,
     olusturma: { type: Date, default: Date.now }
@@ -1695,14 +1702,16 @@ function haritaNoktaDogrula(g) {
     if (!ad) return { hata: 'Nokta adı gerekli.' };
     const renk = HARITA_RENKLERI.includes(g.renk) ? g.renk : 'kirmizi';
     const sekil = HARITA_SEKILLERI.includes(g.sekil) ? g.sekil : 'damla';
-    return { veri: { ad, not: haritaMetniTemizle(g.not, 500, true), renk, sekil, lat: Math.round(lat * 1e6) / 1e6, lon: Math.round(lon * 1e6) / 1e6 } };
+    const boyut = haritaSayi(g.boyut, 0.5, 3, 1);
+    const yazi = haritaSayi(g.yazi, 8, 28, 13);
+    return { veri: { ad, not: haritaMetniTemizle(g.not, 500, true), renk, sekil, boyut, yazi, lat: Math.round(lat * 1e6) / 1e6, lon: Math.round(lon * 1e6) / 1e6 } };
 }
 
 async function haritaYanit(res, email) {
     const liste = await HaritaNokta.find({ userEmail: email }).sort({ olusturma: -1 }).lean();
     res.json({
         success: true,
-        noktalar: liste.map(n => ({ id: String(n._id), ad: n.ad, not: n.not || '', renk: n.renk || 'kirmizi', sekil: n.sekil || 'damla', lat: n.lat, lon: n.lon }))
+        noktalar: liste.map(n => ({ id: String(n._id), ad: n.ad, not: n.not || '', renk: n.renk || 'kirmizi', sekil: n.sekil || 'damla', boyut: n.boyut || 1, yazi: n.yazi || 13, lat: n.lat, lon: n.lon }))
     });
 }
 
