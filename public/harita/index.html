@@ -1496,7 +1496,7 @@ function olcumCiz(a, b, yeniden, canli) {
   // Her kutuda başlıktaki yöne giden açı ve ters yöndeki radyal (R-); A kutusu çizginin üstünde, B kutusu altında
   yaz(L.point(pa.x + ux * d, pa.y + uy * d), `<span class="o-ust">A→B</span><span class="o-yon">${yonMetni(ab.az1)}</span><span class="m-der">R-${yonMetni(ba.az1)}</span>`, 'olc-a', false);
   yaz(L.point(pb.x - ux * d, pb.y - uy * d), `<span class="o-ust">B→A</span><span class="o-yon">${yonMetni(ba.az1)}</span><span class="m-der">R-${yonMetni(ab.az1)}</span>`, 'olc-b', true);
-  yaz(L.point((pa.x + pb.x) / 2, (pa.y + pb.y) / 2), `<span class="m-nm">${nmMetni(nm).replace(/\s*NM$/, '')}</span>`, 'olc-nm');
+  yaz(L.point((pa.x + pb.x) / 2, (pa.y + pb.y) / 2), `<span class="m-nm">${nmMetni(nm)}</span>`, 'olc-nm');
   if (!yeniden) olcumZamani = Date.now();
 }
 function olcumCanliGuncelle() {
