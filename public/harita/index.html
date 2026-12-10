@@ -148,8 +148,6 @@
   .yuvarlak { width: 48px; height: 48px; flex: none; border-radius: 50%; display: grid; place-items: center; padding: 0; color: var(--yazi); }
   .yuvarlak:active, .eylem:active, .mini-btn:active { transform: scale(.96); }
   .yuvarlak[aria-pressed="true"] { background: linear-gradient(135deg, var(--mavi), var(--mavi-koyu)); color: #fff; border-color: transparent; }
-  #map.olcum-modu .leaflet-interactive { pointer-events: none !important; }
-  #map.olcum-modu { cursor: crosshair; }
   .yuvarlak[aria-expanded="true"] { background: linear-gradient(135deg, var(--mavi), var(--mavi-koyu)); color: #fff; border-color: transparent; }
   .mini-btn { width: 40px; height: 40px; flex: none; border: 0; border-radius: 50%; background: transparent; display: grid; place-items: center; color: var(--yazi-soluk); }
   .mini-btn:hover { background: var(--ic); }
@@ -1010,6 +1008,9 @@ async function fetchElevation(lat, lon) {
     $('vAltFt').textContent = ' ';
   }
 }
+let olcumA = null, olcumB = null;
+// Ölçüm düğmesi: 1. basış artının olduğu noktayı A yapar ve artıya doğru canlı ölçer; 2. basış B'yi sabitler; 3. basış kapatır
+let olcumDurum = 'kapali';
 // Telefonda akıcılık için kaydırma sırasında güncellemeler kare başına en çok bir kez yapılır
 function kaydirmaGuncelle() {
   const c = merkez();
@@ -1017,6 +1018,7 @@ function kaydirmaGuncelle() {
   $('vDms').textContent = cografiMetni(c.lat, c.lng, '\n');
   $('vMgrs').textContent = fmtMGRS(latLonToMGRS(c.lat, c.lng)) || 'Kutup bölgesi';
   mesafeGuncelle();
+  if (olcumDurum === 'canli') olcumCanliGuncelle();
 }
 let kareBekliyor = false;
 map.on('move', () => {
@@ -1468,29 +1470,10 @@ ctrYukle();
 // ---------- İki parmakla ölçüm: iki nokta arası mesafe (NM) ve iki yönlü radyal ----------
 const olcumKatmani = L.layerGroup().addTo(map);
 let olcumZamani = 0;
-let olcumA = null, olcumB = null, olcumModu = false;
-// Ölçüm kipi: önce A, sonra B noktasına dokunulur; üçüncü dokunuş yeni ölçüm başlatır
-function olcumNoktaSec(ll) {
-  if (olcumA && olcumB || !olcumA) {
-    olcumKatmani.clearLayers();
-    olcumA = ll; olcumB = null;
-    L.marker(ll, { interactive: false, keyboard: false, icon: L.divIcon({ className: 'mesafe-ikon', html: '<span class="olc-nokta">A</span>', iconSize: [0, 0] }) }).addTo(olcumKatmani);
-    toast('Şimdi B noktasına dokunun');
-  } else {
-    olcumCiz(olcumA, ll);
-  }
-}
-function olcumKipiAyarla(ac) {
-  olcumModu = ac;
-  document.getElementById('map').classList.toggle('olcum-modu', ac);
-  $('btnOlcum').setAttribute('aria-pressed', String(ac));
-  olcumuTemizle();
-  if (ac) toast('A noktasına dokunun');
-}
 function olcumuTemizle() { olcumKatmani.clearLayers(); olcumA = olcumB = null; }
 // Yön gösterimi: 0 yerine 360 yazılır (ör. R-360)
 function yonMetni(az) { const d = Math.round((az + 360) % 360) % 360; return String(d === 0 ? 360 : d).padStart(3, '0') + '°'; }
-function olcumCiz(a, b, yeniden) {
+function olcumCiz(a, b, yeniden, canli) {
   olcumKatmani.clearLayers();
   olcumA = a; olcumB = b;
   const ab = geodesicInverse(a.lat, a.lng, b.lat, b.lng);
@@ -1500,7 +1483,7 @@ function olcumCiz(a, b, yeniden) {
   L.polyline(pts, { color: '#000', weight: 6, opacity: 0.45, interactive: false }).addTo(olcumKatmani);
   L.polyline(pts, { color: '#ffffff', weight: 2.5, dashArray: '8 6', interactive: false }).addTo(olcumKatmani);
   const nokta = (ll, harf) => L.marker(ll, { interactive: false, keyboard: false, icon: L.divIcon({ className: 'mesafe-ikon', html: `<span class="olc-nokta">${harf}</span>`, iconSize: [0, 0] }) }).addTo(olcumKatmani);
-  nokta(a, 'A'); nokta(b, 'B');
+  nokta(a, 'A'); if (!canli) nokta(b, 'B');
   // Yazılar çizgiye paralel döner ve çizginin üstünde durur; A bilgisi A'nın, B bilgisi B'nin yanındadır
   const pa = map.latLngToContainerPoint(a), pb = map.latLngToContainerPoint(b);
   const dx = pb.x - pa.x, dy = pb.y - pa.y, uz = Math.hypot(dx, dy) || 1;
@@ -1513,11 +1496,40 @@ function olcumCiz(a, b, yeniden) {
   // Her kutuda başlıktaki yöne giden açı ve ters yöndeki radyal (R-); A kutusu çizginin üstünde, B kutusu altında
   yaz(L.point(pa.x + ux * d, pa.y + uy * d), `<span class="o-ust">A→B</span><span class="o-yon">${yonMetni(ab.az1)}</span><span class="m-der">R-${yonMetni(ba.az1)}</span>`, 'olc-a', false);
   yaz(L.point(pb.x - ux * d, pb.y - uy * d), `<span class="o-ust">B→A</span><span class="o-yon">${yonMetni(ba.az1)}</span><span class="m-der">R-${yonMetni(ab.az1)}</span>`, 'olc-b', true);
-  yaz(L.point((pa.x + pb.x) / 2, (pa.y + pb.y) / 2), `<span class="m-nm">${nmMetni(nm)}</span>`, 'olc-nm');
+  yaz(L.point((pa.x + pb.x) / 2, (pa.y + pb.y) / 2), `<span class="m-nm">${nmMetni(nm).replace(/\s*NM$/, '')}</span>`, 'olc-nm');
   if (!yeniden) olcumZamani = Date.now();
 }
-map.on('zoomend', () => { if (olcumA && olcumB) olcumCiz(olcumA, olcumB, true); });
-$('btnOlcum').addEventListener('click', () => olcumKipiAyarla(!olcumModu));
+function olcumCanliGuncelle() {
+  const c = merkez();
+  olcumB = L.latLng(c.lat, c.lng);
+  olcumCiz(olcumA, olcumB, true, true);
+}
+function olcumDugmesi() {
+  const btn = $('btnOlcum');
+  if (olcumDurum === 'kapali') {
+    const c = merkez();
+    olcumuTemizle();
+    olcumA = L.latLng(c.lat, c.lng);
+    olcumDurum = 'canli';
+    btn.setAttribute('aria-pressed', 'true');
+    olcumCanliGuncelle();
+    toast('A konuldu. Artıyı B noktasına getirin, sabitlemek için tekrar basın');
+  } else if (olcumDurum === 'canli') {
+    olcumCanliGuncelle();
+    olcumDurum = 'sabit';
+    olcumCiz(olcumA, olcumB, true, false);
+    toast('Ölçüm sabitlendi. Kapatmak için tekrar basın');
+  } else {
+    olcumDurum = 'kapali';
+    btn.setAttribute('aria-pressed', 'false');
+    olcumuTemizle();
+  }
+}
+map.on('zoomend', () => {
+  if (olcumDurum === 'canli') olcumCanliGuncelle();
+  else if (olcumA && olcumB) olcumCiz(olcumA, olcumB, true);
+});
+$('btnOlcum').addEventListener('click', olcumDugmesi);
 $('btnHat').addEventListener('click', () => {
   konumHatti = !konumHatti;
   depoYaz('harita.konumHatti', konumHatti ? '1' : '0');
@@ -1553,8 +1565,8 @@ $('btnHat').setAttribute('aria-pressed', String(konumHatti));
   kap.addEventListener('touchend', bitir, { passive: true });
   kap.addEventListener('touchcancel', bitir, { passive: true });
   // Haritaya tekrar dokunulunca ölçüm kaybolur (iki parmağın bırakılmasından doğan tıklama sayılmaz)
-  map.on('click', ev => {
-    if (olcumModu) { olcumNoktaSec(map.wrapLatLng(ev.latlng)); return; }
+  map.on('click', () => {
+    if (olcumDurum !== 'kapali') return;   // düğmeyle başlatılan ölçüm haritaya dokunmakla silinmez
     if (Date.now() - olcumZamani > 500) olcumuTemizle();
   });
 })();
