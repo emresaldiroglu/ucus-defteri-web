@@ -239,20 +239,22 @@
   body.kompakt .hud-detay { display: none; }
   body.kompakt .hud-mgrs { padding-bottom: 4px; }
 
-  /* Konum paneli: haritanın üstünde, sol altta, yaklaşık yarım genişlikte yüzen saydam pencere */
+  /* Konum paneli: haritanın üstünde, sol alt köşeye yaslı, saydam pencere */
   body[data-mod="hud"] .sheet {
-    position: absolute; left: 10px; right: auto; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); margin-top: 0;
-    width: min(56vw, 300px); max-height: none; padding: 0 12px 10px; border-radius: 20px;
+    position: absolute; left: 0; right: auto; bottom: 0; margin-top: 0;
+    width: min(66vw, 330px); max-height: none; padding: 0 12px calc(8px + env(safe-area-inset-bottom, 0px)); border-radius: 0 20px 0 0;
     text-shadow: 0 0 3px var(--gece-1);
   }
-  body[data-mod="hud"] .sheet.glass { background: color-mix(in srgb, var(--cam) 55%, transparent); border: 1px solid color-mix(in srgb, var(--cizgi) 70%, transparent); box-shadow: var(--golge); }
+  body[data-mod="hud"] .sheet.glass { background: color-mix(in srgb, var(--cam) 55%, transparent); border: 1px solid color-mix(in srgb, var(--cizgi) 70%, transparent); border-left: 0; border-bottom: 0; box-shadow: var(--golge); }
   body[data-mod="hud"] .tutamac { margin: 0 -12px; height: 18px; }
   body[data-mod="hud"] .tutamac button { height: 18px; }
   body[data-mod="hud"] .mgrs-deger { font-size: clamp(14px, 4.4vw, 18px); letter-spacing: 0; }
-  body[data-mod="hud"] .hud-satir { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 8px 10px; }
+  body[data-mod="hud"] .hud-satir { grid-template-columns: auto minmax(0, 1fr); gap: 8px 14px; }
   body[data-mod="hud"] .me-satir { font-size: 9px; gap: 6px; margin-top: 6px; padding-top: 6px; }
   body[data-mod="hud"] .me-satir::before { width: 7px; height: 7px; box-shadow: 0 0 0 2px color-mix(in srgb, var(--ben) 30%, transparent); }
   body[data-mod="hud"] .sag { bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+  body[data-mod="hud"] .cografi { white-space: nowrap; font-size: 10.5px; }
+  body[data-mod="hud"] .alt-satir { white-space: nowrap; font-size: 9px; }
   body[data-mod="hud"] #toast { bottom: calc(var(--sheet-h, 0px) + 22px); max-width: calc(100% - 90px); }
   body[data-mod="hud"] .leaflet-bottom { margin-bottom: calc(var(--sheet-h, 0px) + 12px); }
   .eylemler { display: grid; grid-template-columns: 1.15fr 1fr; gap: 10px; margin-top: 12px; }
@@ -347,9 +349,9 @@
   dialog .alan { display: block; margin-top: 14px; font-size: 10.5px; letter-spacing: .11em; text-transform: uppercase; color: var(--yazi-soluk); font-weight: 800; }
   dialog input[type=text], dialog textarea { display: block; width: 100%; margin-top: 5px; padding: 12px; border: 1px solid var(--cizgi); border-radius: 12px; background: var(--ic); font-size: 16px; text-transform: none; letter-spacing: 0; font-weight: 500; }
   dialog textarea { resize: vertical; }
-  .konum-satir { display: flex; gap: 8px; align-items: stretch; }
-  .konum-satir input { flex: 1; min-width: 0; }
-  .konum-satir .btn { margin-top: 5px; white-space: nowrap; }
+  .konum-satir { display: flex; flex-wrap: wrap; gap: 0 8px; align-items: stretch; }
+  .konum-satir input { flex: 1 1 100%; min-width: 0; font-size: 15px; }
+  .konum-satir .btn { margin-top: 8px; white-space: nowrap; }
   .nk { position: relative; width: 0; height: 0; }
   .nk-sekil { position: absolute; display: block; line-height: 0; filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
   .nk { --b: 1; --y: 13px; --h: 28px; }
@@ -496,7 +498,7 @@
     <h2 id="dlgBaslik">Yeni nokta</h2>
     <label class="alan" for="dlgAd">Ad</label>
     <input id="dlgAd" type="text" maxlength="60" autocomplete="off">
-    <label class="alan" for="dlgKonum">Konum (enlem boylam, derece veya MGRS)</label>
+    <label class="alan" for="dlgKonum">Konum (coğrafi, enlem boylam veya MGRS)</label>
     <div class="konum-satir">
       <input id="dlgKonum" type="text" autocomplete="off" inputmode="text">
       <button type="button" class="btn" id="dlgMerkez">Artı işaretine al</button>
@@ -992,7 +994,7 @@ function updateReadout() {
   const c = merkez();
   current.lat = c.lat; current.lon = c.lng;
   $('vLatLon').textContent = ondalik(c.lat, c.lng);
-  $('vDms').textContent = cografiMetni(c.lat, c.lng, '\n');
+  $('vDms').textContent = cografiMetni(c.lat, c.lng, '  ');
   const m = fmtMGRS(latLonToMGRS(c.lat, c.lng));
   current.mgrs = m || '';
   $('vMgrs').textContent = m || 'Kutup bölgesi';
@@ -1037,7 +1039,7 @@ let olcumDurum = 'kapali';
 function kaydirmaGuncelle() {
   const c = merkez();
   $('vLatLon').textContent = ondalik(c.lat, c.lng);
-  $('vDms').textContent = cografiMetni(c.lat, c.lng, '\n');
+  $('vDms').textContent = cografiMetni(c.lat, c.lng, '  ');
   $('vMgrs').textContent = fmtMGRS(latLonToMGRS(c.lat, c.lng)) || 'Kutup bölgesi';
   mesafeGuncelle();
   if (olcumDurum === 'canli') olcumCanliGuncelle();
@@ -1743,11 +1745,18 @@ function silSifirla() {
   clearTimeout(silZamani);
   $('dlgSil').textContent = 'Sil';
 }
+// Konum alanı coğrafi (derece-dakika-saniye) yazılır; metin değişmediyse özgün ondalık değer korunur (yuvarlama kayması olmasın)
+function konumAlaninaYaz(lat, lon) {
+  const s = cografiMetni(lat, lon, ' ');
+  const e = $('dlgKonum');
+  e.value = s;
+  e.dataset.orj = s; e.dataset.lat = String(lat); e.dataset.lon = String(lon);
+}
 function dialogAc(n) {
   duzenlenenId = n.id || null;
   $('dlgBaslik').textContent = duzenlenenId ? 'Noktayı düzenle' : 'Yeni nokta';
   $('dlgAd').value = n.ad || '';
-  $('dlgKonum').value = ondalik(n.lat, n.lon);
+  konumAlaninaYaz(n.lat, n.lon);
   $('dlgNot').value = n.not || '';
   const secili = document.querySelector(`input[name=renk][value="${n.renk || 'kirmizi'}"]`);
   (secili || document.querySelector('input[name=renk]')).checked = true;
@@ -1782,7 +1791,7 @@ $('btnEkle').addEventListener('click', () => {
   ekleAc(c.lat, c.lng, '');
 });
 $('dlgIptal').addEventListener('click', dialogKapat);
-$('dlgMerkez').addEventListener('click', () => { const c = merkez(); $('dlgKonum').value = ondalik(c.lat, c.lng); });
+$('dlgMerkez').addEventListener('click', () => { const c = merkez(); konumAlaninaYaz(c.lat, c.lng); });
 $('dlgSil').addEventListener('click', async () => {
   if (!duzenlenenId || kaydediliyor) return;
   if (!silOnay) {
@@ -1806,7 +1815,8 @@ $('dlgForm').addEventListener('submit', async ev => {
   if (kaydediliyor) return;
   const ad = $('dlgAd').value.trim();
   if (!ad) { dlgHata('Nokta adı gerekli.'); $('dlgAd').focus(); return; }
-  const k = parseCoordinate($('dlgKonum').value);
+  const kEl = $('dlgKonum');
+  const k = (kEl.dataset.orj && kEl.value === kEl.dataset.orj) ? { lat: Number(kEl.dataset.lat), lon: Number(kEl.dataset.lon) } : parseCoordinate(kEl.value);
   if (!k || k.hata) {
     dlgHata((k && k.hata) || 'Konum anlaşılamadı. Örnekler: 39.6, 27.0 | 39°36\'N 27°00\'E | 35S ND 00000 83362');
     $('dlgKonum').focus();
