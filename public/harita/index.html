@@ -147,6 +147,9 @@
   .arama:focus-within { border-color: var(--mavi); box-shadow: var(--golge), 0 0 0 3px color-mix(in srgb, var(--mavi) 30%, transparent); }
   .yuvarlak { width: 48px; height: 48px; flex: none; border-radius: 50%; display: grid; place-items: center; padding: 0; color: var(--yazi); }
   .yuvarlak:active, .eylem:active, .mini-btn:active { transform: scale(.96); }
+  .yuvarlak[aria-pressed="true"] { background: linear-gradient(135deg, var(--mavi), var(--mavi-koyu)); color: #fff; border-color: transparent; }
+  #map.olcum-modu .leaflet-interactive { pointer-events: none !important; }
+  #map.olcum-modu { cursor: crosshair; }
   .yuvarlak[aria-expanded="true"] { background: linear-gradient(135deg, var(--mavi), var(--mavi-koyu)); color: #fff; border-color: transparent; }
   .mini-btn { width: 40px; height: 40px; flex: none; border: 0; border-radius: 50%; background: transparent; display: grid; place-items: center; color: var(--yazi-soluk); }
   .mini-btn:hover { background: var(--ic); }
@@ -191,7 +194,8 @@
   /* Sağ kenar: yakınlaştırma ve konumum */
   .sag { position: absolute; right: 12px; bottom: 34px; z-index: 900; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
   .zoom-grup { display: flex; flex-direction: column; border-radius: 24px; overflow: hidden; }
-  .zoom-grup button { width: 48px; height: 46px; border: 0; background: transparent; display: grid; place-items: center; color: var(--yazi); }
+  .zoom-grup button { width: 46px; height: 42px; border: 0; background: transparent; display: grid; place-items: center; color: var(--yazi); }
+  .zoom-grup button[aria-pressed="true"] { background: linear-gradient(135deg, var(--mavi), var(--mavi-koyu)); color: #fff; }
   .zoom-grup button + button { border-top: 1px solid var(--cizgi); }
   .zoom-grup button:active { background: var(--ic-ustu); }
 
@@ -394,8 +398,10 @@
       <div class="zoom-grup glass">
         <button type="button" id="btnZoomIn" aria-label="Yakınlaştır"><i class="ik" data-ik="arti"></i></button>
         <button type="button" id="btnZoomOut" aria-label="Uzaklaştır"><i class="ik" data-ik="eksi"></i></button>
+        <button type="button" id="btnLocate" aria-label="Konumuma git"><i class="ik" data-ik="konum"></i></button>
+        <button type="button" id="btnHat" aria-label="Konumdan artıya çizgi ve mesafe" aria-pressed="true" title="Konumdan artıya çizgi"><i class="ik" data-ik="hat"></i></button>
+        <button type="button" id="btnOlcum" aria-label="İki nokta arası ölçüm" aria-pressed="false" title="İki nokta arası ölçüm"><i class="ik" data-ik="cetvel"></i></button>
       </div>
-      <button type="button" class="yuvarlak glass" id="btnLocate" aria-label="Konumuma git"><i class="ik" data-ik="konum"></i></button>
     </div>
     <div id="toast" class="" role="status" hidden></div>
   </div>
@@ -754,7 +760,9 @@ const IK = {
   cop: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
   kopya: '<rect x="9" y="9" width="11" height="11" rx="2.2"/><path d="M5 15V5.8A.8.8 0 015.8 5H15"/>',
   ters: '<path d="M7 20V4M7 4L4 7M7 4l3 3M17 4v16M17 20l-3-3M17 20l3-3"/>',
-  kaydet: '<path d="M5 12.5l4.5 4.5L19 7"/>'
+  kaydet: '<path d="M5 12.5l4.5 4.5L19 7"/>',
+  cetvel: '<path d="M4 17.5 17.5 4a1.4 1.4 0 012 0L21 5.5a1.4 1.4 0 010 2L7.5 21a1.4 1.4 0 01-2 0L4 19.5a1.4 1.4 0 010-2z"/><path d="M8 14l2 2M11 11l1.8 1.8M14 8l2 2"/>',
+  hat: '<circle cx="5.5" cy="18.5" r="2.3"/><circle cx="18.5" cy="5.5" r="2.3"/><path d="M7.3 16.7 16.7 7.3" stroke-dasharray="2.2 2.6"/>'
 };
 function ik(ad) {
   return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IK[ad]}</svg>`;
@@ -1041,13 +1049,14 @@ function meSatiriYaz() {
   }
   $('me').textContent = t;
 }
+let konumHatti = depoOku('harita.konumHatti') !== '0';
 function mesafeGuncelle() {
   if (!lastFix) { mesafeGizle(); mesafeNM = null; return; }
   const c = map.getCenter();
   const w = map.wrapLatLng(c);
   const metre = geodesicDist(lastFix.lat, lastFix.lon, w.lat, w.lng);
   mesafeNM = metre / NM;
-  if (metre < 9) { mesafeGizle(); meSatiriYaz(); return; }
+  if (metre < 9 || !konumHatti) { mesafeGizle(); meSatiriYaz(); return; }
   const pts = buyukDairePuanlari(lastFix.lat, lastFix.lon, c.lat, c.lng, mesafeNM > 30 ? 64 : 1);
   mesafeHalo.setLatLngs(pts);
   mesafeCizgi.setLatLngs(pts);
@@ -1459,7 +1468,25 @@ ctrYukle();
 // ---------- İki parmakla ölçüm: iki nokta arası mesafe (NM) ve iki yönlü radyal ----------
 const olcumKatmani = L.layerGroup().addTo(map);
 let olcumZamani = 0;
-let olcumA = null, olcumB = null;
+let olcumA = null, olcumB = null, olcumModu = false;
+// Ölçüm kipi: önce A, sonra B noktasına dokunulur; üçüncü dokunuş yeni ölçüm başlatır
+function olcumNoktaSec(ll) {
+  if (olcumA && olcumB || !olcumA) {
+    olcumKatmani.clearLayers();
+    olcumA = ll; olcumB = null;
+    L.marker(ll, { interactive: false, keyboard: false, icon: L.divIcon({ className: 'mesafe-ikon', html: '<span class="olc-nokta">A</span>', iconSize: [0, 0] }) }).addTo(olcumKatmani);
+    toast('Şimdi B noktasına dokunun');
+  } else {
+    olcumCiz(olcumA, ll);
+  }
+}
+function olcumKipiAyarla(ac) {
+  olcumModu = ac;
+  document.getElementById('map').classList.toggle('olcum-modu', ac);
+  $('btnOlcum').setAttribute('aria-pressed', String(ac));
+  olcumuTemizle();
+  if (ac) toast('A noktasına dokunun');
+}
 function olcumuTemizle() { olcumKatmani.clearLayers(); olcumA = olcumB = null; }
 // Yön gösterimi: 0 yerine 360 yazılır (ör. R-360)
 function yonMetni(az) { const d = Math.round((az + 360) % 360) % 360; return String(d === 0 ? 360 : d).padStart(3, '0') + '°'; }
@@ -1489,7 +1516,16 @@ function olcumCiz(a, b, yeniden) {
   yaz(L.point((pa.x + pb.x) / 2, (pa.y + pb.y) / 2), `<span class="m-nm">${nmMetni(nm)}</span>`, 'olc-nm');
   if (!yeniden) olcumZamani = Date.now();
 }
-map.on('zoomend', () => { if (olcumA) olcumCiz(olcumA, olcumB, true); });
+map.on('zoomend', () => { if (olcumA && olcumB) olcumCiz(olcumA, olcumB, true); });
+$('btnOlcum').addEventListener('click', () => olcumKipiAyarla(!olcumModu));
+$('btnHat').addEventListener('click', () => {
+  konumHatti = !konumHatti;
+  depoYaz('harita.konumHatti', konumHatti ? '1' : '0');
+  $('btnHat').setAttribute('aria-pressed', String(konumHatti));
+  mesafeGuncelle();
+  toast(konumHatti ? 'Konumdan artıya çizgi açık' : 'Konumdan artıya çizgi kapalı');
+});
+$('btnHat').setAttribute('aria-pressed', String(konumHatti));
 (function ikiParmakOlcum() {
   const kap = map.getContainer();
   let o = null;
@@ -1517,7 +1553,10 @@ map.on('zoomend', () => { if (olcumA) olcumCiz(olcumA, olcumB, true); });
   kap.addEventListener('touchend', bitir, { passive: true });
   kap.addEventListener('touchcancel', bitir, { passive: true });
   // Haritaya tekrar dokunulunca ölçüm kaybolur (iki parmağın bırakılmasından doğan tıklama sayılmaz)
-  map.on('click', () => { if (Date.now() - olcumZamani > 500) olcumuTemizle(); });
+  map.on('click', ev => {
+    if (olcumModu) { olcumNoktaSec(map.wrapLatLng(ev.latlng)); return; }
+    if (Date.now() - olcumZamani > 500) olcumuTemizle();
+  });
 })();
 
 // ---------- Kayıt listesi: noktalar ve rotalar ----------
