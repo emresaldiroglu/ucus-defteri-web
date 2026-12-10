@@ -130,7 +130,7 @@
   .leaflet-popup-tip { background: var(--yuzey); }
   .leaflet-popup-content { margin: 14px 16px; font-family: var(--yazi-tipi); }
   .leaflet-container a.leaflet-popup-close-button { color: var(--yazi-soluk); }
-  .pin, .wp-ikon, .mesafe-ikon, .bacak-ikon { background: none; border: 0; }
+  .ha-ikon, .pin, .wp-ikon, .mesafe-ikon, .bacak-ikon { background: none; border: 0; }
   .pin svg { display: block; filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
 
   /* Üst çubuk */
@@ -166,6 +166,14 @@
   .katman-sec { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--cizgi); background: var(--ic); text-align: left; font-size: 14px; font-weight: 600; }
   .katman-sec[aria-pressed="true"] { border-color: var(--mavi); background: color-mix(in srgb, var(--mavi) 18%, transparent); }
   .katman-sec .sw { width: 28px; height: 28px; flex: none; border-radius: 8px; border: 1px solid var(--cizgi); }
+  .ek-katman { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 12px 12px; }
+  .ek-katman .katman-sec { flex: 1 1 140px; }
+  .ek-katman .sw { display: grid; place-items: center; font-size: 11px; font-weight: 800; color: #04121c; }
+  .ha, .ctr-ik { width: 0; height: 0; }
+  .ha-n { position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff; background: var(--hc, #22d3ee); box-shadow: 0 1px 4px rgba(0,0,0,.6); }
+  .ha.mil .ha-n { border-radius: 3px; }
+  .ha-k { position: absolute; left: 12px; top: -9px; font: 800 11.5px/1.2 var(--mono); letter-spacing: .02em; color: var(--yazi); text-shadow: 0 0 2px var(--yuzey), 0 0 2px var(--yuzey), 0 0 4px var(--yuzey); pointer-events: none; }
+  #map.ha-etiketsiz .ha-k { display: none; }
   .tema-satir { display: flex; align-items: center; gap: 10px; padding: 4px 12px 12px; }
   .tema-satir > span { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--yazi-soluk); font-weight: 700; }
   .segment { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); background: var(--ic); border-radius: 12px; padding: 3px; }
@@ -355,6 +363,7 @@
       <div id="sonuclar" class="kart glass" role="listbox" aria-label="Arama sonuçları" hidden></div>
       <div id="katmanKart" class="kart glass" hidden>
         <div class="katman-izgara" id="katmanIzgara"></div>
+        <div class="ek-katman" id="ekKatman"></div>
         <div class="tema-satir">
           <span>Tema</span>
           <div class="segment" role="group" aria-label="Tema">
@@ -1123,7 +1132,7 @@ function noktaIkonu(n) {
 function pinIkonu(renk) {
   return L.divIcon({ className: 'pin', html: sekilSvg('damla', renk), iconSize: [28, 38], iconAnchor: [14, 38], popupAnchor: [0, -34] });
 }
-function popupGovde(baslik, not, lat, lon, butonlar) {
+function popupGovde(baslik, not, lat, lon, butonlar, rakimM) {
   const kap = el('div', { className: 'pp' });
   kap.append(el('strong', { textContent: baslik }));
   if (not) kap.append(el('div', { className: 'pp-not', textContent: not }));
@@ -1137,11 +1146,16 @@ function popupGovde(baslik, not, lat, lon, butonlar) {
   };
   if (mg) satir('MGRS', mg, 'pp-mgrs');
   satir('Coğrafi', cografiMetni(lat, lon, '  '), 'pp-cografi');
-  const irt = satir('İrtifa', '…', '');
-  irtifaGetir(lat, lon).then(v => {
-    const s = irtifaMetni(v);
-    irt.lastChild.textContent = `${s.m} (${s.ft})`;
-  }).catch(() => { irt.lastChild.textContent = 'alınamadı'; });
+  if (typeof rakimM === 'number') {
+    const s = irtifaMetni(rakimM);
+    satir('Rakım', `${s.m} (${s.ft})`, '');
+  } else {
+    const irt = satir('İrtifa', '…', '');
+    irtifaGetir(lat, lon).then(v => {
+      const s = irtifaMetni(v);
+      irt.lastChild.textContent = `${s.m} (${s.ft})`;
+    }).catch(() => { irt.lastChild.textContent = 'alınamadı'; });
+  }
   const bt = el('div', { className: 'pp-bt' });
   butonlar.forEach(([ad, fn, birincil]) => {
     const b = el('button', { type: 'button', className: 'btn' + (birincil ? ' birincil' : ''), textContent: ad });
@@ -1280,6 +1294,92 @@ function noktaCiz() {
     markerById.set(n.id, m);
   });
 }
+
+// ---------- Havaalanları (ICAO) ve CTR alanları ----------
+const HA_RENK = { tarifeli: '#22d3ee', sivil: '#a78bfa', askeri: '#f59e0b' };
+const haKatmani = L.layerGroup();
+const ctrKatmani = L.layerGroup();
+let haVeri = null, ctrVeri = null, haYukleniyor = false;
+let haAcik = depoOku('harita.havaalani') !== '0';
+let ctrAcik = depoOku('harita.ctr') !== '0';
+
+function haEtiketGuncelle() { document.getElementById('map').classList.toggle('ha-etiketsiz', map.getZoom() < 8); }
+map.on('zoomend', haEtiketGuncelle);
+haEtiketGuncelle();
+
+function haCiz() {
+  haKatmani.clearLayers();
+  (haVeri || []).forEach(h => {
+    const renk = h.m ? HA_RENK.askeri : h.h ? HA_RENK.tarifeli : HA_RENK.sivil;
+    const icon = L.divIcon({ className: 'ha-ikon', html: `<div class="ha${h.m ? ' mil' : ''}" style="--hc:${renk}"><span class="ha-n"></span><span class="ha-k">${h.k}</span></div>`, iconSize: [0, 0], popupAnchor: [0, -10] });
+    const m = L.marker([h.y, h.x], { icon, title: h.k + ' ' + h.a, zIndexOffset: -500 });
+    m.bindPopup(() => {
+      const tur = h.m ? 'Askeri' : (h.h ? 'Tarifeli sivil' : 'Sivil');
+      const kod = h.i ? `${h.k} / ${h.i}` : h.k;
+      return popupGovde(`${kod} · ${h.a}`, [h.s, tur].filter(Boolean).join(' · '), h.y, h.x, [
+        ['Rotaya ekle', () => { map.closePopup(); rotayaEkle(h.y, h.x, h.k); }, true],
+        ['Merkeze al', () => map.panTo([h.y, h.x])]
+      ], typeof h.e === 'number' ? h.e * 0.3048 : undefined);
+    });
+    m.addTo(haKatmani);
+  });
+}
+function ctrCiz() {
+  ctrKatmani.clearLayers();
+  ((ctrVeri && ctrVeri.alanlar) || []).forEach(a => {
+    const stil = { color: '#d946ef', weight: 2, dashArray: '7 5', fillColor: '#d946ef', fillOpacity: 0.07, interactive: true };
+    let sekil = null;
+    if (a.daire) sekil = L.circle([a.daire.lat, a.daire.lon], Object.assign({ radius: a.daire.nm * NM }, stil));
+    else if (Array.isArray(a.noktalar) && a.noktalar.length >= 3) sekil = L.polygon(a.noktalar, stil);
+    if (!sekil) return;
+    sekil.bindPopup(() => {
+      const kap = el('div', { className: 'pp' }, el('strong', { textContent: a.ad || (a.k + ' CTR') }));
+      const sat = [a.sinif ? 'Sınıf ' + a.sinif : '', (a.alt || a.ust) ? `${a.alt || 'GND'} – ${a.ust || '?'}` : ''].filter(Boolean).join(' · ');
+      if (sat) kap.append(el('div', { className: 'pp-not', textContent: sat }));
+      return kap;
+    });
+    sekil.addTo(ctrKatmani);
+  });
+}
+function haKatmanDurumu() {
+  if (haAcik && haVeri) haKatmani.addTo(map); else map.removeLayer(haKatmani);
+  if (ctrAcik && ctrVeri) ctrKatmani.addTo(map); else map.removeLayer(ctrKatmani);
+}
+async function haVeriYukle() {
+  if (haVeri || haYukleniyor) return;
+  haYukleniyor = true;
+  try {
+    const r = await fetch('/harita/havaalanlari.json');
+    if (!r.ok) throw new Error('http ' + r.status);
+    haVeri = (await r.json()).havaalanlari || [];
+    haCiz();
+  } catch (e) { toast('Havaalanları yüklenemedi'); }
+  try {
+    const r = await fetch('/harita/ctr.json');
+    if (r.ok) { ctrVeri = await r.json(); ctrCiz(); if (!(ctrVeri.alanlar || []).length) ctrVeri = null; }
+  } catch (e) { /* CTR verisi yok */ }
+  haYukleniyor = false;
+  haKatmanDurumu();
+  ekKatmanCiz();
+}
+function ekKatmanCiz() {
+  const kap = $('ekKatman');
+  if (!kap) return;
+  kap.replaceChildren();
+  const dugme = (etiket, simge, renk, acik, fn) => {
+    const sw = el('span', { className: 'sw', textContent: simge });
+    sw.style.background = renk;
+    const b = el('button', { type: 'button', className: 'katman-sec' }, sw, el('span', { textContent: etiket }));
+    b.setAttribute('aria-pressed', String(acik));
+    // Düğme yerinde güncellenir (yeniden çizilirse dışarı tıklama sanılıp kart kapanırdı)
+    b.addEventListener('click', () => b.setAttribute('aria-pressed', String(fn())));
+    kap.append(b);
+  };
+  dugme('Havaalanları (ICAO)', 'LT', HA_RENK.tarifeli, haAcik, () => { haAcik = !haAcik; depoYaz('harita.havaalani', haAcik ? '1' : '0'); haKatmanDurumu(); return haAcik; });
+  if (ctrVeri) dugme('CTR alanları', 'CTR', '#d946ef', ctrAcik, () => { ctrAcik = !ctrAcik; depoYaz('harita.ctr', ctrAcik ? '1' : '0'); haKatmanDurumu(); return ctrAcik; });
+}
+ekKatmanCiz();
+haVeriYukle();
 
 // ---------- Kayıt listesi: noktalar ve rotalar ----------
 let listeSekme = 'nokta';
