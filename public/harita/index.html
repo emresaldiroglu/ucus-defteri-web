@@ -1290,7 +1290,7 @@ async function noktaSilOnayli(n) {
   if (!evet) return;
   try {
     const j = await api('/api/harita-nokta-sil', 'DELETE', { id: n.id });
-    if (j && j.success) { map.closePopup(); noktalar = j.noktalar || []; noktaCiz(); sayilariYaz(); toast('Nokta silindi'); }
+    if (j && j.success) { map.closePopup(); noktalar = j.noktalar || []; noktaCiz(); sayilariYaz(); listeGuncelleGerekirse(); toast('Nokta silindi'); }
     else toast((j && j.message) || 'Nokta silinemedi');
   } catch (e) {
     if (e.oturum) { map.closePopup(); girisGerekli(SURE_DOLDU_METNI); } else toast('Bağlantı hatası');
@@ -1499,7 +1499,10 @@ function noktaSatirlariCiz() {
     const b = el('button', { type: 'button', className: 'satir' }, nokta,
       el('span', { className: 'metin' }, el('b', { textContent: n.ad }), el('small', { textContent: mg })));
     b.addEventListener('click', () => noktayaGit(n.id));
-    liste.append(el('div', { className: 'satir-kap' }, b));
+    const sil = el('button', { type: 'button', className: 'wp-btn sil', title: 'Noktayı sil' }, ikEl('cop'));
+    sil.setAttribute('aria-label', n.ad + ' noktasını sil');
+    sil.addEventListener('click', () => noktaSilOnayli(n));
+    liste.append(el('div', { className: 'satir-kap' }, b, sil));
   });
 }
 function rotaListesiCiz(kap) {
