@@ -101,7 +101,7 @@
 
   .glass {
     background: var(--cam);
-    -webkit-backdrop-filter: blur(16px) saturate(1.3); backdrop-filter: blur(16px) saturate(1.3);
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
     border: 1px solid var(--cizgi); box-shadow: var(--golge);
   }
 
@@ -125,6 +125,7 @@
   .leaflet-control-attribution { background: color-mix(in srgb, var(--cam) 80%, transparent); color: var(--yazi-soluk); font-size: 10px; border-radius: 8px 0 0 0; }
   .leaflet-control-attribution a { color: var(--yazi-soluk); }
   .leaflet-control-scale-line { background: color-mix(in srgb, var(--cam) 80%, transparent); color: var(--yazi); border-color: var(--yazi); font-size: 10px; }
+  .leaflet-popup-content-wrapper { transform: scale(var(--pp-olcek, 1)); transform-origin: 50% 100%; }
   .leaflet-popup-content-wrapper { background: var(--yuzey); color: var(--yazi); border-radius: 16px; border: 1px solid var(--cizgi); box-shadow: var(--golge); }
   .leaflet-popup-tip { background: var(--yuzey); }
   .leaflet-popup-content { margin: 14px 16px; font-family: var(--yazi-tipi); }
@@ -276,6 +277,8 @@
     padding: 1px 8px; font: 700 12px/18px var(--mono); font-variant-numeric: tabular-nums; box-shadow: 0 1px 5px rgba(0,0,0,.4);
   }
   .bacak-etiket { color: var(--rota); font-size: 11.5px; }
+  .mesafe { display: flex; flex-direction: column; align-items: center; line-height: 15px; padding: 2px 9px; border-radius: 12px; }
+  .m-der { color: var(--cografi); font-size: 12px; }
 
   /* Popup içeriği */
   .pp { min-width: 190px; max-width: 260px; }
@@ -836,6 +839,13 @@ function uzakModuGuncelle() {
   document.getElementById('map').classList.toggle('uzak', m >= UZAK_OLCEK_M);
 }
 map.on('zoomend moveend resize', uzakModuGuncelle);
+// Uzaklaştıkça açık pencereler küçülür (zoom 13 ve üstü %100, 7 ve altı %70)
+function popupOlcegiGuncelle() {
+  const o = Math.max(0.7, Math.min(1, 1 - (13 - map.getZoom()) * 0.05));
+  document.getElementById('map').style.setProperty('--pp-olcek', o.toFixed(2));
+}
+map.on('zoom zoomend', popupOlcegiGuncelle);
+popupOlcegiGuncelle();
 uzakModuGuncelle();
 $('btnZoomIn').addEventListener('click', () => map.zoomIn());
 $('btnZoomOut').addEventListener('click', () => map.zoomOut());
@@ -963,14 +973,21 @@ async function fetchElevation(lat, lon) {
     $('vAltFt').textContent = ' ';
   }
 }
-map.on('move', () => {
+// Telefonda akıcılık için kaydırma sırasında güncellemeler kare başına en çok bir kez yapılır
+function kaydirmaGuncelle() {
   const c = merkez();
   $('vLatLon').textContent = ondalik(c.lat, c.lng);
   $('vDms').textContent = cografiMetni(c.lat, c.lng, '\n');
   $('vMgrs').textContent = fmtMGRS(latLonToMGRS(c.lat, c.lng)) || 'Kutup bölgesi';
   mesafeGuncelle();
+}
+let kareBekliyor = false;
+map.on('move', () => {
+  if (kareBekliyor) return;
+  kareBekliyor = true;
+  requestAnimationFrame(() => { kareBekliyor = false; kaydirmaGuncelle(); });
 });
-map.on('moveend', updateReadout);
+map.on('moveend', () => { kaydirmaGuncelle(); updateReadout(); });
 $('cLatLon').addEventListener('click', () => current.lat != null && kopyala(cografiMetni(current.lat, current.lon, ' '), 'Coğrafi koordinat'));
 $('cMgrs').addEventListener('click', () => kopyala(current.mgrs, 'MGRS'));
 $('cAlt').addEventListener('click', () => kopyala(current.alt, 'İrtifa'));
@@ -983,7 +1000,7 @@ const mesafeHalo = L.polyline([], { color: '#ffffff', weight: 6, opacity: 0.7, i
 const mesafeCizgi = L.polyline([], { color: '#1668e3', weight: 3, dashArray: '9 8', interactive: false });
 const mesafeEtiket = L.marker([0, 0], {
   interactive: false, keyboard: false, zIndexOffset: 500,
-  icon: L.divIcon({ className: 'mesafe-ikon', html: '<span class="mesafe"></span>', iconSize: [0, 0] })
+  icon: L.divIcon({ className: 'mesafe-ikon', html: '<span class="mesafe"><span class="m-nm"></span><span class="m-der"></span></span>', iconSize: [0, 0] })
 });
 function mesafeGizle() {
   [mesafeHalo, mesafeCizgi, mesafeEtiket].forEach(k => { if (map.hasLayer(k)) map.removeLayer(k); });
@@ -1020,7 +1037,11 @@ function mesafeGuncelle() {
   mesafeEtiket.setLatLng(orta);
   if (!map.hasLayer(mesafeHalo)) { mesafeHalo.addTo(map); mesafeCizgi.addTo(map); mesafeEtiket.addTo(map); }
   const e = mesafeEtiket.getElement();
-  if (e && e.firstChild) e.firstChild.textContent = nmMetni(mesafeNM);
+  if (e) {
+    const nm = e.querySelector('.m-nm'), der = e.querySelector('.m-der');
+    if (nm) nm.textContent = nmMetni(mesafeNM);
+    if (der) der.textContent = String(Math.round((geodesicInverse(lastFix.lat, lastFix.lon, w.lat, w.lng).az1 + 360) % 360) % 360).padStart(3, '0') + '°';
+  }
   meSatiriYaz();
 }
 
