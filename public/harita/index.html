@@ -1396,6 +1396,14 @@ let haAcik = depoOku('harita.havaalani') !== '0';
 let ctrAcik = depoOku('harita.ctr') !== '0';
 
 function haEtiketGuncelle() { document.getElementById('map').classList.toggle('ha-etiketsiz', map.getZoom() < 8); }
+// Bir noktaya / havaalanına dokununca o nokta ekranın tam ortasına (artı işaretine) alınır
+L.Popup.mergeOptions({ autoPan: false });
+map.on('popupopen', e => {
+  const k = e.popup && e.popup._source;
+  if (!k || k === gecici || !k.getLatLng) return;
+  kullaniciHareketEtti = true;
+  map.panTo(k.getLatLng(), { animate: true, duration: 0.35 });
+});
 map.on('zoomend', haEtiketGuncelle);
 haEtiketGuncelle();
 
