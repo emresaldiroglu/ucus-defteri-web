@@ -249,8 +249,9 @@
   body[data-mod="hud"] .tutamac { margin: 0 -12px; height: 18px; }
   body[data-mod="hud"] .tutamac button { height: 18px; }
   body[data-mod="hud"] .mgrs-deger { font-size: clamp(14px, 4.4vw, 18px); letter-spacing: 0; }
-  body[data-mod="hud"] .hud-satir { grid-template-columns: minmax(0, 1fr); }
-  body[data-mod="hud"] .me-satir { font-size: 10.5px; }
+  body[data-mod="hud"] .hud-satir { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 8px 10px; }
+  body[data-mod="hud"] .me-satir { font-size: 9px; gap: 6px; margin-top: 6px; padding-top: 6px; }
+  body[data-mod="hud"] .me-satir::before { width: 7px; height: 7px; box-shadow: 0 0 0 2px color-mix(in srgb, var(--ben) 30%, transparent); }
   body[data-mod="hud"] .sag { bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
   body[data-mod="hud"] #toast { bottom: calc(var(--sheet-h, 0px) + 22px); max-width: calc(100% - 90px); }
   body[data-mod="hud"] .leaflet-bottom { margin-bottom: calc(var(--sheet-h, 0px) + 12px); }
@@ -1066,11 +1067,7 @@ function mesafeGizle() {
   [mesafeHalo, mesafeCizgi, mesafeEtiket].forEach(k => { if (map.hasLayer(k)) map.removeLayer(k); });
 }
 function meSatiriYaz() {
-  let t = meBilgi;
-  if (lastFix && mesafeNM !== null) {
-    t += mesafeNM * NM >= 9 ? ` · Artı işaretine ${nmMetni(mesafeNM)}` : ' · Artı işaretinin üzerindesiniz';
-  }
-  $('me').textContent = t;
+  $('me').textContent = meBilgi;
 }
 let konumHatti = depoOku('harita.konumHatti') !== '0';
 function mesafeGuncelle() {
