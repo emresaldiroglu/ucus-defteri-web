@@ -1162,8 +1162,8 @@ function popupGovde(baslik, not, lat, lon, butonlar, rakimM, ekEleman) {
   }
   if (ekEleman) kap.append(ekEleman);
   const bt = el('div', { className: 'pp-bt' });
-  butonlar.forEach(([ad, fn, birincil]) => {
-    const b = el('button', { type: 'button', className: 'btn' + (birincil ? ' birincil' : ''), textContent: ad });
+  butonlar.forEach(([ad, fn, birincil, tehlike]) => {
+    const b = el('button', { type: 'button', className: 'btn' + (birincil ? ' birincil' : '') + (tehlike ? ' tehlike' : ''), textContent: ad });
     b.addEventListener('click', fn);
     bt.append(b);
   });
@@ -1284,6 +1284,18 @@ async function noktalariYukle() {
   noktaCiz();
   listeGuncelleGerekirse();
 }
+async function noktaSilOnayli(n) {
+  if (oturumVar === false) { map.closePopup(); girisGerekli(); return; }
+  const evet = await onayIste('Nokta silinsin mi?', `“${n.ad}” kalıcı olarak silinir.`, 'Sil', true);
+  if (!evet) return;
+  try {
+    const j = await api('/api/harita-nokta-sil', 'DELETE', { id: n.id });
+    if (j && j.success) { map.closePopup(); noktalar = j.noktalar || []; noktaCiz(); sayilariYaz(); toast('Nokta silindi'); }
+    else toast((j && j.message) || 'Nokta silinemedi');
+  } catch (e) {
+    if (e.oturum) { map.closePopup(); girisGerekli(SURE_DOLDU_METNI); } else toast('Bağlantı hatası');
+  }
+}
 function noktaCiz() {
   noktaKatmani.clearLayers();
   markerById.clear();
@@ -1293,7 +1305,8 @@ function noktaCiz() {
     m.bindPopup(() => popupGovde(n.ad, n.not, n.lat, n.lon, [
       ['Düzenle', () => { map.closePopup(); dialogAc(n); }, true],
       ['Rotaya ekle', () => { map.closePopup(); rotayaEkle(n.lat, n.lon, n.ad); }],
-      ['Merkeze al', () => map.panTo([n.lat, n.lon])]
+      ['Merkeze al', () => map.panTo([n.lat, n.lon])],
+      ['Sil', () => noktaSilOnayli(n), false, true]
     ]));
     m.addTo(noktaKatmani);
     markerById.set(n.id, m);
