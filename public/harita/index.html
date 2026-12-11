@@ -310,6 +310,8 @@
   .wp-btn.sil { color: var(--kirmizi); }
   .rota-eylemler { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 12px; flex: none; }
   .rota-alt { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 8px; }
+  .rota-alt2 { grid-template-columns: 1.4fr 1fr; }
+  #rotaKoridor[aria-pressed=true] { background: var(--rota); color: #0b1220; border-color: var(--rota); }
   .rota-alt .eylem { min-height: 46px; font-size: 14px; padding: 0 8px; }
   .hata { margin: 10px 0 0; color: var(--kirmizi); font-size: 14px; font-weight: 600; }
 
@@ -345,6 +347,17 @@
   /* Pencereler */
   dialog { border: 1px solid var(--cizgi); border-radius: 22px; background: var(--yuzey); color: var(--yazi); padding: 0; width: min(440px, calc(100% - 24px)); max-height: calc(100% - 24px); max-height: calc(100dvh - 24px); box-shadow: var(--golge); }
   dialog::backdrop { background: rgba(0, 0, 0, .6); }
+  #profDlg { width: 100%; max-width: 640px; margin: auto auto 0; border-radius: 22px 22px 0 0; border-bottom: 0; }
+  #profDlg::backdrop { background: rgba(0, 0, 0, .12); }
+  .prof { padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px)); }
+  .prof-ust { display: flex; align-items: center; justify-content: space-between; font-size: 16px; }
+  .prof-ozet { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 6px 0 4px; font: 700 12.5px/1.25 var(--mono); color: var(--rota); }
+  .prof-ozet span { display: block; font: 800 9.5px var(--yazi-tipi); letter-spacing: .1em; text-transform: uppercase; color: var(--yazi-soluk); }
+  #profCv { display: block; width: 100%; height: 190px; touch-action: none; border-radius: 12px; background: var(--ic); cursor: crosshair; }
+  .prof-oku { margin-top: 6px; min-height: 18px; font: 700 13px var(--mono); color: var(--yazi); }
+  .prof-irtifa { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 12px; font-weight: 700; color: var(--yazi-soluk); }
+  .prof-irtifa input { width: 96px; padding: 6px 8px; border: 1px solid var(--cizgi); border-radius: 10px; background: var(--ic); font-size: 16px; color: var(--yazi); }
+  .prof-not { margin: 6px 0 0; font-size: 10.5px; line-height: 1.35; color: var(--yazi-soluk); }
   dialog form { padding: 18px; margin: 0; }
   dialog h2 { margin: 0 0 4px; font-size: 19px; }
   dialog .alan { display: block; margin-top: 14px; font-size: 10.5px; letter-spacing: .11em; text-transform: uppercase; color: var(--yazi-soluk); font-weight: 800; }
@@ -472,6 +485,10 @@
       <p id="rotaHata" class="hata" role="alert" hidden></p>
       <div class="rota-eylemler">
         <button type="button" class="eylem birincil" id="rotaEkle"><i class="ik" data-ik="pinArti"></i>Artı işaretini ekle</button>
+        <div class="rota-alt rota-alt2">
+          <button type="button" class="eylem" id="rotaProfil"><i class="ik" data-ik="profil"></i>Yükselti profili</button>
+          <button type="button" class="eylem" id="rotaKoridor" aria-pressed="true">Koridor ±5 NM</button>
+        </div>
         <div class="rota-alt">
           <button type="button" class="eylem" id="rotaKaydet"><i class="ik" data-ik="kaydet"></i>Kaydet</button>
           <button type="button" class="eylem" id="rotaTers"><i class="ik" data-ik="ters"></i>Ters</button>
@@ -523,6 +540,17 @@
       <button type="submit" class="btn birincil" id="dlgKaydet">Kaydet</button>
     </div>
   </form>
+</dialog>
+
+<dialog id="profDlg" aria-labelledby="profBaslik">
+  <div class="prof">
+    <div class="prof-ust"><b id="profBaslik">Yükselti profili</b><button type="button" class="mini-btn" id="profKapat" aria-label="Kapat"><i class="ik" data-ik="kapat"></i></button></div>
+    <div class="prof-ozet" id="profOzet"></div>
+    <canvas id="profCv" aria-label="Rota boyunca arazi yüksekliği"></canvas>
+    <div class="prof-oku" id="profOku">Grafiğe dokunup sürükleyin: harita üzerinde o nokta gösterilir.</div>
+    <label class="prof-irtifa">Uçuş irtifası <input id="profIrtifa" type="number" inputmode="numeric" min="0" max="60000" step="100" placeholder="ft"> <i>ft</i></label>
+    <p class="prof-not" id="profNot">Arazi yüksekliği: Open-Meteo / Copernicus DEM (≈90 m çözünürlük). Planlama için gösterge amaçlıdır; uçuş güvenliği için resmî harita ve AIP kullanın.</p>
+  </div>
 </dialog>
 
 <dialog id="onayDlg" aria-labelledby="onayBaslik">
@@ -781,6 +809,7 @@ const IK = {
   yukari: '<path d="M6 15l6-6 6 6"/>',
   cop: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
   kopya: '<rect x="9" y="9" width="11" height="11" rx="2.2"/><path d="M5 15V5.8A.8.8 0 015.8 5H15"/>',
+  profil: '<path d="M3 20h18M4 17l4.5-7 3.5 4.5 3-6.5 5 9"/>',
   ters: '<path d="M7 20V4M7 4L4 7M7 4l3 3M17 4v16M17 20l-3-3M17 20l3-3"/>',
   kaydet: '<path d="M5 12.5l4.5 4.5L19 7"/>',
   cetvel: '<path d="M4 17.5 17.5 4a1.4 1.4 0 012 0L21 5.5a1.4 1.4 0 010 2L7.5 21a1.4 1.4 0 01-2 0L4 19.5a1.4 1.4 0 010-2z"/><path d="M8 14l2 2M11 11l1.8 1.8M14 8l2 2"/>',
@@ -1925,12 +1954,62 @@ function rotaDegisti(markerlarYenile) {
 }
 function rotaCiz() { rotaCizgileriCiz(); rotaMarkerleriKur(); }
 
+// ---------- Rota koridoru (±5 NM kesik çizgiler) ----------
+const KORIDOR_NM = 5;
+let koridorAcik = depoOku('harita.koridor') !== '0';
+const YER_R = 6371008.8;
+function azimutDer(p, q) {
+  const f1 = p[0] * D2R, f2 = q[0] * D2R, dl = (q[1] - p[1]) * D2R;
+  return Math.atan2(Math.sin(dl) * Math.cos(f2), Math.cos(f1) * Math.sin(f2) - Math.sin(f1) * Math.cos(f2) * Math.cos(dl)) / D2R;
+}
+function hedefNokta(p, azDer, metre) {
+  const f1 = p[0] * D2R, l1 = p[1] * D2R, az = azDer * D2R, d = metre / YER_R;
+  const f2 = Math.asin(Math.sin(f1) * Math.cos(d) + Math.cos(f1) * Math.sin(d) * Math.cos(az));
+  const l2 = l1 + Math.atan2(Math.sin(az) * Math.sin(d) * Math.cos(f1), Math.cos(d) - Math.sin(f1) * Math.sin(f2));
+  return [f2 / D2R, l2 / D2R];
+}
+function aciFarki(a, b) { let d = (b - a) % 360; if (d > 180) d -= 360; if (d < -180) d += 360; return d; }
+// Rota eksenini örnekler: [{p:[lat,lon], vertex:bool}] (köşeler bir kez)
+function rotaOrnekleri(hesap) {
+  const out = [];
+  for (let i = 0; i < rota.noktalar.length - 1; i++) {
+    const a = rota.noktalar[i], b = rota.noktalar[i + 1];
+    const nm = hesap.bacaklar[i].m / NM;
+    const pts = buyukDairePuanlari(a.lat, a.lon, b.lat, b.lon, nm > 30 ? 32 : 1);
+    pts.forEach((p, j) => { if (i > 0 && j === 0) return; out.push({ p, vertex: j === 0 || j === pts.length - 1 }); });
+  }
+  return out;
+}
+function koridorCiz(hesap, renk) {
+  const o = rotaOrnekleri(hesap);
+  if (o.length < 2) return;
+  const sol = [], sag = [], m = KORIDOR_NM * NM;
+  for (let i = 0; i < o.length; i++) {
+    const once = i > 0 ? azimutDer(o[i - 1].p, o[i].p) : null;
+    const sonra = i < o.length - 1 ? azimutDer(o[i].p, o[i + 1].p) : null;
+    let az, mesafe = m;
+    if (once === null) az = sonra; else if (sonra === null) az = once;
+    else {
+      const fark = aciFarki(once, sonra);
+      az = once + fark / 2;
+      mesafe = m / Math.max(0.35, Math.cos(Math.abs(fark) / 2 * D2R));
+    }
+    sol.push(hedefNokta(o[i].p, az - 90, mesafe));
+    sag.push(hedefNokta(o[i].p, az + 90, mesafe));
+  }
+  [sol, sag].forEach(h => {
+    L.polyline(h, { color: 'rgba(0,0,0,.45)', weight: 4, interactive: false }).addTo(rotaCizgiKatmani);
+    L.polyline(h, { color: renk, weight: 2, opacity: .95, dashArray: '9 8', interactive: false }).addTo(rotaCizgiKatmani);
+  });
+}
+
 function rotaCizgileriCiz() {
   rotaCizgiKatmani.clearLayers();
   const n = rota.noktalar.length;
   if (n < 2) return;
   const renk = cssDegisken('--rota') || '#ffc857';
   const hesap = rotaHesapla();
+  if (koridorAcik) koridorCiz(hesap, renk);
   for (let i = 0; i < n - 1; i++) {
     const a = rota.noktalar[i], b = rota.noktalar[i + 1];
     const nm = hesap.bacaklar[i].m / NM;
@@ -2061,6 +2140,164 @@ function rotaNoktaSil(i) {
   rotaSecili = -1;
   rotaDegisti(true);
 }
+$('rotaKoridor').addEventListener('click', () => {
+  koridorAcik = !koridorAcik;
+  depoYaz('harita.koridor', koridorAcik ? '1' : '0');
+  $('rotaKoridor').setAttribute('aria-pressed', String(koridorAcik));
+  rotaCizgileriCiz();
+});
+$('rotaKoridor').setAttribute('aria-pressed', String(koridorAcik));
+
+// ---------- Yükselti profili ----------
+const profKatman = L.layerGroup().addTo(map);
+const profDlg = $('profDlg'), profCv = $('profCv');
+const yukseltiOnbellek = new Map();
+let profVeri = null;   // { s:[{d,lat,lon,e}], wp:[{d,no}], toplam }
+async function yukseltiGetir(noktalar) {
+  const sonuc = new Array(noktalar.length);
+  const istek = [];
+  for (let i = 0; i < noktalar.length; i += 100) {
+    const dilim = noktalar.slice(i, i + 100);
+    const anahtar = dilim.map(p => p[0].toFixed(4) + ',' + p[1].toFixed(4)).join(';');
+    istek.push((async () => {
+      let dizi = yukseltiOnbellek.get(anahtar);
+      if (!dizi) {
+        const ac = new AbortController(); const zk = setTimeout(() => ac.abort(), 20000);
+        try {
+          const lat = dilim.map(p => p[0].toFixed(4)).join(','), lon = dilim.map(p => (((p[1] + 180) % 360 + 360) % 360 - 180).toFixed(4)).join(',');
+          const r = await fetch(`https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lon}`, { signal: ac.signal });
+          if (!r.ok) throw new Error('http ' + r.status);
+          dizi = (await r.json()).elevation;
+          if (!Array.isArray(dizi) || dizi.length !== dilim.length) throw new Error('veri');
+        } finally { clearTimeout(zk); }
+        yukseltiOnbellek.set(anahtar, dizi);
+      }
+      dizi.forEach((v, k) => { sonuc[i + k] = v; });
+    })());
+  }
+  await Promise.all(istek);
+  return sonuc;
+}
+async function profilHazirla() {
+  const hesap = rotaHesapla();
+  const toplam = hesap.toplam, nTop = Math.min(200, Math.max(20, Math.ceil(toplam / NM)));
+  const s = [], wp = [];
+  let kum = 0;
+  rota.noktalar.forEach((q, i) => wp.push({ d: 0, no: i + 1 }));
+  for (let i = 0; i < rota.noktalar.length - 1; i++) {
+    const a = rota.noktalar[i], b = rota.noktalar[i + 1], lm = hesap.bacaklar[i].m;
+    const k = Math.max(2, Math.round(nTop * lm / toplam));
+    const pts = buyukDairePuanlari(a.lat, a.lon, b.lat, b.lon, k);
+    wp[i].d = kum;
+    pts.forEach((p, j) => { if (i > 0 && j === 0) return; s.push({ d: kum + lm * j / k, lat: p[0], lon: p[1] }); });
+    kum += lm;
+  }
+  wp[wp.length - 1].d = kum;
+  const e = await yukseltiGetir(s.map(x => [x.lat, x.lon]));
+  s.forEach((x, i) => { x.e = e[i] == null ? 0 : e[i]; });
+  return { s, wp, toplam: kum };
+}
+function profilOzetYaz() {
+  const v = profVeri; if (!v) { $('profOzet').textContent = ''; return; }
+  const es = v.s.map(x => x.e), mx = Math.max(...es), mn = Math.min(...es);
+  const ft = m => Math.round(m * 3.280839895).toLocaleString('tr-TR') + ' ft';
+  const kutu = (ad, d) => `<div><span>${ad}</span>${d}</div>`;
+  $('profOzet').innerHTML = kutu('Mesafe', nmMetni(v.toplam / NM)) + kutu('En yüksek', ft(mx)) + kutu('En düşük', ft(mn)) + kutu('En yüksek (m)', Math.round(mx).toLocaleString('tr-TR') + ' m');
+}
+let profSecIdx = -1;
+function profilCiz() {
+  const v = profVeri; if (!v) return;
+  const dpr = window.devicePixelRatio || 1, W = profCv.clientWidth, H = profCv.clientHeight;
+  if (!W || !H) return;
+  profCv.width = Math.round(W * dpr); profCv.height = Math.round(H * dpr);
+  const c = profCv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+  const renk = cssDegisken('--rota') || '#ffc857', yazi = cssDegisken('--yazi-soluk') || '#889', cizgi = cssDegisken('--cizgi') || 'rgba(128,128,128,.3)', ana = cssDegisken('--yazi') || '#fff';
+  const irt = Number($('profIrtifa').value) || 0;
+  const mxFt = Math.max(...v.s.map(x => x.e)) * 3.280839895;
+  const tepe = Math.max(mxFt, irt) * 1.1 + 200;
+  const adim = [200, 500, 1000, 2000, 5000, 10000].find(a => tepe / a <= 5) || 10000;
+  const ust = Math.ceil(tepe / adim) * adim;
+  const sol = 40, sag = 8, ustB = 16, alt = 20, gw = W - sol - sag, gh = H - ustB - alt;
+  const X = d => sol + gw * d / v.toplam, Y = ft => ustB + gh * (1 - ft / ust);
+  c.font = '10px system-ui, sans-serif'; c.textBaseline = 'middle';
+  for (let f = 0; f <= ust; f += adim) {
+    c.strokeStyle = cizgi; c.lineWidth = 1; c.beginPath(); c.moveTo(sol, Y(f)); c.lineTo(W - sag, Y(f)); c.stroke();
+    c.fillStyle = yazi; c.textAlign = 'right'; c.fillText(f.toLocaleString('tr-TR'), sol - 4, Y(f));
+  }
+  const nmT = v.toplam / NM, xa = [1, 2, 5, 10, 20, 50, 100, 200, 500].find(a => nmT / a <= 6) || 500;
+  c.textAlign = 'center'; c.textBaseline = 'top';
+  for (let n = 0; n <= nmT; n += xa) c.fillText(String(n), X(n * NM), H - alt + 5);
+  c.textAlign = 'right'; c.fillText('NM', sol - 4, H - alt + 5);
+  // arazi
+  const g = c.createLinearGradient(0, ustB, 0, ustB + gh); g.addColorStop(0, 'rgba(160,120,70,.85)'); g.addColorStop(1, 'rgba(110,80,45,.55)');
+  c.beginPath(); c.moveTo(X(v.s[0].d), Y(0));
+  v.s.forEach(x => c.lineTo(X(x.d), Y(x.e * 3.280839895)));
+  c.lineTo(X(v.s[v.s.length - 1].d), Y(0)); c.closePath(); c.fillStyle = g; c.fill();
+  c.beginPath(); v.s.forEach((x, i) => { const px = X(x.d), py = Y(x.e * 3.280839895); i ? c.lineTo(px, py) : c.moveTo(px, py); });
+  c.strokeStyle = '#d9a566'; c.lineWidth = 1.5; c.stroke();
+  // uçuş irtifası
+  if (irt > 0) {
+    c.setLineDash([6, 5]); c.strokeStyle = renk; c.lineWidth = 2; c.beginPath(); c.moveTo(sol, Y(irt)); c.lineTo(W - sag, Y(irt)); c.stroke(); c.setLineDash([]);
+    c.fillStyle = renk; c.textAlign = 'left'; c.textBaseline = 'bottom'; c.fillText(irt.toLocaleString('tr-TR') + ' ft', sol + 4, Y(irt) - 2);
+  }
+  // rota noktaları
+  c.textBaseline = 'top'; c.textAlign = 'center';
+  v.wp.forEach(w => {
+    c.setLineDash([3, 3]); c.strokeStyle = renk; c.lineWidth = 1; c.beginPath(); c.moveTo(X(w.d), ustB); c.lineTo(X(w.d), ustB + gh); c.stroke(); c.setLineDash([]);
+    c.fillStyle = renk; c.fillText(String(w.no), Math.min(W - 8, Math.max(sol + 4, X(w.d))), 2);
+  });
+  // seçili
+  if (profSecIdx >= 0) {
+    const x = v.s[profSecIdx];
+    c.strokeStyle = ana; c.lineWidth = 1.5; c.beginPath(); c.moveTo(X(x.d), ustB); c.lineTo(X(x.d), ustB + gh); c.stroke();
+    c.fillStyle = ana; c.beginPath(); c.arc(X(x.d), Y(x.e * 3.280839895), 4, 0, 7); c.fill();
+  }
+}
+function profilSec(clientX) {
+  const v = profVeri; if (!v) return;
+  const r = profCv.getBoundingClientRect(), sol = 40, sag = 8;
+  const f = Math.min(1, Math.max(0, (clientX - r.left - sol) / (r.width - sol - sag)));
+  const d = f * v.toplam;
+  let en = 0, fark = Infinity;
+  v.s.forEach((x, i) => { const df = Math.abs(x.d - d); if (df < fark) { fark = df; en = i; } });
+  profSecIdx = en;
+  const x = v.s[en], it = irtifaMetni(x.e);
+  const irt = Number($('profIrtifa').value) || 0;
+  let ek = '';
+  if (irt > 0) { const bos = Math.round(irt - x.e * 3.280839895); ek = ` · boşluk ${bos.toLocaleString('tr-TR')} ft`; }
+  $('profOku').textContent = `${nmMetni(x.d / NM)} · ${it.ft} / ${it.m}${ek}`;
+  profKatman.clearLayers();
+  L.circleMarker([x.lat, x.lon], { radius: 8, color: '#fff', weight: 3, fillColor: cssDegisken('--rota') || '#ffc857', fillOpacity: 1, interactive: false }).addTo(profKatman);
+  profilCiz();
+}
+let profSurukle = false;
+profCv.addEventListener('pointerdown', e => { profSurukle = true; profCv.setPointerCapture(e.pointerId); profilSec(e.clientX); });
+profCv.addEventListener('pointermove', e => { if (profSurukle) profilSec(e.clientX); });
+['pointerup', 'pointercancel'].forEach(o => profCv.addEventListener(o, () => { profSurukle = false; }));
+$('profIrtifa').addEventListener('input', () => { depoYaz('harita.profIrtifa', $('profIrtifa').value); if (profSecIdx >= 0) profilSec(profCv.getBoundingClientRect().left + 40 + (profCv.clientWidth - 48) * (profVeri.s[profSecIdx].d / profVeri.toplam)); else profilCiz(); });
+function profilKapat() { profKatman.clearLayers(); profSecIdx = -1; if (profDlg.open) profDlg.close(); }
+$('profKapat').addEventListener('click', profilKapat);
+profDlg.addEventListener('close', () => { profKatman.clearLayers(); });
+profDlg.addEventListener('click', e => { if (e.target === profDlg) profilKapat(); });
+window.addEventListener('resize', () => { if (profDlg.open) profilCiz(); });
+$('rotaProfil').addEventListener('click', async () => {
+  if (rota.noktalar.length < 2) { toast('Profil için en az 2 nokta ekleyin'); return; }
+  $('profIrtifa').value = depoOku('harita.profIrtifa') || '';
+  profVeri = null; profSecIdx = -1; profKatman.clearLayers();
+  $('profOzet').textContent = ''; $('profOku').textContent = 'Yükselti verisi alınıyor…';
+  if (typeof profDlg.showModal === 'function') profDlg.showModal(); else profDlg.setAttribute('open', '');
+  profilCiz0();
+  try {
+    profVeri = await profilHazirla();
+    profilOzetYaz();
+    $('profOku').textContent = 'Grafiğe dokunup sürükleyin: harita üzerinde o nokta gösterilir.';
+    profilCiz();
+  } catch (e) {
+    $('profOku').textContent = 'Yükselti verisi alınamadı. İnternet bağlantısını kontrol edip tekrar deneyin.';
+  }
+});
+function profilCiz0() { const c = profCv.getContext('2d'); c.clearRect(0, 0, profCv.width, profCv.height); }
+
 $('rotaEkle').addEventListener('click', () => { const c = merkez(); rotayaEkle(c.lat, c.lng, ''); });
 $('rotaTers').addEventListener('click', () => {
   if (rota.noktalar.length < 2) return;
