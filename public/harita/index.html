@@ -1565,6 +1565,12 @@ function sahaCiz() {
     // TMA'lar geniş olduğundan haritaya dokunmayı engellemesin diye bilgi penceresi yalnızca etiketten açılır
     const et = L.marker(m, { interactive: tma, keyboard: false, icon: L.divIcon({ className: 'saha-ikon' + (tma ? ' tik' : ''), iconSize: [0, 0], html: `<span class="saha-et" style="color:${tur.renk}">${s.e || s.k.slice(2)}</span>` }) });
     if (tma) et.bindPopup(() => sahaPopup(s), { maxWidth: 260 });
+    // Seçilen sahanın sınırı yeşil olur; pencere kapanınca (başka yere dokununca) eski rengine döner
+    const vurgula = acik => sekil.setStyle(acik
+      ? { color: '#22c55e', weight: 3.5, opacity: 1, fillColor: '#22c55e', fillOpacity: tma ? .1 : .22 }
+      : { color: stil.color, weight: stil.weight, opacity: stil.opacity, fillColor: stil.fillColor, fillOpacity: stil.fillOpacity });
+    (tma ? et : sekil).on('popupopen', () => { vurgula(true); if (sekil.bringToFront && !tma) sekil.bringToFront(); });
+    (tma ? et : sekil).on('popupclose', () => vurgula(false));
     et.addTo(tma ? tmaEtiketKatmani : sahaEtiketKatmani);
   });
 }
