@@ -100,9 +100,9 @@ async function oturumGerekli(req, res, next) {
 
 app.use(bodyParser.urlencoded({ extended: true }));
 // KML dosyaları büyük olabildiği için yalnızca bu uç noktada JSON sınırı yükseltilir
-app.use('/api/harita-kml', bodyParser.json({ limit: '14mb' }));
+app.use('/api/harita-kml-yukle', bodyParser.json({ limit: '14mb' }));
 app.use(bodyParser.json());
-app.use('/api/harita-kml', (err, req, res, next) => {   // gövde çok büyük / bozuk JSON: HTML yerine JSON dön
+app.use('/api/harita-kml-yukle', (err, req, res, next) => {   // gövde çok büyük / bozuk JSON: HTML yerine JSON dön
     if (err && (err.type === 'entity.too.large' || err.status === 413)) return res.status(413).json({ success: false, message: 'KML dosyası çok büyük.' });
     if (err && err.type === 'entity.parse.failed') return res.status(400).json({ success: false, message: 'İstek okunamadı.' });
     next(err);
