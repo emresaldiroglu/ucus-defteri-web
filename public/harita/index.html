@@ -1390,7 +1390,8 @@ async function api(yol, yontem, govde) {
     noktaCiz(); listeGuncelleGerekirse();
     const e = new Error('oturum'); e.oturum = true; throw e;
   }
-  return r.json();
+  try { return await r.json(); }
+  catch (e) { throw new Error(r.status === 413 ? 'Dosya sunucu sınırını aşıyor (413)' : r.status === 404 ? 'Sunucu henüz güncellenmemiş (404), birkaç dakika sonra deneyin' : `Sunucu yanıtı okunamadı (HTTP ${r.status})`); }
 }
 function listeGuncelleGerekirse() { if (mod === 'liste') listeCiz(); else sayilariYaz(); }
 
@@ -2783,9 +2784,13 @@ async function kmlYukle(dosya) {
     if (!j || !j.success) { toast((j && j.message) || 'KML kaydedilemedi'); return; }
     await kmlListesiYukle();
     const d = kmlDosyalar.find(x => x.id === j.id);
-    if (d) { try { localStorage.setItem('harita.kml.' + d.id, '1'); } catch (e) { /* depolama kapalı */ } await kmlGoster(d, true); listeCiz(); }
+    if (d) {
+      try { localStorage.setItem('harita.kml.' + d.id, '1'); } catch (e) { /* depolama kapalı */ }
+      try { await kmlGoster(d, true); } catch (e) { toast('Dosya kaydedildi ama çizilemedi: ' + (e.message || e)); listeCiz(); return; }
+      listeCiz();
+    }
     toast(`${c.ogeler.length} öğe eklendi`);
-  } catch (e) { if (!e.oturum) toast('KML yüklenemedi'); }
+  } catch (e) { if (!e.oturum) toast('KML yüklenemedi: ' + (e.message || e)); }
 }
 function kmlListesiCiz(kap) {
   const girdi = el('input', { type: 'file', hidden: true });
