@@ -2644,7 +2644,7 @@ function kmlRenk(c) {   // KML rengi aabbggrr -> { renk: '#rrggbb', opaklik }
 }
 function kmlKoord(metin) {
   const out = [];
-  (metin || '').trim().split(/\s+/).forEach(s => {
+  (metin || '').trim().replace(/\s*,\s*/g, ',').split(/\s+/).forEach(s => {
     const p = s.split(',').map(Number);
     if (p.length >= 2 && isFinite(p[0]) && isFinite(p[1]) && Math.abs(p[1]) <= 90 && Math.abs(p[0]) <= 180) out.push({ lat: p[1], lon: p[0], alt: isFinite(p[2]) && p.length > 2 ? p[2] : null });
   });
@@ -2773,7 +2773,7 @@ function kmlEtiketGuncelle() { document.getElementById('map').classList.toggle('
 map.on('zoomend', kmlEtiketGuncelle); kmlEtiketGuncelle();
 async function kmlYukle(dosya) {
   if (!dosya) return;
-  if (dosya.size > 10 * 1024 * 1024) { toast('KML dosyası en fazla 10 MB olabilir'); return; }
+  if (dosya.size > 1024 * 1024) { toast('KML dosyası en fazla 1 MB olabilir'); return; }
   if (/\.kmz$/i.test(dosya.name)) { toast('KMZ desteklenmiyor; KML olarak dışa aktarın'); return; }
   let metin;
   try { metin = await dosya.text(); } catch (e) { toast('Dosya okunamadı'); return; }
@@ -2798,7 +2798,7 @@ function kmlListesiCiz(kap) {
   const yukle = el('button', { type: 'button', className: 'btn birincil', textContent: 'KML dosyası ekle' });
   yukle.addEventListener('click', () => girdi.click());
   kap.append(el('div', { className: 'kml-yukle' }, yukle, girdi));
-  kap.append(el('p', { className: 'kml-bilgi', textContent: 'Nokta, çizgi ve alanlar haritada görünür; yalnızca sizin hesabınızda saklanır (en fazla 20 dosya, dosya başına 10 MB). KMZ desteklenmez.' }));
+  kap.append(el('p', { className: 'kml-bilgi', textContent: 'Nokta, çizgi ve alanlar haritada görünür; yalnızca sizin hesabınızda saklanır (en fazla 20 dosya, dosya başına 1 MB). KMZ desteklenmez.' }));
   if (!kmlDosyalar.length) { kap.append(el('p', { className: 'mesaj', textContent: 'Henüz KML dosyası yok.' })); return; }
   kmlDosyalar.forEach(d => {
     const acik = kmlGorunur(d.id) && kmlKatmanlar.has(d.id) && map.hasLayer(kmlKatmanlar.get(d.id).grup);
