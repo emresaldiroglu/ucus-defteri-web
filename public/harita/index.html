@@ -357,6 +357,9 @@
   .prof-oku { margin-top: 6px; min-height: 34px; line-height: 1.35; font: 700 13px var(--mono); color: var(--yazi); }
   .prof-irtifa { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 12px; font-weight: 700; color: var(--yazi-soluk); }
   .prof-irtifa input { width: 96px; padding: 6px 8px; border: 1px solid var(--cizgi); border-radius: 10px; background: var(--ic); font-size: 16px; color: var(--yazi); }
+  .saha-ikon { pointer-events: none; }
+  .saha-et { position: absolute; transform: translate(-50%, -50%); font: 800 9px/1 var(--mono); white-space: nowrap; text-shadow: 0 0 2px #000, 0 0 3px #000; }
+  #map.saha-etiketsiz .saha-ikon { display: none; }
   .tepe-dag { position: absolute; left: -8px; top: -9px; filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
   .tepe-yazi { position: absolute; left: 0; top: -23px; transform: translateX(-50%); font: 800 9px/1 var(--yazi-tipi); white-space: nowrap; color: var(--yazi); text-shadow: 0 0 2px var(--yuzey), 0 0 3px var(--yuzey), 0 0 4px var(--yuzey); }
   .prof-not { margin: 6px 0 0; font-size: 10.5px; line-height: 1.35; color: var(--yazi-soluk); }
@@ -1442,9 +1445,11 @@ function haEtiketGuncelle() { document.getElementById('map').classList.toggle('h
 L.Popup.mergeOptions({ autoPan: false });
 map.on('popupopen', e => {
   const k = e.popup && e.popup._source;
-  if (!k || k === gecici || !k.getLatLng) return;
+  if (!k || k === gecici) return;
+  const hedef = k.getLatLng ? k.getLatLng() : (k.getBounds ? k.getBounds().getCenter() : null);
+  if (!hedef) return;
   kullaniciHareketEtti = true; takipKapat();
-  map.panTo(k.getLatLng(), { animate: true, duration: 0.35 });
+  map.panTo(hedef, { animate: true, duration: 0.35 });
 });
 map.on('zoomend', haEtiketGuncelle);
 haEtiketGuncelle();
@@ -1515,6 +1520,59 @@ async function ctrYukle() {
   } catch (e) { /* oturum yoksa CTR de yok */ }
   ctrCiz();
 }
+// ---------- Yasak / tahditli / tehlikeli sahalar (DHMİ AIP ENR 5.1) ----------
+const SAHA_TUR = { P: { ad: 'Yasak Saha', renk: '#ef4444' }, R: { ad: 'Tahditli Saha', renk: '#f97316' }, D: { ad: 'Tehlikeli Saha', renk: '#eab308' } };
+const sahaKatmani = L.layerGroup(), sahaEtiketKatmani = L.layerGroup();
+let sahaVeri = null, sahaYukleniyor = false, sahaKaynak = '';
+let sahaAcik = depoOku('harita.sahalar') !== '0';
+function sahaLimitMetni(s) {
+  const ft = s.match(/^(\d+) FT AMSL(.*)$/);
+  if (ft) return `${Number(ft[1]).toLocaleString('tr-TR')} ft AMSL (${Math.round(ft[1] * 0.3048).toLocaleString('tr-TR')} m)${ft[2]}`;
+  return s === 'UNL' ? 'Sınırsız (UNL)' : s;
+}
+function sahaPopup(s) {
+  const tur = SAHA_TUR[s.k[2]];
+  const kap = el('div', { className: 'pp' });
+  kap.append(el('strong', { textContent: `${s.k} ${s.ad}` }));
+  const satir = (e, d) => kap.append(el('div', { className: 'pp-kod' }, el('span', { className: 'pp-et', textContent: e }), el('span', { className: 'pp-de', textContent: d })));
+  satir('Tür', tur.ad);
+  satir('Üst', sahaLimitMetni(s.u));
+  satir('Alt', s.a === 'SFC' ? 'SFC (yer)' : 'MSL (deniz seviyesi)');
+  if (s.s) satir('Saat', s.s);
+  if (s.n) kap.append(el('div', { className: 'pp-not', textContent: s.n }));
+  kap.append(el('div', { className: 'pp-not', textContent: 'Kısıtlama koşulları ve istisnalar için güncel AIP ENR 5.1 ve NOTAM’a bakın.' }));
+  return kap;
+}
+function sahaCiz() {
+  sahaKatmani.clearLayers(); sahaEtiketKatmani.clearLayers();
+  (sahaVeri || []).forEach(s => {
+    const tur = SAHA_TUR[s.k[2]];
+    const stil = { color: tur.renk, weight: 1.6, opacity: .95, fillColor: tur.renk, fillOpacity: s.k[2] === 'D' ? .12 : .18 };
+    const sekil = s.d ? L.circle([s.d[0], s.d[1]], { ...stil, radius: s.d[2] }) : L.polygon(s.p, stil);
+    sekil.bindPopup(() => sahaPopup(s), { maxWidth: 260 });
+    sekil.addTo(sahaKatmani);
+    const m = s.d ? L.latLng(s.d[0], s.d[1]) : sekil.getBounds().getCenter();
+    L.marker(m, { interactive: false, keyboard: false, icon: L.divIcon({ className: 'saha-ikon', iconSize: [0, 0], html: `<span class="saha-et" style="color:${tur.renk}">${s.k.slice(2)}</span>` }) }).addTo(sahaEtiketKatmani);
+  });
+}
+function sahaEtiketGuncelle() { document.getElementById('map').classList.toggle('saha-etiketsiz', map.getZoom() < 9); }
+function sahaKatmanDurumu() {
+  if (sahaAcik && sahaVeri) { sahaKatmani.addTo(map); sahaEtiketKatmani.addTo(map); } else { map.removeLayer(sahaKatmani); map.removeLayer(sahaEtiketKatmani); }
+}
+async function sahaVeriYukle() {
+  if (sahaVeri || sahaYukleniyor) return;
+  sahaYukleniyor = true;
+  try {
+    const r = await fetch('/harita/hava-sahalari.json');
+    if (!r.ok) throw new Error('http ' + r.status);
+    const j = await r.json(); sahaVeri = j.alanlar || []; sahaKaynak = j.kaynak || '';
+    sahaCiz();
+  } catch (e) { toast('Hava sahaları yüklenemedi'); }
+  sahaYukleniyor = false;
+  sahaKatmanDurumu();
+}
+map.on('zoomend', sahaEtiketGuncelle); sahaEtiketGuncelle();
+
 function haKatmanDurumu() {
   if (haAcik && haVeri) haKatmani.addTo(map); else map.removeLayer(haKatmani);
   if (ctrAcik) ctrKatmani.addTo(map); else map.removeLayer(ctrKatmani);
@@ -1547,11 +1605,13 @@ function ekKatmanCiz() {
     kap.append(b);
   };
   dugme('Havaalanları (ICAO)', 'LT', HA_RENK.tarifeli, haAcik, () => { haAcik = !haAcik; depoYaz('harita.havaalani', haAcik ? '1' : '0'); haKatmanDurumu(); return haAcik; });
+  dugme('Yasak/tahditli/tehlikeli (LTP/R/D)', 'P/R/D', '#ef4444', sahaAcik, () => { sahaAcik = !sahaAcik; depoYaz('harita.sahalar', sahaAcik ? '1' : '0'); sahaKatmanDurumu(); return sahaAcik; });
   dugme('CTR alanlarım', 'CTR', '#d946ef', ctrAcik, () => { ctrAcik = !ctrAcik; depoYaz('harita.ctr', ctrAcik ? '1' : '0'); haKatmanDurumu(); return ctrAcik; });
 }
 ekKatmanCiz();
 haVeriYukle();
 ctrYukle();
+sahaVeriYukle();
 
 // ---------- İki parmakla ölçüm: iki nokta arası mesafe (NM) ve iki yönlü radyal ----------
 const olcumKatmani = L.layerGroup().addTo(map);
