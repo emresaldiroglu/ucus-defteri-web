@@ -99,6 +99,8 @@ async function oturumGerekli(req, res, next) {
 }
 
 app.use(bodyParser.urlencoded({ extended: true }));
+// KML dosyaları büyük olabildiği için yalnızca bu uç noktada JSON sınırı yükseltilir
+app.use('/api/harita-kml', bodyParser.json({ limit: '3mb' }));
 app.use(bodyParser.json());
 // Panel dosyaları public/ içinde aranır; bulunamazsa proje kökünde de aranır.
 // Hiçbiri yoksa sebebi açıkça loglanır.
@@ -1883,6 +1885,63 @@ app.post('/api/harita-ctr-kaydet', oturumGerekli, async (req, res) => {
     } catch (e) { res.json({ success: false, message: 'CTR kaydedilemedi.' }); }
 });
 
+// Kullanıcının yüklediği KML dosyaları (yalnızca kendi hesabında görünür)
+const HARITA_KML_LIMITI = 20;
+const HARITA_KML_BOYUT = 2 * 1024 * 1024;   // dosya başına en fazla 2 MB metin
+const HaritaKmlSchema = new mongoose.Schema({
+    userEmail: String,
+    ad: String,
+    kml: String,
+    boyut: Number,
+    olusturma: { type: Date, default: Date.now }
+});
+HaritaKmlSchema.index({ userEmail: 1, olusturma: -1 });
+const HaritaKml = mongoose.model('HaritaKml', HaritaKmlSchema, 'harita_kml');
+
+app.get('/api/harita-kml', oturumGerekli, async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    try {
+        const liste = await HaritaKml.find({ userEmail: req.oturumEmail }, { kml: 0 }).sort({ olusturma: -1 }).limit(HARITA_KML_LIMITI).lean();
+        res.json({ success: true, dosyalar: liste.map(d => ({ id: String(d._id), ad: d.ad, boyut: d.boyut || 0 })) });
+    } catch (e) { res.json({ success: false, message: 'KML dosyaları alınamadı.' }); }
+});
+
+app.get('/api/harita-kml-icerik', oturumGerekli, async (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    const id = req.query && req.query.id;
+    if (!metinMi(id) || !mongoose.isValidObjectId(id)) return res.json({ success: false, message: 'Geçersiz dosya.' });
+    try {
+        const d = await HaritaKml.findOne({ _id: id, userEmail: req.oturumEmail }).lean();
+        if (!d) return res.json({ success: false, message: 'Dosya bulunamadı.' });
+        res.json({ success: true, kml: d.kml });
+    } catch (e) { res.json({ success: false, message: 'Dosya alınamadı.' }); }
+});
+
+app.post('/api/harita-kml-yukle', oturumGerekli, async (req, res) => {
+    const g = req.body || {};
+    const ad = metinMi(g.ad) ? g.ad.trim().slice(0, 80) : '';
+    const kml = metinMi(g.kml) ? g.kml : '';
+    if (!ad) return res.json({ success: false, message: 'Dosya adı gerekli.' });
+    if (!/<kml[\s>]/i.test(kml)) return res.json({ success: false, message: 'Geçerli bir KML dosyası değil.' });
+    if (Buffer.byteLength(kml, 'utf8') > HARITA_KML_BOYUT) return res.json({ success: false, message: 'KML dosyası en fazla 2 MB olabilir.' });
+    try {
+        if (await HaritaKml.countDocuments({ userEmail: req.oturumEmail }) >= HARITA_KML_LIMITI) {
+            return res.json({ success: false, message: `En fazla ${HARITA_KML_LIMITI} KML dosyası yüklenebilir. Eskilerini silin.` });
+        }
+        const d = await new HaritaKml({ userEmail: req.oturumEmail, ad, kml, boyut: Buffer.byteLength(kml, 'utf8') }).save();
+        res.json({ success: true, id: String(d._id) });
+    } catch (e) { res.json({ success: false, message: 'KML kaydedilemedi.' }); }
+});
+
+app.delete('/api/harita-kml-sil', oturumGerekli, async (req, res) => {
+    const { id } = req.body || {};
+    if (!metinMi(id) || !mongoose.isValidObjectId(id)) return res.json({ success: false, message: 'Geçersiz dosya.' });
+    try {
+        await HaritaKml.deleteOne({ _id: id, userEmail: req.oturumEmail });
+        res.json({ success: true });
+    } catch (e) { res.json({ success: false, message: 'Dosya silinemedi.' }); }
+});
+
 app.post('/api/add-template', oturumGerekli, async (req, res) => {
     const g = req.body || {};
     const ad = metinMi(g.ad) ? g.ad.replace(/[\u0000-\u001f\u007f]/g, '').trim() : '';
@@ -2239,6 +2298,7 @@ app.delete('/api/admin/kullanici', adminApiGerekli, async (req, res) => {
         await HaritaNokta.deleteMany({ userEmail: emailFiltresi(email) });
         await HaritaRota.deleteMany({ userEmail: emailFiltresi(email) });
         await HaritaCtr.deleteMany({ userEmail: emailFiltresi(email) });
+        await HaritaKml.deleteMany({ userEmail: emailFiltresi(email) });
         const tarihSonuc = await ReportDate.deleteMany({ userEmail: emailFiltresi(email) });
         await User.deleteOne({ email });
 
