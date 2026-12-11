@@ -550,7 +550,7 @@
     <canvas id="profCv" aria-label="Rota boyunca arazi yüksekliği"></canvas>
     <div class="prof-oku" id="profOku">Grafiğe dokunup sürükleyin: harita üzerinde o nokta gösterilir.</div>
     <label class="prof-irtifa">Uçuş irtifası <input id="profIrtifa" type="number" inputmode="numeric" min="0" max="60000" step="100" placeholder="ft"> <i>ft</i></label>
-    <p class="prof-not" id="profNot"><b style="color:#eb6450">Kırmızı alan</b>: rotanın her iki yanında 5 NM içindeki en yüksek arazi (1,25 NM aralıklı hatlardan örneklenir). Dağ simgesi: o yüksekliğin gerçek konumu. Arazi yüksekliği: Open-Meteo / Copernicus DEM (≈90 m çözünürlük). Planlama için gösterge amaçlıdır; uçuş güvenliği için resmî harita ve AIP kullanın.</p>
+    <p class="prof-not" id="profNot"><b style="color:#eb6450">Kırmızı alan</b>: rotanın her iki yanında 5 NM içindeki en yüksek arazi (1,25 NM aralıklı hatlardan örneklenir, en yüksek 6 tepenin çevresi 0,25 NM aralıkla yeniden taranır). Dağ simgesi: o yüksekliğin gerçek konumu. Arazi yüksekliği: Open-Meteo / Copernicus DEM (≈90 m çözünürlük). Planlama için gösterge amaçlıdır; uçuş güvenliği için resmî harita ve AIP kullanın.</p>
   </div>
 </dialog>
 
@@ -2183,6 +2183,18 @@ async function yukseltiGetir(noktalar) {
   await Promise.all(istek);
   return sonuc;
 }
+// q noktasının rota eksenine (istasyon noktaları arası doğru parçaları) en kısa uzaklığı, metre
+function rotaUzakligiM(q, s) {
+  const kx = 111320 * Math.cos(q[0] * D2R), ky = 111132;
+  let en = Infinity;
+  for (let i = 0; i < s.length - 1; i++) {
+    const ax = (s[i].lon - q[1]) * kx, ay = (s[i].lat - q[0]) * ky, bx = (s[i + 1].lon - q[1]) * kx, by = (s[i + 1].lat - q[0]) * ky;
+    const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+    const u = l2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / l2)) : 0;
+    en = Math.min(en, Math.hypot(ax + u * dx, ay + u * dy));
+  }
+  return en;
+}
 async function profilHazirla() {
   const hesap = rotaHesapla();
   const toplam = hesap.toplam, nTop = Math.min(60, Math.max(20, Math.ceil(toplam / NM)));
@@ -2210,6 +2222,31 @@ async function profilHazirla() {
     x.e = v[0]; x.k = Math.max(...v);
     x.kp = tum[v.indexOf(x.k) * N + i];
   });
+  // 2. aşama: en yüksek tepelerin çevresi 0,25 NM aralıkla (±1 NM) yeniden taranır; yalnızca koridor içindeki noktalar
+  const aday = [];
+  s.map((x, i) => i).sort((a, b) => s[b].k - s[a].k).forEach(i => { if (aday.length < 6 && aday.every(j => Math.abs(s[i].d - s[j].d) > 2 * NM)) aday.push(i); });
+  const yama = [], adim = 0.25 * NM;
+  aday.forEach(i => {
+    const [la, lo] = s[i].kp, kx = 111320 * Math.cos(la * D2R);
+    for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+      const q = [la + dy * adim / 111132, lo + dx * adim / kx];
+      if (rotaUzakligiM(q, s) <= KORIDOR_NM * NM * 1.02) yama.push({ q, g: i });
+    }
+  });
+  if (yama.length) {
+    try {
+      const e2 = await yukseltiGetir(yama.map(y => y.q));
+      aday.forEach(g => {
+        let en = -1;
+        yama.forEach((y, k) => { if (y.g === g && e2[k] != null && (en < 0 || e2[k] > e2[en])) en = k; });
+        if (en < 0) return;
+        const q = yama[en].q;
+        let j = 0, dmin = Infinity;
+        s.forEach((x, i) => { const dd = (x.lat - q[0]) ** 2 + ((x.lon - q[1]) * Math.cos(q[0] * D2R)) ** 2; if (dd < dmin) { dmin = dd; j = i; } });
+        if (e2[en] > s[j].k) { s[j].k = e2[en]; s[j].kp = q; }
+      });
+    } catch (err) { /* ince tarama başarısızsa kaba sonuç kullanılır */ }
+  }
   return { s, wp, toplam: kum };
 }
 function profilOzetYaz() {
@@ -2310,8 +2347,22 @@ function profilSec(clientX) {
   const ik = irtifaMetni(x.k);
   $('profOku').innerHTML = `${nmMetni(x.d / NM)} · eksen ${it.ft}<br>koridor maks ${ik.ft} / ${ik.m}${ek}`;
   profKatman.clearLayers();
-  L.circleMarker([x.lat, x.lon], { radius: 8, color: '#fff', weight: 3, fillColor: cssDegisken('--rota') || '#ffc857', fillOpacity: 1, interactive: false }).addTo(profKatman);
+  const ll = L.latLng(x.lat, x.lon);
+  L.circleMarker(ll, { radius: 15, color: 'transparent', weight: 0, fillColor: '#fff', fillOpacity: .25, interactive: false }).addTo(profKatman);
+  L.circleMarker(ll, { radius: 8, color: '#fff', weight: 3, fillColor: cssDegisken('--rota') || '#ffc857', fillOpacity: 1, interactive: false }).addTo(profKatman);
+  profGorunur(ll);
   profilCiz();
+}
+// Profil panelinin üstünde kalan görünür harita alanında işaret görünmüyorsa haritayı kaydırır
+function profGorunur(ll) {
+  const mr = $('map').getBoundingClientRect(), pr = profDlg.getBoundingClientRect();
+  const gh = Math.min(mr.height, pr.top - mr.top), gw = mr.width;
+  if (gh < 60) return;
+  const pt = map.latLngToContainerPoint(ll);
+  if (pt.x < 40 || pt.x > gw - 70 || pt.y < 90 || pt.y > gh - 30) {
+    const hedef = L.point(gw / 2, Math.max(90, (gh + 90) / 2));
+    map.panBy(pt.subtract(hedef), { animate: false });
+  }
 }
 let profSurukle = false;
 profCv.addEventListener('pointerdown', e => { profSurukle = true; profCv.setPointerCapture(e.pointerId); profilSec(e.clientX); });
@@ -2332,6 +2383,11 @@ $('rotaProfil').addEventListener('click', async () => {
   try {
     profVeri = await profilHazirla();
     profilOzetYaz();
+    try {
+      const pr = profDlg.getBoundingClientRect(), mr = $('map').getBoundingClientRect();
+      const alt = Math.max(0, mr.bottom - pr.top);
+      map.fitBounds(L.latLngBounds(rota.noktalar.map(q => [q.lat, q.lon])).extend(profVeri.s.map(x => x.kp)), { paddingTopLeft: [30, 100], paddingBottomRight: [70, alt + 30], maxZoom: 13, animate: false });
+    } catch (e2) { /* yakınlaştırma başarısızsa mevcut görünüm kalır */ }
     $('profOku').textContent = 'Grafiğe dokunup sürükleyin: harita üzerinde o nokta gösterilir.';
     profilCiz();
   } catch (e) {
