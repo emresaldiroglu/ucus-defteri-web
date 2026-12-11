@@ -100,7 +100,7 @@ async function oturumGerekli(req, res, next) {
 
 app.use(bodyParser.urlencoded({ extended: true }));
 // KML dosyaları büyük olabildiği için yalnızca bu uç noktada JSON sınırı yükseltilir
-app.use('/api/harita-kml', bodyParser.json({ limit: '3mb' }));
+app.use('/api/harita-kml', bodyParser.json({ limit: '14mb' }));
 app.use(bodyParser.json());
 // Panel dosyaları public/ içinde aranır; bulunamazsa proje kökünde de aranır.
 // Hiçbiri yoksa sebebi açıkça loglanır.
@@ -1887,7 +1887,7 @@ app.post('/api/harita-ctr-kaydet', oturumGerekli, async (req, res) => {
 
 // Kullanıcının yüklediği KML dosyaları (yalnızca kendi hesabında görünür)
 const HARITA_KML_LIMITI = 20;
-const HARITA_KML_BOYUT = 2 * 1024 * 1024;   // dosya başına en fazla 2 MB metin
+const HARITA_KML_BOYUT = 10 * 1024 * 1024;   // dosya başına en fazla 10 MB metin
 const HaritaKmlSchema = new mongoose.Schema({
     userEmail: String,
     ad: String,
@@ -1923,7 +1923,7 @@ app.post('/api/harita-kml-yukle', oturumGerekli, async (req, res) => {
     const kml = metinMi(g.kml) ? g.kml : '';
     if (!ad) return res.json({ success: false, message: 'Dosya adı gerekli.' });
     if (!/<kml[\s>]/i.test(kml)) return res.json({ success: false, message: 'Geçerli bir KML dosyası değil.' });
-    if (Buffer.byteLength(kml, 'utf8') > HARITA_KML_BOYUT) return res.json({ success: false, message: 'KML dosyası en fazla 2 MB olabilir.' });
+    if (Buffer.byteLength(kml, 'utf8') > HARITA_KML_BOYUT) return res.json({ success: false, message: 'KML dosyası en fazla 10 MB olabilir.' });
     try {
         if (await HaritaKml.countDocuments({ userEmail: req.oturumEmail }) >= HARITA_KML_LIMITI) {
             return res.json({ success: false, message: `En fazla ${HARITA_KML_LIMITI} KML dosyası yüklenebilir. Eskilerini silin.` });
