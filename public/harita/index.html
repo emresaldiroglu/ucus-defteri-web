@@ -2788,7 +2788,7 @@ async function kmlYukle(dosya) {
   } catch (e) { if (!e.oturum) toast('KML yüklenemedi'); }
 }
 function kmlListesiCiz(kap) {
-  const girdi = el('input', { type: 'file', accept: '.kml,application/vnd.google-earth.kml+xml,text/xml,application/xml', hidden: true });
+  const girdi = el('input', { type: 'file', hidden: true });
   girdi.addEventListener('change', () => { const f = girdi.files && girdi.files[0]; girdi.value = ''; kmlYukle(f); });
   const yukle = el('button', { type: 'button', className: 'btn birincil', textContent: 'KML dosyası ekle' });
   yukle.addEventListener('click', () => girdi.click());
