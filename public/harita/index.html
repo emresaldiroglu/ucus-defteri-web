@@ -357,13 +357,6 @@
   .prof-oku { margin-top: 6px; min-height: 34px; line-height: 1.35; font: 700 13px var(--mono); color: var(--yazi); }
   .prof-irtifa { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 12px; font-weight: 700; color: var(--yazi-soluk); }
   .prof-irtifa input { width: 96px; padding: 6px 8px; border: 1px solid var(--cizgi); border-radius: 10px; background: var(--ic); font-size: 16px; color: var(--yazi); }
-  .kml-et { background: rgba(0,0,0,.55); border: 0; color: #fff; font: 700 10px/1.1 var(--yazi-tipi); padding: 1px 4px; box-shadow: none; }
-  .kml-et::before { display: none; }
-  #map.kml-etiketsiz .kml-et { display: none; }
-  .kml-yukle { display: flex; gap: 8px; align-items: center; padding: 8px 2px; }
-  .kml-yukle .btn { flex: 1; }
-  .kml-bilgi { margin: 0 2px 6px; font-size: 11.5px; color: var(--yazi-soluk); }
-  .satir.kapali { opacity: .5; }
   .saha-ikon { pointer-events: none; }
   .saha-ikon.tik .saha-et { pointer-events: auto; cursor: pointer; padding: 8px 10px; }
   .saha-et { position: absolute; transform: translate(-50%, -50%); font: 800 9px/1 var(--mono); white-space: nowrap; text-shadow: 0 0 2px #000, 0 0 3px #000; }
@@ -516,7 +509,6 @@
         <div class="sekmeler" role="tablist" aria-label="Kayıtlarım">
           <button type="button" role="tab" id="sekNokta" aria-selected="true">Noktalar<span class="say" id="sayNokta"></span></button>
           <button type="button" role="tab" id="sekRota" aria-selected="false">Rotalar<span class="say" id="sayRota"></span></button>
-          <button type="button" role="tab" id="sekKml" aria-selected="false">KML<span class="say" id="sayKml"></span></button>
         </div>
         <a class="mini-link" href="/">Panel</a>
         <button type="button" class="mini-btn" id="listeKapat" aria-label="Listeyi kapat"><i class="ik" data-ik="asagi"></i></button>
@@ -1386,12 +1378,11 @@ async function api(yol, yontem, govde) {
     credentials: 'same-origin'
   });
   if (r.status === 401) {
-    oturumVar = false; noktalar = []; rotalar = []; ctrKayit = {}; ctrCiz(); kmlDosyalar = []; kmlKatmanlar.forEach(k => map.removeLayer(k.grup)); kmlKatmanlar.clear();
+    oturumVar = false; noktalar = []; rotalar = []; ctrKayit = {}; ctrCiz();
     noktaCiz(); listeGuncelleGerekirse();
     const e = new Error('oturum'); e.oturum = true; throw e;
   }
-  try { return await r.json(); }
-  catch (e) { throw new Error(r.status === 413 ? 'Dosya sunucu sınırını aşıyor (413)' : r.status === 404 ? 'Sunucu henüz güncellenmemiş (404), birkaç dakika sonra deneyin' : `Sunucu yanıtı okunamadı (HTTP ${r.status})`); }
+  return r.json();
 }
 function listeGuncelleGerekirse() { if (mod === 'liste') listeCiz(); else sayilariYaz(); }
 
@@ -1754,11 +1745,9 @@ $('btnListe').addEventListener('click', () => { mod === 'liste' ? modAc('hud') :
 $('listeKapat').addEventListener('click', () => modAc('hud'));
 $('sekNokta').addEventListener('click', () => { listeSekme = 'nokta'; listeCiz(); });
 $('sekRota').addEventListener('click', () => { listeSekme = 'rota'; listeCiz(); });
-$('sekKml').addEventListener('click', () => { listeSekme = 'kml'; listeCiz(); });
 function sayilariYaz() {
   $('sayNokta').textContent = oturumVar && noktalar.length ? String(noktalar.length) : '';
   $('sayRota').textContent = oturumVar && rotalar.length ? String(rotalar.length) : '';
-  $('sayKml').textContent = oturumVar && kmlDosyalar.length ? String(kmlDosyalar.length) : '';
 }
 function noktayaGit(id) {
   const n = noktalar.find(x => x.id === id);
@@ -1773,7 +1762,6 @@ function listeCiz() {
   sayilariYaz();
   $('sekNokta').setAttribute('aria-selected', String(listeSekme === 'nokta'));
   $('sekRota').setAttribute('aria-selected', String(listeSekme === 'rota'));
-  $('sekKml').setAttribute('aria-selected', String(listeSekme === 'kml'));
   const kap = $('listeIcerik');
   kap.replaceChildren();
   if (oturumVar === false) {
@@ -1783,15 +1771,15 @@ function listeCiz() {
     );
     return;
   }
-  const hata = listeSekme === 'nokta' ? yuklemeHatasi : listeSekme === 'rota' ? rotaYuklemeHatasi : kmlYuklemeHatasi;
+  const hata = listeSekme === 'nokta' ? yuklemeHatasi : rotaYuklemeHatasi;
   if (hata) {
     const b = el('button', { type: 'button', className: 'btn', textContent: 'Tekrar dene' });
-    b.addEventListener('click', listeSekme === 'nokta' ? noktalariYukle : listeSekme === 'rota' ? rotalariYukle : kmlListesiYukle);
-    kap.append(el('p', { className: 'mesaj', textContent: listeSekme === 'nokta' ? 'Noktalar yüklenemedi.' : listeSekme === 'rota' ? 'Rotalar yüklenemedi.' : 'KML dosyaları yüklenemedi.' }), b);
+    b.addEventListener('click', listeSekme === 'nokta' ? noktalariYukle : rotalariYukle);
+    kap.append(el('p', { className: 'mesaj', textContent: listeSekme === 'nokta' ? 'Noktalar yüklenemedi.' : 'Rotalar yüklenemedi.' }), b);
     return;
   }
   if (oturumVar === null) { kap.append(el('p', { className: 'mesaj', textContent: 'Yükleniyor…' })); return; }
-  if (listeSekme === 'nokta') noktaListesiCiz(kap); else if (listeSekme === 'rota') rotaListesiCiz(kap); else kmlListesiCiz(kap);
+  if (listeSekme === 'nokta') noktaListesiCiz(kap); else rotaListesiCiz(kap);
 }
 function noktaListesiCiz(kap) {
   if (!noktalar.length) {
@@ -2631,207 +2619,8 @@ updateReadout();
 rotaCiz();
 rotaRozetYaz();
 rotaOzetYaz();
-
-// ---------- KML dosyaları (kullanıcıya özel) ----------
-let kmlDosyalar = [], kmlYuklemeHatasi = false;
-const kmlKatmanlar = new Map();   // id -> { grup, sinir, sayi }
-const kmlRenderer = L.canvas({ padding: .5 });
-const KML_VARSAYILAN = '#e879f9';
-function kmlRenk(c) {   // KML rengi aabbggrr -> { renk: '#rrggbb', opaklik }
-  if (!c || !/^[0-9a-fA-F]{8}$/.test(c.trim())) return null;
-  c = c.trim();
-  return { renk: '#' + c.slice(6, 8) + c.slice(4, 6) + c.slice(2, 4), opaklik: parseInt(c.slice(0, 2), 16) / 255 };
-}
-function kmlKoord(metin) {
-  const out = [];
-  (metin || '').trim().replace(/\s*,\s*/g, ',').split(/\s+/).forEach(s => {
-    const p = s.split(',').map(Number);
-    if (p.length >= 2 && isFinite(p[0]) && isFinite(p[1]) && Math.abs(p[1]) <= 90 && Math.abs(p[0]) <= 180) out.push({ lat: p[1], lon: p[0], alt: isFinite(p[2]) && p.length > 2 ? p[2] : null });
-  });
-  return out;
-}
-function kmlMetin(html) {   // açıklamadaki HTML etiketlerini atar, düz metin döndürür
-  if (!html) return '';
-  const d = new DOMParser().parseFromString(html, 'text/html');
-  return (d.body.textContent || '').replace(/\s+\n/g, '\n').trim().slice(0, 600);
-}
-function kmlCoz(metin) {
-  const doc = new DOMParser().parseFromString(metin, 'application/xml');
-  if (doc.querySelector('parsererror')) return { hata: 'KML okunamadı (bozuk XML).' };
-  const yerel = (n, ad) => Array.from(n.children).filter(c => c.localName === ad);
-  const stiller = {};
-  const stilOku = s => {
-    const g = ad => { const e = yerel(s, ad)[0]; return e || null; };
-    const ls = g('LineStyle'), ps = g('PolyStyle'), is = g('IconStyle');
-    const renk = e => { const c = e && yerel(e, 'color')[0]; return c ? kmlRenk(c.textContent) : null; };
-    return { cizgi: renk(ls), alan: renk(ps), ikon: renk(is), cizgiKalin: ls && yerel(ls, 'width')[0] ? Number(yerel(ls, 'width')[0].textContent) : null,
-             alanDolgu: ps && yerel(ps, 'fill')[0] ? yerel(ps, 'fill')[0].textContent.trim() !== '0' : true, alanCizgi: ps && yerel(ps, 'outline')[0] ? yerel(ps, 'outline')[0].textContent.trim() !== '0' : true };
-  };
-  doc.querySelectorAll('Style').forEach(s => { const id = s.getAttribute('id'); if (id) stiller['#' + id] = stilOku(s); });
-  doc.querySelectorAll('StyleMap').forEach(sm => {
-    const id = sm.getAttribute('id'); if (!id) return;
-    const normal = Array.from(sm.children).find(p => p.localName === 'Pair' && (yerel(p, 'key')[0] || {}).textContent === 'normal');
-    const u = normal && yerel(normal, 'styleUrl')[0];
-    if (u && stiller[u.textContent.trim()]) stiller['#' + id] = stiller[u.textContent.trim()];
-    else if (normal && yerel(normal, 'Style')[0]) stiller['#' + id] = stilOku(yerel(normal, 'Style')[0]);
-  });
-  const ogeler = [];
-  const geom = (n, ortak) => {
-    const ad = n.localName;
-    if (ad === 'Point') { const k = kmlKoord((yerel(n, 'coordinates')[0] || {}).textContent); if (k[0]) ogeler.push({ ...ortak, tur: 'nokta', k: k[0] }); }
-    else if (ad === 'LineString' || ad === 'LinearRing') { const k = kmlKoord((yerel(n, 'coordinates')[0] || {}).textContent); if (k.length > 1) ogeler.push({ ...ortak, tur: 'cizgi', k }); }
-    else if (ad === 'Polygon') {
-      const halka = b => { const lr = b && yerel(b, 'LinearRing')[0]; return lr ? kmlKoord((yerel(lr, 'coordinates')[0] || {}).textContent) : []; };
-      const dis = halka(yerel(n, 'outerBoundaryIs')[0]);
-      if (dis.length > 2) ogeler.push({ ...ortak, tur: 'alan', halkalar: [dis, ...yerel(n, 'innerBoundaryIs').map(halka).filter(h => h.length > 2)] });
-    }
-    else if (ad === 'MultiGeometry') Array.from(n.children).forEach(c => geom(c, ortak));
-  };
-  doc.querySelectorAll('Placemark').forEach(pm => {
-    const ad = (yerel(pm, 'name')[0] || {}).textContent || '';
-    const aciklama = kmlMetin((yerel(pm, 'description')[0] || {}).textContent);
-    let stil = null;
-    const su = yerel(pm, 'styleUrl')[0]; if (su) stil = stiller[su.textContent.trim()] || null;
-    const ic = yerel(pm, 'Style')[0]; if (ic) stil = stilOku(ic);
-    Array.from(pm.children).forEach(c => geom(c, { ad: ad.trim(), aciklama, stil }));
-  });
-  if (!ogeler.length) return { hata: 'KML içinde çizilebilir nokta, çizgi veya alan bulunamadı.' };
-  return { ogeler };
-}
-function kmlCiz(id, ogeler) {
-  const eski = kmlKatmanlar.get(id); if (eski) map.removeLayer(eski.grup);
-  const grup = L.featureGroup();
-  let etiketli = 0;
-  const pencere = o => {
-    const kap = el('div', { className: 'pp' });
-    kap.append(el('strong', { textContent: o.ad || (o.tur === 'nokta' ? 'KML noktası' : o.tur === 'cizgi' ? 'KML çizgisi' : 'KML alanı') }));
-    if (o.aciklama) kap.append(el('div', { className: 'pp-not', textContent: o.aciklama }));
-    if (o.tur === 'nokta') {
-      const mg = fmtMGRS(latLonToMGRS(o.k.lat, o.k.lon));
-      const satir = (e, d, s) => kap.append(el('div', { className: 'pp-kod' + (s ? ' ' + s : '') }, el('span', { className: 'pp-et', textContent: e }), el('span', { className: 'pp-de', textContent: d })));
-      if (mg) satir('MGRS', mg, 'pp-mgrs');
-      satir('Coğrafi', cografiMetni(o.k.lat, o.k.lon, '  '), 'pp-cografi');
-      if (o.k.alt !== null && o.k.alt !== 0) { const s = irtifaMetni(o.k.alt); satir('Yükseklik', `${s.m} (${s.ft})`, ''); }
-    } else if (o.tur === 'cizgi') {
-      let m = 0; for (let i = 0; i < o.k.length - 1; i++) m += geodesicDist(o.k[i].lat, o.k[i].lon, o.k[i + 1].lat, o.k[i + 1].lon);
-      kap.append(el('div', { className: 'pp-kod' }, el('span', { className: 'pp-et', textContent: 'Uzunluk' }), el('span', { className: 'pp-de', textContent: nmMetni(m / NM) })));
-    }
-    return kap;
-  };
-  ogeler.forEach(o => {
-    const st = o.stil || {};
-    let sekil;
-    if (o.tur === 'nokta') {
-      const r = st.ikon || null;
-      sekil = L.circleMarker([o.k.lat, o.k.lon], { renderer: kmlRenderer, radius: 6, weight: 2, color: '#fff', fillColor: r ? r.renk : KML_VARSAYILAN, fillOpacity: 1 });
-      if (o.ad && etiketli < 300) { sekil.bindTooltip(o.ad, { permanent: true, direction: 'right', offset: [8, 0], className: 'kml-et' }); etiketli++; }
-    } else if (o.tur === 'cizgi') {
-      const c = st.cizgi || null;
-      sekil = L.polyline(o.k.map(k => [k.lat, k.lon]), { renderer: kmlRenderer, color: c ? c.renk : KML_VARSAYILAN, opacity: c ? Math.max(.4, c.opaklik) : .95, weight: Math.min(6, st.cizgiKalin || 3) });
-    } else {
-      const c = st.cizgi || st.alan || null, a = st.alan || null;
-      sekil = L.polygon(o.halkalar.map(h => h.map(k => [k.lat, k.lon])), { renderer: kmlRenderer, color: c ? c.renk : KML_VARSAYILAN, weight: st.alanCizgi === false ? 0 : Math.min(5, st.cizgiKalin || 2), opacity: .95, fillColor: a ? a.renk : KML_VARSAYILAN, fillOpacity: st.alanDolgu === false ? 0 : (a ? Math.min(.5, Math.max(.1, a.opaklik * .6)) : .2) });
-    }
-    sekil.bindPopup(() => pencere(o), { maxWidth: 260 });
-    const stil0 = sekil.options;
-    if (o.tur !== 'nokta') {
-      const eskiStil = { color: stil0.color, weight: stil0.weight, opacity: stil0.opacity, fillColor: stil0.fillColor, fillOpacity: stil0.fillOpacity };
-      sekil.on('popupopen', () => sekil.setStyle({ color: '#22c55e', weight: 3.5, opacity: 1, fillColor: '#22c55e', fillOpacity: o.tur === 'alan' ? .15 : 0 }));
-      sekil.on('popupclose', () => sekil.setStyle(eskiStil));
-    }
-    sekil.addTo(grup);
-  });
-  kmlKatmanlar.set(id, { grup, sayi: ogeler.length, sinir: grup.getBounds() });
-  return grup;
-}
-function kmlGorunur(id) { try { return localStorage.getItem('harita.kml.' + id) !== '0'; } catch (e) { return true; } }
-async function kmlGoster(d, git) {
-  if (!kmlKatmanlar.has(d.id)) {
-    const j = await api('/api/harita-kml-icerik?id=' + encodeURIComponent(d.id), 'GET');
-    if (!j || !j.success) throw new Error((j && j.message) || 'KML alınamadı');
-    const c = kmlCoz(j.kml);
-    if (c.hata) throw new Error(c.hata);
-    kmlCiz(d.id, c.ogeler);
-  }
-  const k = kmlKatmanlar.get(d.id);
-  k.grup.addTo(map);
-  if (git && k.sinir && k.sinir.isValid()) { kullaniciHareketEtti = true; takipKapat(); map.fitBounds(k.sinir, { padding: [30, 30], maxZoom: 15 }); }
-}
-function kmlGizle(id) { const k = kmlKatmanlar.get(id); if (k) map.removeLayer(k.grup); }
-async function kmlListesiYukle() {
-  kmlYuklemeHatasi = false;
-  try {
-    const j = await api('/api/harita-kml', 'GET');
-    if (j && j.success) { oturumVar = true; kmlDosyalar = j.dosyalar || []; } else kmlYuklemeHatasi = true;
-  } catch (e) { if (!e.oturum) kmlYuklemeHatasi = true; }
-  kmlKatmanlar.forEach((k, id) => { if (!kmlDosyalar.some(d => d.id === id)) { map.removeLayer(k.grup); kmlKatmanlar.delete(id); } });
-  for (const d of kmlDosyalar) {
-    if (kmlGorunur(d.id) && !kmlKatmanlar.has(d.id)) { try { await kmlGoster(d, false); } catch (e) { /* bozuk dosya listede kalır */ } }
-  }
-  listeGuncelleGerekirse();
-}
-function kmlEtiketGuncelle() { document.getElementById('map').classList.toggle('kml-etiketsiz', map.getZoom() < 11); }
-map.on('zoomend', kmlEtiketGuncelle); kmlEtiketGuncelle();
-async function kmlYukle(dosya) {
-  if (!dosya) return;
-  if (dosya.size > 12 * 1024 * 1024) { toast('KML dosyası çok büyük (en fazla 12 MB)'); return; }
-  if (/\.kmz$/i.test(dosya.name)) { toast('KMZ desteklenmiyor; KML olarak dışa aktarın'); return; }
-  let metin;
-  try { metin = await dosya.text(); } catch (e) { toast('Dosya okunamadı'); return; }
-  const c = kmlCoz(metin);
-  if (c.hata) { toast(c.hata); return; }
-  const degistir = kmlDosyalar.length >= 1;
-  if (degistir && !(await onayIste('KML dosyası değiştirilsin mi?', `Yalnızca bir KML dosyası tutulur; “${kmlDosyalar[0].ad}” silinip yerine yenisi konur.`, 'Değiştir', true))) return;
-  try {
-    const j = await api('/api/harita-kml-yukle', 'POST', { ad: dosya.name.replace(/\.kml$/i, ''), kml: metin, degistir });
-    if (!j || !j.success) { toast((j && j.message) || 'KML kaydedilemedi'); return; }
-    await kmlListesiYukle();
-    const d = kmlDosyalar.find(x => x.id === j.id);
-    if (d) {
-      try { localStorage.setItem('harita.kml.' + d.id, '1'); } catch (e) { /* depolama kapalı */ }
-      try { await kmlGoster(d, true); } catch (e) { toast('Dosya kaydedildi ama çizilemedi: ' + (e.message || e)); listeCiz(); return; }
-      listeCiz();
-    }
-    toast(`${c.ogeler.length} öğe eklendi`);
-  } catch (e) { if (!e.oturum) toast('KML yüklenemedi: ' + (e.message || e)); }
-}
-function kmlListesiCiz(kap) {
-  const girdi = el('input', { type: 'file', hidden: true });
-  girdi.addEventListener('change', () => { const f = girdi.files && girdi.files[0]; girdi.value = ''; kmlYukle(f); });
-  const yukle = el('button', { type: 'button', className: 'btn birincil', textContent: kmlDosyalar.length ? 'KML dosyasını değiştir' : 'KML dosyası ekle' });
-  yukle.addEventListener('click', () => girdi.click());
-  kap.append(el('div', { className: 'kml-yukle' }, yukle, girdi));
-  kap.append(el('p', { className: 'kml-bilgi', textContent: 'Nokta, çizgi ve alanlar haritada görünür; yalnızca sizin hesabınızda saklanır (yalnızca 1 dosya; yeni dosya eskisinin yerine geçer). KMZ desteklenmez.' }));
-  if (!kmlDosyalar.length) { kap.append(el('p', { className: 'mesaj', textContent: 'Henüz KML dosyası yok.' })); return; }
-  kmlDosyalar.forEach(d => {
-    const acik = kmlGorunur(d.id) && kmlKatmanlar.has(d.id) && map.hasLayer(kmlKatmanlar.get(d.id).grup);
-    const k = kmlKatmanlar.get(d.id);
-    const b = el('button', { type: 'button', className: 'satir' + (acik ? '' : ' kapali') }, ikEl('rota'),
-      el('span', { className: 'metin' }, el('b', { textContent: d.ad }), el('small', { textContent: `${k ? k.sayi + ' öğe · ' : ''}${acik ? 'Görünür' : 'Gizli'} · ${Math.max(1, Math.round((d.boyut || 0) / 1024))} KB` })));
-    b.addEventListener('click', async () => {
-      try {
-        if (acik) { kmlGizle(d.id); try { localStorage.setItem('harita.kml.' + d.id, '0'); } catch (e) { /* depolama kapalı */ } }
-        else { try { localStorage.setItem('harita.kml.' + d.id, '1'); } catch (e) { /* depolama kapalı */ } await kmlGoster(d, true); modAc('hud'); return; }
-      } catch (e) { toast(e.message || 'KML açılamadı'); }
-      listeCiz();
-    });
-    const sil = el('button', { type: 'button', className: 'wp-btn sil', title: 'KML dosyasını sil' }, ikEl('cop'));
-    sil.setAttribute('aria-label', d.ad + ' dosyasını sil');
-    sil.addEventListener('click', async () => {
-      if (!(await onayIste('Dosya silinsin mi?', `“${d.ad}” hesabınızdan kalıcı olarak silinir.`, 'Sil', true))) return;
-      try {
-        const j = await api('/api/harita-kml-sil', 'DELETE', { id: d.id });
-        if (j && j.success) { kmlGizle(d.id); kmlKatmanlar.delete(d.id); kmlDosyalar = kmlDosyalar.filter(x => x.id !== d.id); listeCiz(); toast('Dosya silindi'); }
-        else toast((j && j.message) || 'Silinemedi');
-      } catch (e) { if (!e.oturum) toast('Silinemedi'); }
-    });
-    kap.append(el('div', { className: 'satir-kap' }, b, sil));
-  });
-}
-
 noktalariYukle();
 rotalariYukle();
-kmlListesiYukle();
 </script>
 </body>
 </html>
