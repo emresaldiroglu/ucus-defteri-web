@@ -1559,6 +1559,7 @@ function sahaCiz() {
       : { color: tur.renk, weight: 1.6, opacity: .95, fillColor: tur.renk, fillOpacity: s.k[2] === 'D' || s.t === 'M' ? .12 : .18 };
     const sekil = s.d ? L.circle([s.d[0], s.d[1]], { ...stil, radius: s.d[2] }) : L.polygon(s.mp ? s.mp.map(r => [r]) : s.p, stil);
     if (!tma) sekil.bindPopup(() => sahaPopup(s), { maxWidth: 260 });
+    if (s.l) L.polyline(s.l, { color: tur.renk, weight: 1.6, dashArray: '2 6', interactive: false }).addTo(tmaKatmani);   // irtifa bölme hattı
     sekil.addTo(tma ? tmaKatmani : sahaKatmani);
     const m = s.d ? L.latLng(s.d[0], s.d[1]) : sekil.getBounds().getCenter();
     // TMA'lar geniş olduğundan haritaya dokunmayı engellemesin diye bilgi penceresi yalnızca etiketten açılır
