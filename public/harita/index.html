@@ -357,6 +357,8 @@
   .prof-oku { margin-top: 6px; min-height: 34px; line-height: 1.35; font: 700 13px var(--mono); color: var(--yazi); }
   .prof-irtifa { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 12px; font-weight: 700; color: var(--yazi-soluk); }
   .prof-irtifa input { width: 96px; padding: 6px 8px; border: 1px solid var(--cizgi); border-radius: 10px; background: var(--ic); font-size: 16px; color: var(--yazi); }
+  .tepe-nk { position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%; background: #eb6450; border: 1.5px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.6); }
+  .tepe-yazi { position: absolute; left: 6px; top: -14px; font: 800 9px/1 var(--yazi-tipi); white-space: nowrap; color: var(--yazi); text-shadow: 0 0 2px var(--yuzey), 0 0 3px var(--yuzey), 0 0 4px var(--yuzey); }
   .prof-not { margin: 6px 0 0; font-size: 10.5px; line-height: 1.35; color: var(--yazi-soluk); }
   dialog form { padding: 18px; margin: 0; }
   dialog h2 { margin: 0 0 4px; font-size: 19px; }
@@ -2153,6 +2155,7 @@ $('rotaKoridor').setAttribute('aria-pressed', String(koridorAcik));
 
 // ---------- Yükselti profili ----------
 const profKatman = L.layerGroup().addTo(map);
+const profTepeKatman = L.layerGroup().addTo(map);
 const profDlg = $('profDlg'), profCv = $('profCv');
 const yukseltiOnbellek = new Map();
 let profVeri = null;   // { s:[{d,lat,lon,e}], wp:[{d,no}], toplam }
@@ -2206,6 +2209,7 @@ async function profilHazirla() {
   s.forEach((x, i) => {
     const v = ofsetler.map((f, k) => e[k * N + i]).map(z => (z == null ? 0 : z));
     x.e = v[0]; x.k = Math.max(...v);
+    x.kp = tum[v.indexOf(x.k) * N + i];
   });
   return { s, wp, toplam: kum };
 }
@@ -2268,6 +2272,11 @@ function profilCiz() {
       c.fillText(etiket, Math.min(W - sag - 14, Math.max(sol + 14, px)), py - 13 < ustB ? py + 4 : py - 4);
     });
     c.font = '10px system-ui, sans-serif';
+    profTepeKatman.clearLayers();
+    if (profDlg.open) secilen.forEach(i => {
+      const x = S[i], etiket = Math.round(x.k * 3.280839895).toLocaleString('tr-TR');
+      L.marker(x.kp, { interactive: false, keyboard: false, zIndexOffset: 400, icon: L.divIcon({ className: 'tepe-ikon', iconSize: [0, 0], html: `<span class="tepe-nk"></span><span class="tepe-yazi">${etiket} ft</span>` }) }).addTo(profTepeKatman);
+    });
   }
   // uçuş irtifası
   if (irt > 0) {
@@ -2310,9 +2319,9 @@ profCv.addEventListener('pointerdown', e => { profSurukle = true; profCv.setPoin
 profCv.addEventListener('pointermove', e => { if (profSurukle) profilSec(e.clientX); });
 ['pointerup', 'pointercancel'].forEach(o => profCv.addEventListener(o, () => { profSurukle = false; }));
 $('profIrtifa').addEventListener('input', () => { depoYaz('harita.profIrtifa', $('profIrtifa').value); if (profSecIdx >= 0) profilSec(profCv.getBoundingClientRect().left + 40 + (profCv.clientWidth - 48) * (profVeri.s[profSecIdx].d / profVeri.toplam)); else profilCiz(); });
-function profilKapat() { profKatman.clearLayers(); profSecIdx = -1; if (profDlg.open) profDlg.close(); }
+function profilKapat() { profKatman.clearLayers(); profTepeKatman.clearLayers(); profSecIdx = -1; if (profDlg.open) profDlg.close(); }
 $('profKapat').addEventListener('click', profilKapat);
-profDlg.addEventListener('close', () => { profKatman.clearLayers(); });
+profDlg.addEventListener('close', () => { profKatman.clearLayers(); profTepeKatman.clearLayers(); });
 profDlg.addEventListener('click', e => { if (e.target === profDlg) profilKapat(); });
 window.addEventListener('resize', () => { if (profDlg.open) profilCiz(); });
 $('rotaProfil').addEventListener('click', async () => {
