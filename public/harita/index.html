@@ -1557,7 +1557,7 @@ function sahaCiz() {
     const stil = tma
       ? { color: tur.renk, weight: 1.3, opacity: .85, fillColor: tur.renk, fillOpacity: .05, dashArray: s.t === 'X' ? '6 5' : null, interactive: false }
       : { color: tur.renk, weight: 1.6, opacity: .95, fillColor: tur.renk, fillOpacity: s.k[2] === 'D' || s.t === 'M' ? .12 : .18 };
-    const sekil = s.d ? L.circle([s.d[0], s.d[1]], { ...stil, radius: s.d[2] }) : L.polygon(s.p, stil);
+    const sekil = s.d ? L.circle([s.d[0], s.d[1]], { ...stil, radius: s.d[2] }) : L.polygon(s.mp ? s.mp.map(r => [r]) : s.p, stil);
     if (!tma) sekil.bindPopup(() => sahaPopup(s), { maxWidth: 260 });
     sekil.addTo(tma ? tmaKatmani : sahaKatmani);
     const m = s.d ? L.latLng(s.d[0], s.d[1]) : sekil.getBounds().getCenter();
