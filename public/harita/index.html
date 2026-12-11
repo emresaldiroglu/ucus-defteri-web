@@ -300,6 +300,7 @@
   .wp-no { width: 30px; height: 30px; border-radius: 50%; background: var(--rota); color: #0b1220; font: 800 13px/30px var(--yazi-tipi); text-align: center; }
   .wp-ad { width: 100%; min-width: 0; padding: 3px 0; border: 0; border-bottom: 1px dashed var(--cizgi); background: transparent; font-weight: 700; font-size: 16px; }
   .wp-ad:focus-visible { outline: none; border-bottom: 1px solid var(--mavi); }
+  .wp-cog, .cog-alt { color: var(--cografi) !important; }
   .wp-alt { display: block; margin-top: 3px; font: 11.5px/1.3 var(--mono); color: var(--yazi-soluk); overflow-wrap: anywhere; }
   .wp-bacak { display: block; margin-top: 1px; font: 700 12.5px/1.3 var(--mono); color: var(--rota); }
   .wp-btnler { display: flex; }
@@ -1724,7 +1725,7 @@ function noktaSatirlariCiz() {
     nokta.style.background = RENKLER[n.renk] || RENKLER.kirmizi;
     const mg = fmtMGRS(latLonToMGRS(n.lat, n.lon)) || ondalik(n.lat, n.lon);
     const b = el('button', { type: 'button', className: 'satir' }, nokta,
-      el('span', { className: 'metin' }, el('b', { textContent: n.ad }), el('small', { textContent: mg })));
+      el('span', { className: 'metin' }, el('b', { textContent: n.ad }), el('small', { textContent: mg }), el('small', { className: 'cog-alt', textContent: cografiMetni(n.lat, n.lon, '  ') })));
     b.addEventListener('click', () => noktayaGit(n.id));
     const sil = el('button', { type: 'button', className: 'wp-btn sil', title: 'Noktayı sil' }, ikEl('cop'));
     sil.setAttribute('aria-label', n.ad + ' noktasını sil');
@@ -2086,6 +2087,7 @@ function rotaListeCiz() {
     const mg = fmtMGRS(latLonToMGRS(p.lat, p.lon)) || ondalik(p.lat, p.lon);
     const orta = el('div', { className: 'wp-orta' }, ad,
       el('span', { className: 'wp-alt', textContent: mg }),
+      el('span', { className: 'wp-alt wp-cog', textContent: cografiMetni(p.lat, p.lon, '  ') }),
       el('span', { className: 'wp-bacak', textContent: '' }));
     const yukari = el('button', { type: 'button', className: 'wp-btn', disabled: i === 0, title: 'Yukarı taşı' }, ikEl('yukari'));
     yukari.setAttribute('aria-label', (i + 1) + '. noktayı yukarı taşı');
