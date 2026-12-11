@@ -100,7 +100,7 @@ async function oturumGerekli(req, res, next) {
 
 app.use(bodyParser.urlencoded({ extended: true }));
 // KML dosyaları büyük olabildiği için yalnızca bu uç noktada JSON sınırı yükseltilir
-app.use('/api/harita-kml-yukle', bodyParser.json({ limit: '2mb' }));
+app.use('/api/harita-kml-yukle', bodyParser.json({ limit: '18mb' }));
 app.use(bodyParser.json());
 app.use('/api/harita-kml-yukle', (err, req, res, next) => {   // gövde çok büyük / bozuk JSON: HTML yerine JSON dön
     if (err && (err.type === 'entity.too.large' || err.status === 413)) return res.status(413).json({ success: false, message: 'KML dosyası çok büyük.' });
@@ -1891,8 +1891,8 @@ app.post('/api/harita-ctr-kaydet', oturumGerekli, async (req, res) => {
 });
 
 // Kullanıcının yüklediği KML dosyaları (yalnızca kendi hesabında görünür)
-const HARITA_KML_LIMITI = 20;
-const HARITA_KML_BOYUT = 1024 * 1024;   // dosya başına en fazla 1 MB metin
+const HARITA_KML_LIMITI = 1;   // hesap başına tek KML dosyası
+const HARITA_KML_BOYUT = 12 * 1024 * 1024;   // dosya başına üst sınır (MongoDB kayıt sınırı 16 MB)
 const HaritaKmlSchema = new mongoose.Schema({
     userEmail: String,
     ad: String,
@@ -1928,12 +1928,14 @@ app.post('/api/harita-kml-yukle', oturumGerekli, async (req, res) => {
     const kml = metinMi(g.kml) ? g.kml : '';
     if (!ad) return res.json({ success: false, message: 'Dosya adı gerekli.' });
     if (!/<kml[\s>]/i.test(kml)) return res.json({ success: false, message: 'Geçerli bir KML dosyası değil.' });
-    if (Buffer.byteLength(kml, 'utf8') > HARITA_KML_BOYUT) return res.json({ success: false, message: 'KML dosyası en fazla 1 MB olabilir.' });
+    if (Buffer.byteLength(kml, 'utf8') > HARITA_KML_BOYUT) return res.json({ success: false, message: 'KML dosyası çok büyük (en fazla 12 MB).' });
     try {
-        if (await HaritaKml.countDocuments({ userEmail: req.oturumEmail }) >= HARITA_KML_LIMITI) {
-            return res.json({ success: false, message: `En fazla ${HARITA_KML_LIMITI} KML dosyası yüklenebilir. Eskilerini silin.` });
+        const mevcut = await HaritaKml.countDocuments({ userEmail: req.oturumEmail });
+        if (mevcut >= HARITA_KML_LIMITI && g.degistir !== true) {
+            return res.json({ success: false, kod: 'dolu', message: 'Zaten bir KML dosyanız var. Yenisi eskisinin yerine geçer.' });
         }
         const d = await new HaritaKml({ userEmail: req.oturumEmail, ad, kml, boyut: Buffer.byteLength(kml, 'utf8') }).save();
+        await HaritaKml.deleteMany({ userEmail: req.oturumEmail, _id: { $ne: d._id } });   // yenisi kaydedildikten sonra eskisini sil
         res.json({ success: true, id: String(d._id) });
     } catch (e) { res.json({ success: false, message: 'KML kaydedilemedi.' }); }
 });

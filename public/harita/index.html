@@ -2764,6 +2764,7 @@ async function kmlListesiYukle() {
     const j = await api('/api/harita-kml', 'GET');
     if (j && j.success) { oturumVar = true; kmlDosyalar = j.dosyalar || []; } else kmlYuklemeHatasi = true;
   } catch (e) { if (!e.oturum) kmlYuklemeHatasi = true; }
+  kmlKatmanlar.forEach((k, id) => { if (!kmlDosyalar.some(d => d.id === id)) { map.removeLayer(k.grup); kmlKatmanlar.delete(id); } });
   for (const d of kmlDosyalar) {
     if (kmlGorunur(d.id) && !kmlKatmanlar.has(d.id)) { try { await kmlGoster(d, false); } catch (e) { /* bozuk dosya listede kalır */ } }
   }
@@ -2773,14 +2774,16 @@ function kmlEtiketGuncelle() { document.getElementById('map').classList.toggle('
 map.on('zoomend', kmlEtiketGuncelle); kmlEtiketGuncelle();
 async function kmlYukle(dosya) {
   if (!dosya) return;
-  if (dosya.size > 1024 * 1024) { toast('KML dosyası en fazla 1 MB olabilir'); return; }
+  if (dosya.size > 12 * 1024 * 1024) { toast('KML dosyası çok büyük (en fazla 12 MB)'); return; }
   if (/\.kmz$/i.test(dosya.name)) { toast('KMZ desteklenmiyor; KML olarak dışa aktarın'); return; }
   let metin;
   try { metin = await dosya.text(); } catch (e) { toast('Dosya okunamadı'); return; }
   const c = kmlCoz(metin);
   if (c.hata) { toast(c.hata); return; }
+  const degistir = kmlDosyalar.length >= 1;
+  if (degistir && !(await onayIste('KML dosyası değiştirilsin mi?', `Yalnızca bir KML dosyası tutulur; “${kmlDosyalar[0].ad}” silinip yerine yenisi konur.`, 'Değiştir', true))) return;
   try {
-    const j = await api('/api/harita-kml-yukle', 'POST', { ad: dosya.name.replace(/\.kml$/i, ''), kml: metin });
+    const j = await api('/api/harita-kml-yukle', 'POST', { ad: dosya.name.replace(/\.kml$/i, ''), kml: metin, degistir });
     if (!j || !j.success) { toast((j && j.message) || 'KML kaydedilemedi'); return; }
     await kmlListesiYukle();
     const d = kmlDosyalar.find(x => x.id === j.id);
@@ -2795,10 +2798,10 @@ async function kmlYukle(dosya) {
 function kmlListesiCiz(kap) {
   const girdi = el('input', { type: 'file', hidden: true });
   girdi.addEventListener('change', () => { const f = girdi.files && girdi.files[0]; girdi.value = ''; kmlYukle(f); });
-  const yukle = el('button', { type: 'button', className: 'btn birincil', textContent: 'KML dosyası ekle' });
+  const yukle = el('button', { type: 'button', className: 'btn birincil', textContent: kmlDosyalar.length ? 'KML dosyasını değiştir' : 'KML dosyası ekle' });
   yukle.addEventListener('click', () => girdi.click());
   kap.append(el('div', { className: 'kml-yukle' }, yukle, girdi));
-  kap.append(el('p', { className: 'kml-bilgi', textContent: 'Nokta, çizgi ve alanlar haritada görünür; yalnızca sizin hesabınızda saklanır (en fazla 20 dosya, dosya başına 1 MB). KMZ desteklenmez.' }));
+  kap.append(el('p', { className: 'kml-bilgi', textContent: 'Nokta, çizgi ve alanlar haritada görünür; yalnızca sizin hesabınızda saklanır (yalnızca 1 dosya; yeni dosya eskisinin yerine geçer). KMZ desteklenmez.' }));
   if (!kmlDosyalar.length) { kap.append(el('p', { className: 'mesaj', textContent: 'Henüz KML dosyası yok.' })); return; }
   kmlDosyalar.forEach(d => {
     const acik = kmlGorunur(d.id) && kmlKatmanlar.has(d.id) && map.hasLayer(kmlKatmanlar.get(d.id).grup);
