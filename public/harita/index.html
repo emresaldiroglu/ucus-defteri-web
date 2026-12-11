@@ -1521,7 +1521,8 @@ async function ctrYukle() {
   ctrCiz();
 }
 // ---------- Yasak / tahditli / tehlikeli sahalar (DHMİ AIP ENR 5.1) ----------
-const SAHA_TUR = { P: { ad: 'Yasak Saha', renk: '#ef4444' }, R: { ad: 'Tahditli Saha', renk: '#f97316' }, D: { ad: 'Tehlikeli Saha', renk: '#eab308' } };
+const SAHA_TUR = { P: { ad: 'Yasak Saha', renk: '#ef4444' }, R: { ad: 'Tahditli Saha', renk: '#f97316' }, D: { ad: 'Tehlikeli Saha', renk: '#eab308' }, M: { ad: 'Askerî tatbikat/eğitim sahası', renk: '#a855f7' } };
+const sahaTur = s => SAHA_TUR[s.t || s.k[2]];
 const sahaKatmani = L.layerGroup(), sahaEtiketKatmani = L.layerGroup();
 let sahaVeri = null, sahaYukleniyor = false, sahaKaynak = '';
 let sahaAcik = depoOku('harita.sahalar') !== '0';
@@ -1531,9 +1532,9 @@ function sahaLimitMetni(s) {
   return s === 'UNL' ? 'Sınırsız (UNL)' : s;
 }
 function sahaPopup(s) {
-  const tur = SAHA_TUR[s.k[2]];
+  const tur = sahaTur(s);
   const kap = el('div', { className: 'pp' });
-  kap.append(el('strong', { textContent: `${s.k} ${s.ad}` }));
+  kap.append(el('strong', { textContent: s.t === 'M' ? s.ad : `${s.k} ${s.ad}` }));
   const satir = (e, d) => kap.append(el('div', { className: 'pp-kod' }, el('span', { className: 'pp-et', textContent: e }), el('span', { className: 'pp-de', textContent: d })));
   satir('Tür', tur.ad);
   satir('Üst', sahaLimitMetni(s.u));
@@ -1546,13 +1547,13 @@ function sahaPopup(s) {
 function sahaCiz() {
   sahaKatmani.clearLayers(); sahaEtiketKatmani.clearLayers();
   (sahaVeri || []).forEach(s => {
-    const tur = SAHA_TUR[s.k[2]];
-    const stil = { color: tur.renk, weight: 1.6, opacity: .95, fillColor: tur.renk, fillOpacity: s.k[2] === 'D' ? .12 : .18 };
+    const tur = sahaTur(s);
+    const stil = { color: tur.renk, weight: 1.6, opacity: .95, fillColor: tur.renk, fillOpacity: s.k[2] === 'D' || s.t === 'M' ? .12 : .18 };
     const sekil = s.d ? L.circle([s.d[0], s.d[1]], { ...stil, radius: s.d[2] }) : L.polygon(s.p, stil);
     sekil.bindPopup(() => sahaPopup(s), { maxWidth: 260 });
     sekil.addTo(sahaKatmani);
     const m = s.d ? L.latLng(s.d[0], s.d[1]) : sekil.getBounds().getCenter();
-    L.marker(m, { interactive: false, keyboard: false, icon: L.divIcon({ className: 'saha-ikon', iconSize: [0, 0], html: `<span class="saha-et" style="color:${tur.renk}">${s.k.slice(2)}</span>` }) }).addTo(sahaEtiketKatmani);
+    L.marker(m, { interactive: false, keyboard: false, icon: L.divIcon({ className: 'saha-ikon', iconSize: [0, 0], html: `<span class="saha-et" style="color:${tur.renk}">${s.e || s.k.slice(2)}</span>` }) }).addTo(sahaEtiketKatmani);
   });
 }
 function sahaEtiketGuncelle() { document.getElementById('map').classList.toggle('saha-etiketsiz', map.getZoom() < 9); }
@@ -1605,7 +1606,7 @@ function ekKatmanCiz() {
     kap.append(b);
   };
   dugme('Havaalanları (ICAO)', 'LT', HA_RENK.tarifeli, haAcik, () => { haAcik = !haAcik; depoYaz('harita.havaalani', haAcik ? '1' : '0'); haKatmanDurumu(); return haAcik; });
-  dugme('Yasak/tahditli/tehlikeli (LTP/R/D)', 'P/R/D', '#ef4444', sahaAcik, () => { sahaAcik = !sahaAcik; depoYaz('harita.sahalar', sahaAcik ? '1' : '0'); sahaKatmanDurumu(); return sahaAcik; });
+  dugme('Yasak/tahditli/tehlikeli/tatbikat sahaları', 'P/R/D', '#ef4444', sahaAcik, () => { sahaAcik = !sahaAcik; depoYaz('harita.sahalar', sahaAcik ? '1' : '0'); sahaKatmanDurumu(); return sahaAcik; });
   dugme('CTR alanlarım', 'CTR', '#d946ef', ctrAcik, () => { ctrAcik = !ctrAcik; depoYaz('harita.ctr', ctrAcik ? '1' : '0'); haKatmanDurumu(); return ctrAcik; });
 }
 ekKatmanCiz();
