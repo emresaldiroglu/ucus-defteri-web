@@ -2253,10 +2253,26 @@ function profilCiz() {
   c.lineTo(X(v.s[v.s.length - 1].d), Y(0)); c.closePath(); c.fillStyle = g; c.fill();
   c.beginPath(); v.s.forEach((x, i) => { const px = X(x.d), py = Y(x.e * 3.280839895); i ? c.lineTo(px, py) : c.moveTo(px, py); });
   c.strokeStyle = '#d9a566'; c.lineWidth = 1.5; c.stroke();
+  // en yüksek noktalar (koridor zarfının tepeleri), küçük yazıyla
+  {
+    const S = v.s, tepeler = [];
+    S.forEach((x, i) => { if ((i === 0 || x.k >= S[i - 1].k) && (i === S.length - 1 || x.k >= S[i + 1].k)) tepeler.push(i); });
+    tepeler.sort((a, b) => S[b].k - S[a].k);
+    const secilen = [];
+    tepeler.forEach(i => { if (secilen.length < 6 && secilen.every(j => Math.abs(X(S[i].d) - X(S[j].d)) > 44)) secilen.push(i); });
+    c.font = '700 9px system-ui, sans-serif'; c.textAlign = 'center';
+    secilen.forEach(i => {
+      const px = X(S[i].d), py = Y(S[i].k * 3.280839895), etiket = Math.round(S[i].k * 3.280839895).toLocaleString('tr-TR');
+      c.fillStyle = '#eb6450'; c.beginPath(); c.arc(px, py, 2.5, 0, 7); c.fill();
+      c.fillStyle = ana; c.textBaseline = py - 13 < ustB ? 'top' : 'bottom';
+      c.fillText(etiket, Math.min(W - sag - 14, Math.max(sol + 14, px)), py - 13 < ustB ? py + 4 : py - 4);
+    });
+    c.font = '10px system-ui, sans-serif';
+  }
   // uçuş irtifası
   if (irt > 0) {
     c.setLineDash([6, 5]); c.strokeStyle = renk; c.lineWidth = 2; c.beginPath(); c.moveTo(sol, Y(irt)); c.lineTo(W - sag, Y(irt)); c.stroke(); c.setLineDash([]);
-    c.fillStyle = renk; c.textAlign = 'left'; c.textBaseline = 'bottom'; c.fillText(irt.toLocaleString('tr-TR') + ' ft', sol + 4, Y(irt) - 2);
+    c.fillStyle = renk; c.textAlign = 'right'; c.textBaseline = 'top'; c.fillText(irt.toLocaleString('tr-TR') + ' ft', W - sag - 3, Y(irt) + 3);
   }
   // rota noktaları
   c.textBaseline = 'top'; c.textAlign = 'center';
