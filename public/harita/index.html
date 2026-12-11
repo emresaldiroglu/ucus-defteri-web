@@ -354,7 +354,7 @@
   .prof-ozet { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 6px 0 4px; font: 700 12.5px/1.25 var(--mono); color: var(--rota); }
   .prof-ozet span { display: block; font: 800 9.5px var(--yazi-tipi); letter-spacing: .1em; text-transform: uppercase; color: var(--yazi-soluk); }
   #profCv { display: block; width: 100%; height: 190px; touch-action: none; border-radius: 12px; background: var(--ic); cursor: crosshair; }
-  .prof-oku { margin-top: 6px; min-height: 18px; font: 700 13px var(--mono); color: var(--yazi); }
+  .prof-oku { margin-top: 6px; min-height: 34px; line-height: 1.35; font: 700 13px var(--mono); color: var(--yazi); }
   .prof-irtifa { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 12px; font-weight: 700; color: var(--yazi-soluk); }
   .prof-irtifa input { width: 96px; padding: 6px 8px; border: 1px solid var(--cizgi); border-radius: 10px; background: var(--ic); font-size: 16px; color: var(--yazi); }
   .prof-not { margin: 6px 0 0; font-size: 10.5px; line-height: 1.35; color: var(--yazi-soluk); }
@@ -549,7 +549,7 @@
     <canvas id="profCv" aria-label="Rota boyunca arazi yüksekliği"></canvas>
     <div class="prof-oku" id="profOku">Grafiğe dokunup sürükleyin: harita üzerinde o nokta gösterilir.</div>
     <label class="prof-irtifa">Uçuş irtifası <input id="profIrtifa" type="number" inputmode="numeric" min="0" max="60000" step="100" placeholder="ft"> <i>ft</i></label>
-    <p class="prof-not" id="profNot">Arazi yüksekliği: Open-Meteo / Copernicus DEM (≈90 m çözünürlük). Planlama için gösterge amaçlıdır; uçuş güvenliği için resmî harita ve AIP kullanın.</p>
+    <p class="prof-not" id="profNot"><b style="color:#eb6450">Kırmızı alan</b>: rotanın her iki yanında 5 NM içindeki en yüksek arazi (eksen + 2,5 ve 5 NM sağ/sol örnekleri). Arazi yüksekliği: Open-Meteo / Copernicus DEM (≈90 m çözünürlük). Planlama için gösterge amaçlıdır; uçuş güvenliği için resmî harita ve AIP kullanın.</p>
   </div>
 </dialog>
 
@@ -1980,10 +1980,9 @@ function rotaOrnekleri(hesap) {
   }
   return out;
 }
-function koridorCiz(hesap, renk) {
-  const o = rotaOrnekleri(hesap);
-  if (o.length < 2) return;
-  const sol = [], sag = [], m = KORIDOR_NM * NM;
+// Eksen örneklerinden yanal ofsetli (m; negatif = sol, pozitif = sağ) nokta dizisi; köşelerde açıortay kullanılır
+function yanNoktalar(o, ofsetM) {
+  const out = [], m = Math.abs(ofsetM), yon = ofsetM < 0 ? -90 : 90;
   for (let i = 0; i < o.length; i++) {
     const once = i > 0 ? azimutDer(o[i - 1].p, o[i].p) : null;
     const sonra = i < o.length - 1 ? azimutDer(o[i].p, o[i + 1].p) : null;
@@ -1994,10 +1993,14 @@ function koridorCiz(hesap, renk) {
       az = once + fark / 2;
       mesafe = m / Math.max(0.35, Math.cos(Math.abs(fark) / 2 * D2R));
     }
-    sol.push(hedefNokta(o[i].p, az - 90, mesafe));
-    sag.push(hedefNokta(o[i].p, az + 90, mesafe));
+    out.push(m === 0 ? o[i].p : hedefNokta(o[i].p, az + yon, mesafe));
   }
-  [sol, sag].forEach(h => {
+  return out;
+}
+function koridorCiz(hesap, renk) {
+  const o = rotaOrnekleri(hesap);
+  if (o.length < 2) return;
+  [yanNoktalar(o, -KORIDOR_NM * NM), yanNoktalar(o, KORIDOR_NM * NM)].forEach(h => {
     L.polyline(h, { color: 'rgba(0,0,0,.45)', weight: 4, interactive: false }).addTo(rotaCizgiKatmani);
     L.polyline(h, { color: renk, weight: 2, opacity: .95, dashArray: '9 8', interactive: false }).addTo(rotaCizgiKatmani);
   });
@@ -2180,7 +2183,7 @@ async function yukseltiGetir(noktalar) {
 }
 async function profilHazirla() {
   const hesap = rotaHesapla();
-  const toplam = hesap.toplam, nTop = Math.min(200, Math.max(20, Math.ceil(toplam / NM)));
+  const toplam = hesap.toplam, nTop = Math.min(100, Math.max(20, Math.ceil(toplam / NM)));
   const s = [], wp = [];
   let kum = 0;
   rota.noktalar.forEach((q, i) => wp.push({ d: 0, no: i + 1 }));
@@ -2193,16 +2196,25 @@ async function profilHazirla() {
     kum += lm;
   }
   wp[wp.length - 1].d = kum;
-  const e = await yukseltiGetir(s.map(x => [x.lat, x.lon]));
-  s.forEach((x, i) => { x.e = e[i] == null ? 0 : e[i]; });
+  // Koridor: eksen + her iki yanda 2,5 ve 5 NM (köşelerde açıortay ofseti)
+  const o = s.map(x => ({ p: [x.lat, x.lon] }));
+  const ofsetler = [0, -KORIDOR_NM, -KORIDOR_NM / 2, KORIDOR_NM / 2, KORIDOR_NM];
+  const tum = [];
+  ofsetler.forEach(f => yanNoktalar(o, f * NM).forEach(q => tum.push(q)));
+  const e = await yukseltiGetir(tum);
+  const N = s.length;
+  s.forEach((x, i) => {
+    const v = ofsetler.map((f, k) => e[k * N + i]).map(z => (z == null ? 0 : z));
+    x.e = v[0]; x.k = Math.max(...v);
+  });
   return { s, wp, toplam: kum };
 }
 function profilOzetYaz() {
   const v = profVeri; if (!v) { $('profOzet').textContent = ''; return; }
-  const es = v.s.map(x => x.e), mx = Math.max(...es), mn = Math.min(...es);
+  const mx = Math.max(...v.s.map(x => x.e)), mk = Math.max(...v.s.map(x => x.k));
   const ft = m => Math.round(m * 3.280839895).toLocaleString('tr-TR') + ' ft';
   const kutu = (ad, d) => `<div><span>${ad}</span>${d}</div>`;
-  $('profOzet').innerHTML = kutu('Mesafe', nmMetni(v.toplam / NM)) + kutu('En yüksek', ft(mx)) + kutu('En düşük', ft(mn)) + kutu('En yüksek (m)', Math.round(mx).toLocaleString('tr-TR') + ' m');
+  $('profOzet').innerHTML = kutu('Mesafe', nmMetni(v.toplam / NM)) + kutu('Eksen maks', ft(mx)) + kutu('Koridor maks', ft(mk)) + kutu('Koridor (m)', Math.round(mk).toLocaleString('tr-TR') + ' m');
 }
 let profSecIdx = -1;
 function profilCiz() {
@@ -2213,7 +2225,7 @@ function profilCiz() {
   const c = profCv.getContext('2d'); c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
   const renk = cssDegisken('--rota') || '#ffc857', yazi = cssDegisken('--yazi-soluk') || '#889', cizgi = cssDegisken('--cizgi') || 'rgba(128,128,128,.3)', ana = cssDegisken('--yazi') || '#fff';
   const irt = Number($('profIrtifa').value) || 0;
-  const mxFt = Math.max(...v.s.map(x => x.e)) * 3.280839895;
+  const mxFt = Math.max(...v.s.map(x => x.k)) * 3.280839895;
   const tepe = Math.max(mxFt, irt) * 1.1 + 200;
   const adim = [200, 500, 1000, 2000, 5000, 10000].find(a => tepe / a <= 5) || 10000;
   const ust = Math.ceil(tepe / adim) * adim;
@@ -2227,8 +2239,14 @@ function profilCiz() {
   const nmT = v.toplam / NM, xa = [1, 2, 5, 10, 20, 50, 100, 200, 500].find(a => nmT / a <= 6) || 500;
   c.textAlign = 'center'; c.textBaseline = 'top';
   for (let n = 0; n <= nmT; n += xa) c.fillText(String(n), X(n * NM), H - alt + 5);
-  c.textAlign = 'right'; c.fillText('NM', sol - 4, H - alt + 5);
-  // arazi
+  c.textAlign = 'left'; c.fillText('NM', 4, H - alt + 5);
+  // koridor (±5 NM) en yüksek arazi zarfı
+  c.beginPath(); c.moveTo(X(v.s[0].d), Y(0));
+  v.s.forEach(x => c.lineTo(X(x.d), Y(x.k * 3.280839895)));
+  c.lineTo(X(v.s[v.s.length - 1].d), Y(0)); c.closePath(); c.fillStyle = 'rgba(220,90,70,.28)'; c.fill();
+  c.beginPath(); v.s.forEach((x, i) => { const px = X(x.d), py = Y(x.k * 3.280839895); i ? c.lineTo(px, py) : c.moveTo(px, py); });
+  c.strokeStyle = 'rgba(235,100,80,.95)'; c.lineWidth = 1.2; c.stroke();
+  // arazi (eksen)
   const g = c.createLinearGradient(0, ustB, 0, ustB + gh); g.addColorStop(0, 'rgba(160,120,70,.85)'); g.addColorStop(1, 'rgba(110,80,45,.55)');
   c.beginPath(); c.moveTo(X(v.s[0].d), Y(0));
   v.s.forEach(x => c.lineTo(X(x.d), Y(x.e * 3.280839895)));
@@ -2264,8 +2282,9 @@ function profilSec(clientX) {
   const x = v.s[en], it = irtifaMetni(x.e);
   const irt = Number($('profIrtifa').value) || 0;
   let ek = '';
-  if (irt > 0) { const bos = Math.round(irt - x.e * 3.280839895); ek = ` · boşluk ${bos.toLocaleString('tr-TR')} ft`; }
-  $('profOku').textContent = `${nmMetni(x.d / NM)} · ${it.ft} / ${it.m}${ek}`;
+  if (irt > 0) { const bos = Math.round(irt - x.k * 3.280839895); ek = ` · koridor boşluğu ${bos.toLocaleString('tr-TR')} ft`; }
+  const ik = irtifaMetni(x.k);
+  $('profOku').innerHTML = `${nmMetni(x.d / NM)} · eksen ${it.ft}<br>koridor maks ${ik.ft} / ${ik.m}${ek}`;
   profKatman.clearLayers();
   L.circleMarker([x.lat, x.lon], { radius: 8, color: '#fff', weight: 3, fillColor: cssDegisken('--rota') || '#ffc857', fillOpacity: 1, interactive: false }).addTo(profKatman);
   profilCiz();
