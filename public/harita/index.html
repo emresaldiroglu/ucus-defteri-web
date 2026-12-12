@@ -167,13 +167,16 @@
   .mesaj { margin: 0; padding: 14px; font-size: 14px; color: var(--yazi-soluk); }
 
   /* Katman ve tema seçici */
-  .katman-izgara { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 12px; }
-  .katman-sec { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--cizgi); background: var(--ic); text-align: left; font-size: 14px; font-weight: 600; }
-  .katman-sec[aria-pressed="true"] { border-color: var(--mavi); background: color-mix(in srgb, var(--mavi) 18%, transparent); }
-  .katman-sec .sw { width: 28px; height: 28px; flex: none; border-radius: 8px; border: 1px solid var(--cizgi); }
-  .ek-katman { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 12px 12px; }
-  .ek-katman .katman-sec { flex: 1 1 140px; }
-  .ek-katman .sw { display: grid; place-items: center; font-size: 11px; font-weight: 800; color: #04121c; }
+  #katmanKart { background: color-mix(in srgb, var(--cam) 45%, transparent); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); border: 1px solid color-mix(in srgb, var(--cizgi) 70%, transparent); text-shadow: 0 0 3px var(--yuzey); }
+  .katman-izgara { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 8px 8px 6px; }
+  .katman-sec { display: flex; flex-direction: column; align-items: stretch; gap: 3px; padding: 4px; border-radius: 9px; border: 1px solid color-mix(in srgb, var(--cizgi) 80%, transparent); background: color-mix(in srgb, var(--ic) 50%, transparent); text-align: center; font-size: 9.5px; line-height: 1.15; font-weight: 600; min-width: 0; }
+  .katman-sec > span:not(.sw) { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; min-height: 2.3em; }
+  .katman-sec[aria-pressed="true"] { border-color: var(--mavi); background: color-mix(in srgb, var(--mavi) 22%, transparent); }
+  .katman-sec .sw { display: block; width: 100%; height: 18px; flex: none; border-radius: 6px; border: 1px solid var(--cizgi); }
+  .ek-katman { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: 0 8px 8px; }
+  .ek-katman .katman-sec { padding: 3px; }
+  .ek-katman .sw { display: grid; place-items: center; height: 26px; font-size: 11.5px; font-weight: 800; color: #04121c; border-radius: 7px; }
+  .ek-katman .katman-sec:nth-child(3) .sw { font-size: 13px; letter-spacing: -.01em; }
   .pp-ctr { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
   .ctr-giris { width: 76px; min-width: 0; padding: 8px 10px; border: 1px solid var(--cizgi); border-radius: 10px; background: var(--ic); font: 600 16px var(--mono); color: var(--yazi); text-align: right; }
   .pp-nm { font: 700 12px var(--mono); color: var(--yazi-soluk); }
@@ -187,11 +190,6 @@
   .ha.mil .ha-n { border-radius: 3px; }
   .ha-k { position: absolute; left: 12px; top: -9px; font: 800 11.5px/1.2 var(--mono); letter-spacing: .02em; color: var(--yazi); text-shadow: 0 0 2px var(--yuzey), 0 0 2px var(--yuzey), 0 0 4px var(--yuzey); pointer-events: none; }
   #map.ha-etiketsiz .ha-k { display: none; }
-  .tema-satir { display: flex; align-items: center; gap: 10px; padding: 4px 12px 12px; }
-  .tema-satir > span { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--yazi-soluk); font-weight: 700; }
-  .segment { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); background: var(--ic); border-radius: 12px; padding: 3px; }
-  .segment button { border: 0; background: none; border-radius: 9px; padding: 8px 4px; font-size: 13.5px; font-weight: 700; color: var(--yazi-soluk); }
-  .segment button[aria-pressed="true"] { background: linear-gradient(135deg, var(--mavi), var(--mavi-koyu)); color: #fff; }
 
   /* Sağ kenar: yakınlaştırma ve konumum */
   .sag { position: absolute; right: 12px; bottom: 34px; z-index: 900; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
@@ -532,20 +530,12 @@
         <input id="aramaKutu" type="search" enterkeyhint="search" placeholder="Adres, koordinat, MGRS" aria-label="Adres, koordinat veya MGRS ara" autocomplete="off" autocapitalize="off" spellcheck="false">
         <button type="button" class="mini-btn" id="aramaTemizle" aria-label="Aramayı temizle" hidden><i class="ik" data-ik="kapat"></i></button>
       </form>
-      <button type="button" class="yuvarlak glass" id="btnKatman" aria-label="Harita katmanları ve tema" aria-expanded="false" aria-controls="katmanKart"><i class="ik" data-ik="katman"></i></button>
+      <button type="button" class="yuvarlak glass" id="btnKatman" aria-label="Harita katmanları" aria-expanded="false" aria-controls="katmanKart"><i class="ik" data-ik="katman"></i></button>
       <button type="button" class="yuvarlak glass" id="btnListe" aria-label="Noktalarım ve rotalarım" aria-expanded="false" aria-controls="modListe"><i class="ik" data-ik="liste"></i></button>
       <div id="sonuclar" class="kart glass" role="listbox" aria-label="Arama sonuçları" hidden></div>
       <div id="katmanKart" class="kart glass" hidden>
         <div class="katman-izgara" id="katmanIzgara"></div>
         <div class="ek-katman" id="ekKatman"></div>
-        <div class="tema-satir">
-          <span>Tema</span>
-          <div class="segment" role="group" aria-label="Tema">
-            <button type="button" data-tema-sec="koyu" aria-pressed="true">Koyu</button>
-            <button type="button" data-tema-sec="acik" aria-pressed="false">Açık</button>
-            <button type="button" data-tema-sec="nvg" aria-pressed="false">NVG</button>
-          </div>
-        </div>
       </div>
     </div>
 
@@ -1033,7 +1023,7 @@ function temaUygula(ad, kaydet) {
   document.querySelectorAll('[data-tema-sec]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.temaSec === ad)));
   renkleriYenile();
 }
-document.querySelectorAll('[data-tema-sec]').forEach(b => b.addEventListener('click', () => temaUygula(b.dataset.temaSec, true)));
+// Tema seçici yok: harita, uçuş defterinde seçili temayı (logbookTema) kullanır
 
 // ---------- Harita ve katmanlar ----------
 const map = L.map('map', { zoomControl: false, attributionControl: false, worldCopyJump: true, maxZoom: 20 }).setView([39.0, 35.0], 6);
@@ -1765,7 +1755,8 @@ function ekKatmanCiz() {
   const dugme = (etiket, simge, renk, acik, fn) => {
     const sw = el('span', { className: 'sw', textContent: simge });
     sw.style.background = renk;
-    const b = el('button', { type: 'button', className: 'katman-sec' }, sw, el('span', { textContent: etiket }));
+    const b = el('button', { type: 'button', className: 'katman-sec ek' }, sw);
+    b.title = etiket; b.setAttribute('aria-label', etiket);
     b.setAttribute('aria-pressed', String(acik));
     // Düğme yerinde güncellenir (yeniden çizilirse dışarı tıklama sanılıp kart kapanırdı)
     b.addEventListener('click', () => b.setAttribute('aria-pressed', String(fn())));
