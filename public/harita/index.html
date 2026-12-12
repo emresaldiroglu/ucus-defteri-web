@@ -191,6 +191,8 @@
   .pp-ctr .btn { padding: 8px 14px; margin-left: auto; }
   .mesafe.olc { flex-direction: row; gap: 4px; align-items: baseline; padding: 1px 6px; font-size: 10px; line-height: 12px; background: color-mix(in srgb, var(--cam) 40%, transparent); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); border-color: transparent; box-shadow: none; text-shadow: 0 0 3px var(--yuzey); }
   .mesafe.olc .m-der { font-size: 10px; }
+  .mesafe.olc-nm { background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; padding: 0 4px; z-index: 5; }
+  .mesafe.olc-nm .m-nm { color: #ffd60a; font-weight: 800; font-size: 13px; -webkit-text-stroke: 3px #000; paint-order: stroke fill; text-shadow: 0 0 2px #000, 0 0 2px #000; }
   .mesafe.olc .m-der::before { content: '/ '; color: var(--yazi-soluk); }
   .o-yon { color: var(--yazi); }
   .o-ust { color: var(--yazi-soluk); font-size: 8.5px; line-height: 11px; letter-spacing: .06em; }
@@ -1907,7 +1909,7 @@ function olcumCiz(a, b, yeniden, canli) {
   // Her kutuda başlıktaki yöne giden açı ve ters yöndeki radyal (R-); A kutusu çizginin üstünde, B kutusu altında
   yaz(L.point(pa.x + ux * d, pa.y + uy * d), `<span class="o-ust">A→B</span><span class="o-yon">${yonMetni(ab.az1)}</span><span class="m-der">R-${yonMetni(ba.az1)}</span>`, 'olc-a', false);
   yaz(L.point(pb.x - ux * d, pb.y - uy * d), `<span class="o-ust">B→A</span><span class="o-yon">${yonMetni(ba.az1)}</span><span class="m-der">R-${yonMetni(ab.az1)}</span>`, 'olc-b', true);
-  yaz(L.point((pa.x + pb.x) / 2, (pa.y + pb.y) / 2), `<span class="m-nm">${nmMetni(nm)}</span>`, 'olc-nm');
+  yaz(L.point((pa.x + pb.x) / 2, (pa.y + pb.y) / 2), `<span class="m-nm">${nmMetni(nm)}</span>`, 'olc-nm', false);
   if (!yeniden) olcumZamani = Date.now();
 }
 function olcumCanliGuncelle() {
