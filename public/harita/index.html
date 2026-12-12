@@ -150,6 +150,14 @@
   .arama input:focus-visible { outline: none; }
   .arama:focus-within { border-color: var(--mavi); box-shadow: var(--golge), 0 0 0 3px color-mix(in srgb, var(--mavi) 30%, transparent); }
   .yuvarlak { width: 48px; height: 48px; flex: none; border-radius: 50%; display: grid; place-items: center; padding: 0; color: var(--yazi); }
+  /* Arama çubuğu, iki üst düğme ve sağdaki çubuk: saydam */
+  .arama.glass, .yuvarlak.glass:not([aria-pressed="true"]):not([aria-expanded="true"]), .zoom-grup.glass {
+    background: color-mix(in srgb, var(--cam) 40%, transparent);
+    -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+    border-color: color-mix(in srgb, var(--cizgi) 70%, transparent);
+  }
+  .yuvarlak.glass[aria-expanded="true"], .yuvarlak.glass[aria-pressed="true"] { -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
+  .arama input { text-shadow: 0 0 3px var(--yuzey); }
   .yuvarlak:active, .eylem:active, .mini-btn:active { transform: scale(.96); }
   .yuvarlak[aria-pressed="true"] { background: linear-gradient(135deg, var(--mavi), var(--mavi-koyu)); color: #fff; border-color: transparent; }
   .yuvarlak[aria-expanded="true"] { background: linear-gradient(135deg, var(--mavi), var(--mavi-koyu)); color: #fff; border-color: transparent; }
@@ -195,10 +203,10 @@
   .sag { position: absolute; right: 12px; bottom: 34px; z-index: 900; display: flex; flex-direction: column; align-items: flex-end; gap: 10px; }
   .zoom-grup { display: flex; flex-direction: column; border-radius: 24px; overflow: hidden; }
   .zoom-grup button { width: 46px; height: 42px; border: 0; background: transparent; display: grid; place-items: center; color: var(--yazi); }
-  .zoom-grup button[aria-pressed="true"] { background: linear-gradient(135deg, var(--mavi), var(--mavi-koyu)); color: #fff; }
+  .zoom-grup button[aria-pressed="true"] { background: color-mix(in srgb, var(--mavi) 55%, transparent); color: #fff; }
   .zoom-grup button:not(:last-child) { border-bottom: 1px solid var(--cizgi); }
   .zoom-grup button { position: relative; }
-  .zoom-grup #btnEkle { background: linear-gradient(135deg, var(--mavi), var(--mavi-koyu)); color: #fff; }
+  .zoom-grup #btnEkle { background: color-mix(in srgb, var(--mavi) 55%, transparent); color: #fff; }
   .zoom-grup .rozet { position: absolute; top: 3px; right: 3px; min-width: 17px; height: 17px; padding: 0 4px; border-radius: 9px; font: 800 10.5px/17px var(--yazi-tipi); }
   body:not([data-mod="hud"]) #btnEkle, body:not([data-mod="hud"]) #btnRota { display: none; }
   .zoom-grup button:active { background: var(--ic-ustu); }
