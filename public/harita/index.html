@@ -328,7 +328,8 @@
   .wp-btn.sil { color: var(--kirmizi); }
   .rota-eylemler { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 12px; flex: none; }
   .rota-alt { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 8px; }
-  .rota-alt2 { grid-template-columns: 1.4fr 1fr; }
+  .rota-simge { grid-template-columns: 1fr 1.3fr 1fr; }
+  .eylem.yesil { background: linear-gradient(135deg, #34d399, #059669); border-color: transparent; color: #04170f; box-shadow: 0 6px 14px color-mix(in srgb, #059669 40%, transparent); }
   #rotaKoridor[aria-pressed=true] { background: var(--rota); color: #0b1220; border-color: var(--rota); }
   .rota-alt .eylem { min-height: 46px; font-size: 14px; padding: 0 8px; }
   .hata { margin: 10px 0 0; color: var(--kirmizi); font-size: 14px; font-weight: 600; }
@@ -361,10 +362,12 @@
   body[data-mod="rota"] .rota-eylemler { gap: 6px; margin-top: 8px; }
   body[data-mod="rota"] .rota-alt { gap: 6px; }
   body[data-mod="rota"] .rota-eylemler .eylem { min-height: 34px; font-size: 12px; padding: 0 8px; gap: 6px; border-radius: 11px; background: color-mix(in srgb, var(--ic) 55%, transparent); box-shadow: none; }
+  body[data-mod="rota"] .rota-eylemler .eylem.yesil { background: linear-gradient(135deg, #34d399, #059669); color: #04170f; }
   body[data-mod="rota"] .rota-eylemler .eylem.birincil { background: linear-gradient(135deg, var(--mavi), var(--mavi-koyu)); color: #fff; }
   body[data-mod="rota"] .rota-eylemler .eylem.tehlike { color: var(--kirmizi); }
   body[data-mod="rota"] #rotaKoridor[aria-pressed=true] { background: var(--rota); color: #0b1220; }
   body[data-mod="rota"] .rota-eylemler .ik svg { width: 15px; height: 15px; }
+  body[data-mod="rota"] .rota-simge .ik svg { width: 21px; height: 21px; }
   body[data-mod="rota"] .hata { font-size: 12px; margin-top: 6px; }
 
   @media (max-height: 700px) {
@@ -552,10 +555,10 @@
       <p id="rotaBos" class="mesaj">Haritayı kaydırıp artı işaretini ilk noktaya getirin, sonra aşağıdaki düğmeye dokunun.</p>
       <p id="rotaHata" class="hata" role="alert" hidden></p>
       <div class="rota-eylemler">
-        <button type="button" class="eylem birincil" id="rotaEkle"><i class="ik" data-ik="pinArti"></i>Artı işaretini ekle</button>
-        <div class="rota-alt rota-alt2">
-          <button type="button" class="eylem" id="rotaProfil"><i class="ik" data-ik="profil"></i>Yükselti profili</button>
-          <button type="button" class="eylem" id="rotaKoridor" aria-pressed="true">Koridor ±5 NM</button>
+        <div class="rota-alt rota-simge">
+          <button type="button" class="eylem" id="rotaProfil" title="Yükselti profili" aria-label="Yükselti profili"><i class="ik" data-ik="profil"></i></button>
+          <button type="button" class="eylem yesil" id="rotaEkle" title="Artı işaretini rotaya ekle" aria-label="Artı işaretini rotaya ekle"><i class="ik" data-ik="pinArti"></i></button>
+          <button type="button" class="eylem" id="rotaKoridor" aria-pressed="true" title="Koridor ±5 NM" aria-label="Koridor ±5 NM"><i class="ik" data-ik="koridor"></i></button>
         </div>
         <div class="rota-alt">
           <button type="button" class="eylem" id="rotaKaydet"><i class="ik" data-ik="kaydet"></i>Kaydet</button>
@@ -875,6 +878,7 @@ const IK = {
   yukari: '<path d="M6 15l6-6 6 6"/>',
   cop: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
   kopya: '<rect x="9" y="9" width="11" height="11" rx="2.2"/><path d="M5 15V5.8A.8.8 0 015.8 5H15"/>',
+  koridor: '<path d="M12 3v18"/><path d="M5 3v18M19 3v18" stroke-dasharray="2.6 3"/>',
   profil: '<path d="M3 20h18M4 17l4.5-7 3.5 4.5 3-6.5 5 9"/>',
   ters: '<path d="M7 20V4M7 4L4 7M7 4l3 3M17 4v16M17 20l-3-3M17 20l3-3"/>',
   kaydet: '<path d="M5 12.5l4.5 4.5L19 7"/>',
