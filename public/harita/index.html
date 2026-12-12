@@ -809,6 +809,39 @@ function sayiAyir(s) {
   else parcalar = s.split(/\s+/);
   return parcalar.length === 2 ? parcalar.map(p => p.trim()) : null;
 }
+// Bitişik yazılan derece koordinatı: 374351N0280643E, 3743N02806E, 37N028E (ICAO biçimi).
+// Eksik kısımlar 0 sayılır; son birimde ondalık yazılabilir (3743.5N). Boşluklu yazım kompakt sayılmaz.
+function kompaktSayi(ham, derHane, yon) {
+  const m = ham.match(/^(\d+)(?:\.(\d+))?$/);
+  if (!m) return null;
+  const tam = derHane + 4;   // derece + dakika(2) + saniye(2)
+  let ic = m[1];
+  if (ic.length < derHane || ic.length > tam) return null;
+  if (m[2] === undefined) ic = ic.padEnd(tam, '0');          // eksik kısımlar 0 sayılır
+  else if ((ic.length - derHane) % 2) return null;            // ondalıkta birimler tam yazılmalı
+  const frac = m[2] ? parseFloat('0.' + m[2]) : 0, rest = ic.slice(derHane);
+  let d = parseInt(ic.slice(0, derHane), 10), mi = 0, sn = 0;
+  if (rest.length >= 2) mi = parseInt(rest.slice(0, 2), 10);
+  if (rest.length >= 4) sn = parseInt(rest.slice(2, 4), 10);
+  if (m[2] !== undefined) { if (!rest.length) d += frac; else if (rest.length === 2) mi += frac; else sn += frac; }
+  if (mi >= 60 || sn >= 60) return null;
+  const v = d + mi / 60 + sn / 3600;
+  return 'SGWB'.includes(yon) ? -v : v;
+}
+function kompaktKoordinat(s) {
+  const u = s.trim().toUpperCase();
+  const m = u.match(/^([NSKG])?\s*(\d[\d.]*)\s*([NSKG])?\s*[,;\/]?\s*([EWDB])?\s*(\d[\d.]*)\s*([EWDB])?$/);
+  if (!m) return null;
+  if ((m[1] ? 1 : 0) + (m[3] ? 1 : 0) !== 1 || (m[4] ? 1 : 0) + (m[6] ? 1 : 0) !== 1) return null;
+  // iki sayı arasında boşluk varsa (37 43 51 N ...) bu kompakt yazım değil; klasik ayrıştırıcıya bırak
+  if (/\d\s+\d/.test(u.replace(/[NSKGEWDB]/g, '|'))) return null;
+  const latY = m[1] || m[3], lonY = m[4] || m[6];
+  // lat 2-6 hane (DD, DDMM, DDMMSS) ve lon 3-7 hane (DDD, DDDMM, DDDMMSS) olmalı; yoksa klasik yola düş
+  const lat = kompaktSayi(m[2], 2, latY), lon = kompaktSayi(m[5], 3, lonY);
+  if (lat === null || lon === null) return null;
+  if (Math.abs(lat) > 90 || Math.abs(lon) > 180) return { hata: KOORD_HATA };
+  return { lat, lon, tip: 'Derece' };
+}
 const KOORD_HATA = 'Enlem -90 ile 90, boylam -180 ile 180 arasında olmalı. Önce enlem yazın.';
 
 // null: koordinat değil (adres olarak aranır) | { hata } | { lat, lon, tip }
@@ -820,6 +853,8 @@ function parseCoordinate(text) {
     const p = mgrsToLatLon(sikisik);
     return p ? { lat: p.lat, lon: p.lon, tip: 'MGRS' } : { hata: 'Bu MGRS değeri geçerli bir kare göstermiyor.' };
   }
+  const kmp = kompaktKoordinat(s);
+  if (kmp) return kmp;
   const dms = dmsParcala(s);
   if (dms) {
     const lat = dereceDeger(dms[0], dms[1]), lon = dereceDeger(dms[2], dms[3]);
