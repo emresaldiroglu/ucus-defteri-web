@@ -506,12 +506,13 @@
   #dlg .dlg-x { position: absolute; top: 6px; right: 6px; width: 26px; height: 26px; border: 0; border-radius: 50%; background: transparent; color: var(--kirmizi); display: grid; place-items: center; padding: 0; }
   #dlg .dlg-x .ik svg { width: 15px; height: 15px; }
   #dlg h2 { outline: none; }
-  #dlg .dlg-alt { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+  #dlg .dlg-alt { display: flex; align-items: stretch; gap: 8px; margin-top: 8px; }
   #dlg .onizleme { flex: 0 0 50%; max-width: 50%; margin-top: 0; }
   #dlg .onizleme .nk { left: calc(14px * var(--b) + 10px); }   /* şekil + yazı sola yaslı */
   #dlg .dlg-kaydet, #dlg .dlg-sil { border: 0; background: none; font: 800 14px var(--yazi-tipi); padding: 8px 6px; text-shadow: inherit; }
-  #dlg .dlg-kaydet { margin-left: auto; color: var(--yesil); padding: 6px 8px; display: grid; place-items: center; }
-  #dlg .dlg-kaydet .ik svg { width: 26px; height: 26px; stroke-width: 2; }
+  #dlg .dlg-kaydet { margin-left: auto; color: var(--yesil); align-self: stretch; display: flex; align-items: center; gap: 7px; padding: 0 14px; border: 1px solid color-mix(in srgb, var(--yesil) 70%, transparent); border-radius: 10px; background: color-mix(in srgb, var(--yesil) 14%, transparent); }
+  #dlg .dlg-kaydet:active { background: color-mix(in srgb, var(--yesil) 28%, transparent); }
+  #dlg .dlg-kaydet .ik svg { width: 20px; height: 20px; stroke-width: 2; display: block; }
   #dlg .dlg-kaydet[disabled] { opacity: .5; }
   #dlg .dlg-sil { color: var(--kirmizi); font-size: 12.5px; }
   #dlg .dlg-sil[hidden] { display: none; }
@@ -651,7 +652,7 @@
     <div class="dlg-alt">
       <div class="onizleme" id="dlgOnizleme" aria-hidden="true"></div>
       <button type="button" class="dlg-sil" id="dlgSil" hidden>Sil</button>
-      <button type="submit" class="dlg-kaydet" id="dlgKaydet" aria-label="Kaydet" title="Kaydet"><i class="ik" data-ik="disket"></i></button>
+      <button type="submit" class="dlg-kaydet" id="dlgKaydet" title="Kaydet"><span>Kaydet</span><i class="ik" data-ik="disket"></i></button>
     </div>
   </form>
 </dialog>
