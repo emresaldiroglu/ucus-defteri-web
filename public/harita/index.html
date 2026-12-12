@@ -511,7 +511,7 @@
   #dlg .onizleme .nk { left: calc(14px * var(--b) + 10px); }   /* şekil + yazı sola yaslı */
   #dlg .dlg-kaydet, #dlg .dlg-sil { border: 0; background: none; font: 800 14px var(--yazi-tipi); padding: 8px 6px; text-shadow: inherit; }
   #dlg .dlg-kaydet { margin-left: auto; color: var(--yesil); padding: 6px 8px; display: grid; place-items: center; }
-  #dlg .dlg-kaydet .ik svg { width: 26px; height: 26px; stroke-width: 2.6; }
+  #dlg .dlg-kaydet .ik svg { width: 26px; height: 26px; stroke-width: 2; }
   #dlg .dlg-kaydet[disabled] { opacity: .5; }
   #dlg .dlg-sil { color: var(--kirmizi); font-size: 12.5px; }
   #dlg .dlg-sil[hidden] { display: none; }
@@ -651,7 +651,7 @@
     <div class="dlg-alt">
       <div class="onizleme" id="dlgOnizleme" aria-hidden="true"></div>
       <button type="button" class="dlg-sil" id="dlgSil" hidden>Sil</button>
-      <button type="submit" class="dlg-kaydet" id="dlgKaydet" aria-label="Kaydet" title="Kaydet"><i class="ik" data-ik="kaydet"></i></button>
+      <button type="submit" class="dlg-kaydet" id="dlgKaydet" aria-label="Kaydet" title="Kaydet"><i class="ik" data-ik="disket"></i></button>
     </div>
   </form>
 </dialog>
@@ -930,6 +930,7 @@ const IK = {
   profil: '<path d="M3 20h18M4 17l4.5-7 3.5 4.5 3-6.5 5 9"/>',
   ters: '<path d="M7 20V4M7 4L4 7M7 4l3 3M17 4v16M17 20l-3-3M17 20l3-3"/>',
   kaydet: '<path d="M5 12.5l4.5 4.5L19 7"/>',
+  disket: '<path d="M5 3h11l4 4v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M8 3v5h7V3"/><path d="M7 21v-7h10v7"/>',
   cetvel: '<path d="M4 17.5 17.5 4a1.4 1.4 0 012 0L21 5.5a1.4 1.4 0 010 2L7.5 21a1.4 1.4 0 01-2 0L4 19.5a1.4 1.4 0 010-2z"/><path d="M8 14l2 2M11 11l1.8 1.8M14 8l2 2"/>',
   hat: '<circle cx="5.5" cy="18.5" r="2.3"/><circle cx="18.5" cy="5.5" r="2.3"/><path d="M7.3 16.7 16.7 7.3" stroke-dasharray="2.2 2.6"/>'
 };
