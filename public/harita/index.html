@@ -189,9 +189,11 @@
   .ctr-giris { width: 76px; min-width: 0; padding: 8px 10px; border: 1px solid var(--cizgi); border-radius: 10px; background: var(--ic); font: 600 16px var(--mono); color: var(--yazi); text-align: right; }
   .pp-nm { font: 700 12px var(--mono); color: var(--yazi-soluk); }
   .pp-ctr .btn { padding: 8px 14px; margin-left: auto; }
-  .mesafe.olc { padding: 2px 8px; font-size: 12px; line-height: 15px; }
+  .mesafe.olc { flex-direction: row; gap: 4px; align-items: baseline; padding: 1px 6px; font-size: 10px; line-height: 12px; background: color-mix(in srgb, var(--cam) 40%, transparent); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); border-color: transparent; box-shadow: none; text-shadow: 0 0 3px var(--yuzey); }
+  .mesafe.olc .m-der { font-size: 10px; }
+  .mesafe.olc .m-der::before { content: '/ '; color: var(--yazi-soluk); }
   .o-yon { color: var(--yazi); }
-  .o-ust { color: var(--yazi-soluk); font-size: 9.5px; line-height: 11px; letter-spacing: .06em; }
+  .o-ust { color: var(--yazi-soluk); font-size: 8.5px; line-height: 11px; letter-spacing: .06em; }
   .olc-nokta { position: absolute; transform: translate(-50%, -50%); width: 22px; height: 22px; border-radius: 50%; background: #fff; color: #111; border: 2px solid #111; font: 800 12px/18px var(--mono); text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,.6); pointer-events: none; }
   .ha { width: 0; height: 0; }
   .ha-n { position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%; border: 2px solid #fff; background: var(--hc, #22d3ee); box-shadow: 0 1px 4px rgba(0,0,0,.6); }
