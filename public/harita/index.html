@@ -1334,7 +1334,10 @@ function mesafeGuncelle() {
   if (e) {
     const nm = e.querySelector('.m-nm'), der = e.querySelector('.m-der');
     if (nm) nm.textContent = nmMetni(mesafeNM);
-    if (der) der.textContent = String(Math.round((geodesicInverse(lastFix.lat, lastFix.lon, w.lat, w.lng).az1 + 360) % 360) % 360).padStart(3, '0') + '°';
+    if (der) {   // açı / radyal: konumdan artıya yön, artıdan konuma bakan yönün R- değeri
+      const ileri = geodesicInverse(lastFix.lat, lastFix.lon, w.lat, w.lng).az1, geri = geodesicInverse(w.lat, w.lng, lastFix.lat, lastFix.lon).az1;
+      der.textContent = `${yonMetni(ileri)} / R-${yonMetni(geri)}`;
+    }
   }
   meSatiriYaz();
 }
