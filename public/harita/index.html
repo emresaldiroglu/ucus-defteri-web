@@ -443,6 +443,8 @@
   body.prof-acik .sheet { visibility: hidden; }   /* profil açıkken alttaki panel arkadan karışmasın */
   .prof-ok { background: none; border: 0; filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
   .prof-ok svg { display: block; }
+  .yon-ok { background: none; border: 0; pointer-events: none; }
+  .yon-ok svg { display: block; transition: transform .12s linear; filter: drop-shadow(0 1px 2px rgba(0,0,0,.5)); overflow: visible; }
   .tepe-dag { position: absolute; left: -8px; top: -9px; filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
   .tepe-yazi { position: absolute; left: 0; top: -23px; transform: translateX(-50%); font: 800 9px/1 var(--yazi-tipi); white-space: nowrap; color: var(--yazi); text-shadow: 0 0 2px var(--yuzey), 0 0 3px var(--yuzey), 0 0 4px var(--yuzey); }
   .prof-not { margin: 6px 0 0; font-size: 10.5px; line-height: 1.35; color: var(--yazi-soluk); }
@@ -1339,8 +1341,49 @@ function mesafeGuncelle() {
 
 // ---------- Kendi konumum ----------
 let meMarker = null, firstFix = true;
+// Telefonun baktığı yönü gösteren ok (pusula). iOS'ta izin ilk dokunuşta istenir.
+let yonOk = null, yonDerece = null, yonKaynak = null;
+function yonOkGuncelle() {
+  if (!lastFix || yonDerece === null) { if (yonOk && map.hasLayer(yonOk)) map.removeLayer(yonOk); return; }
+  if (!yonOk) {
+    yonOk = L.marker([lastFix.lat, lastFix.lon], { interactive: false, keyboard: false, zIndexOffset: 700, icon: L.divIcon({ className: 'yon-ok', iconSize: [64, 64], iconAnchor: [32, 32],
+      html: '<svg viewBox="0 0 64 64" width="64" height="64"><g class="yon-g" style="transform-origin:32px 32px"><path d="M32 2 L41 19 L32 15 L23 19 Z" fill="var(--ben, #4aa3ff)" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></g></svg>' }) });
+  }
+  yonOk.setLatLng([lastFix.lat, lastFix.lon]);
+  if (!map.hasLayer(yonOk)) yonOk.addTo(map);
+  const g = yonOk.getElement() && yonOk.getElement().querySelector('.yon-g');
+  if (g) g.style.transform = `rotate(${yonDerece.toFixed(1)}deg)`;
+  const el = yonOk.getElement(); if (el) el.style.setProperty('--ben', cssDegisken('--ben') || '#4aa3ff');
+}
+function yonAyarla(ham, kaynak) {
+  if (ham === null || !Number.isFinite(ham)) return;
+  if (yonKaynak === 'pusula' && kaynak !== 'pusula') return;   // pusula varsa GPS yönü kullanılmaz
+  yonKaynak = kaynak;
+  const hedef = ((ham % 360) + 360) % 360;
+  if (yonDerece === null) yonDerece = hedef;
+  else {   // en kısa yoldan, hafif yumuşatarak döndür
+    let fark = ((hedef - yonDerece + 540) % 360) - 180;
+    yonDerece = (yonDerece + fark * 0.35 + 360) % 360;
+  }
+  yonOkGuncelle();
+}
+function ekranAcisi() { return (screen.orientation && typeof screen.orientation.angle === 'number') ? screen.orientation.angle : (window.orientation || 0); }
+function pusulaOlayi(e) {
+  let h = null;
+  if (typeof e.webkitCompassHeading === 'number') h = e.webkitCompassHeading;           // iOS: gerçek kuzeye göre
+  else if (e.absolute === true && typeof e.alpha === 'number') h = 360 - e.alpha;      // Android: mutlak yön
+  if (h !== null) yonAyarla(h + ekranAcisi(), 'pusula');
+}
+// Dinleyiciler baştan eklenir (izin yoksa olay gelmez, zararı yok); iOS'ta izin ilk dokunuşta istenir.
+window.addEventListener('deviceorientationabsolute', pusulaOlayi, true);
+window.addEventListener('deviceorientation', pusulaOlayi, true);
+function pusulaIzni() {
+  const DO = window.DeviceOrientationEvent;
+  if (DO && typeof DO.requestPermission === 'function') DO.requestPermission().catch(() => {});
+}
+document.addEventListener('click', pusulaIzni, { once: true, capture: true });
 function onPos(pos) {
-  const { latitude, longitude, altitude, accuracy } = pos.coords;
+  const { latitude, longitude, altitude, accuracy, heading, speed } = pos.coords;
   lastFix = { lat: latitude, lon: longitude };
   const ll = [latitude, longitude];
   if (!meMarker) {
@@ -1351,6 +1394,8 @@ function onPos(pos) {
   let txt = `Konumum: ±${Math.round(accuracy)} m`;
   if (typeof altitude === 'number') { const irt = irtifaMetni(altitude); txt += ` · GPS irtifası ${irt.m} (${irt.ft})`; }
   meBilgi = txt;
+  if (typeof heading === 'number' && Number.isFinite(heading) && speed > 1) yonAyarla(heading, 'gps');
+  yonOkGuncelle();
   mesafeGuncelle();
   if (firstFix) {
     firstFix = false;
@@ -1382,6 +1427,7 @@ function renkleriYenile() {
   const ben = cssDegisken('--ben') || '#4aa3ff';
   mesafeCizgi.setStyle({ color: ben });
   if (meMarker) meMarker.setStyle({ fillColor: ben });
+  yonOkGuncelle();
   rotaCiz();
 }
 
