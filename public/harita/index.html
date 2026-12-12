@@ -333,6 +333,51 @@
   .rota-alt .eylem { min-height: 46px; font-size: 14px; padding: 0 8px; }
   .hata { margin: 10px 0 0; color: var(--kirmizi); font-size: 14px; font-weight: 600; }
 
+  /* Rota penceresi: saydam, haritanın üstünde, küçük ve sade; tutamaçtan aşağı kaydırınca kapanır */
+  body[data-mod="rota"] .sheet { position: absolute; left: 8px; right: 8px; bottom: 8px; margin-top: 0; max-height: none; border-radius: 18px; border-bottom: 1px solid var(--cizgi); padding: 0 12px 10px; }
+  body[data-mod="rota"] .sheet.glass { background: color-mix(in srgb, var(--cam) 40%, transparent); border: 1px solid color-mix(in srgb, var(--cizgi) 70%, transparent); box-shadow: var(--golge); text-shadow: 0 0 3px var(--gece-1); }
+  body[data-mod="rota"] .tutamac { margin: 0 -12px; height: 18px; }
+  body[data-mod="rota"] .tutamac button { height: 18px; }
+  body[data-mod="rota"] .sag { bottom: calc(var(--sheet-h, 0px) + 16px); }
+  body[data-mod="rota"] #toast { bottom: calc(var(--sheet-h, 0px) + 20px); max-width: calc(100% - 90px); }
+  body[data-mod="rota"] .leaflet-bottom { margin-bottom: calc(var(--sheet-h, 0px) + 12px); }
+  body[data-mod="rota"] .mod-baslik { margin-bottom: 6px; }
+  body[data-mod="rota"] .rota-ad { height: 32px; font-size: 13px; padding: 0 10px; border-radius: 10px; background: color-mix(in srgb, var(--ic) 55%, transparent); }
+  body[data-mod="rota"] .rota-ozet { gap: 8px; padding: 0 0 6px; }
+  body[data-mod="rota"] .rota-ozet .lbl { font-size: 8.5px; }
+  body[data-mod="rota"] .rota-ozet b { font-size: 13px; margin-top: 1px; }
+  body[data-mod="rota"] .hiz-kutu { height: 26px; border-radius: 8px; margin-top: 1px; padding: 0 8px; background: color-mix(in srgb, var(--ic) 55%, transparent); }
+  body[data-mod="rota"] .hiz-kutu input { font-size: 13px; }
+  body[data-mod="rota"] .hiz-kutu i { font-size: 11px; }
+  body[data-mod="rota"] .rota-liste { max-height: 17dvh; }
+  body[data-mod="rota"] .wp { grid-template-columns: 22px minmax(0, 1fr) auto; gap: 8px; padding: 4px 4px; }
+  body[data-mod="rota"] .wp-no { width: 22px; height: 22px; font-size: 11px; line-height: 22px; }
+  body[data-mod="rota"] .wp-ad { font-size: 12.5px; padding: 1px 0; }
+  body[data-mod="rota"] .wp-alt { font-size: 10px; margin-top: 1px; }
+  body[data-mod="rota"] .wp-bacak { font-size: 10.5px; }
+  body[data-mod="rota"] .wp-btn { width: 28px; height: 30px; }
+  body[data-mod="rota"] .wp-btn .ik svg { width: 15px; height: 15px; }
+  body[data-mod="rota"] .mesaj { font-size: 11.5px; padding: 8px 2px; }
+  body[data-mod="rota"] .rota-eylemler { gap: 6px; margin-top: 8px; }
+  body[data-mod="rota"] .rota-alt { gap: 6px; }
+  body[data-mod="rota"] .rota-eylemler .eylem { min-height: 34px; font-size: 12px; padding: 0 8px; gap: 6px; border-radius: 11px; background: color-mix(in srgb, var(--ic) 55%, transparent); box-shadow: none; }
+  body[data-mod="rota"] .rota-eylemler .eylem.birincil { background: linear-gradient(135deg, var(--mavi), var(--mavi-koyu)); color: #fff; }
+  body[data-mod="rota"] .rota-eylemler .eylem.tehlike { color: var(--kirmizi); }
+  body[data-mod="rota"] #rotaKoridor[aria-pressed=true] { background: var(--rota); color: #0b1220; }
+  body[data-mod="rota"] .rota-eylemler .ik svg { width: 15px; height: 15px; }
+  body[data-mod="rota"] .hata { font-size: 12px; margin-top: 6px; }
+
+  @media (max-height: 700px) {
+    /* kısa ekranlarda pencere haritayı örtmesin: artı işareti görünür kalsın diye harita küçülür */
+    body[data-mod="rota"] .sheet { position: relative; left: auto; right: auto; bottom: auto; margin-top: -18px; border-radius: 18px 18px 0 0; }
+    body[data-mod="rota"] .sag { bottom: 34px; }
+    body[data-mod="rota"] #toast { bottom: 20px; }
+    body[data-mod="rota"] .leaflet-bottom { margin-bottom: 0; }
+    body[data-mod="rota"] .rota-liste { max-height: 11dvh; }
+    body[data-mod="rota"] .rota-eylemler .eylem { min-height: 30px; }
+    body[data-mod="rota"] .rota-eylemler { gap: 4px; margin-top: 5px; }
+    body[data-mod="rota"] .rota-ozet { padding-bottom: 3px; }
+  }
   .wp-pin { width: 28px; height: 28px; border-radius: 50%; background: var(--rota); color: #0b1220; font: 800 13px/24px var(--yazi-tipi); text-align: center; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.55); }
   .wp-pin.sec { transform: scale(1.2); box-shadow: 0 0 0 4px color-mix(in srgb, var(--rota) 45%, transparent), 0 2px 6px rgba(0,0,0,.55); }
   .bacak-etiket, .mesafe {
@@ -497,7 +542,6 @@
     <div id="modRota" class="mod" hidden>
       <div class="mod-baslik">
         <input id="rotaAd" class="rota-ad" type="text" maxlength="60" placeholder="Rota adı" aria-label="Rota adı" autocomplete="off">
-        <button type="button" class="mini-btn" id="rotaKapat" aria-label="Rota panelini küçült"><i class="ik" data-ik="asagi"></i></button>
       </div>
       <div class="rota-ozet">
         <div><span class="lbl">Toplam</span><b id="rotaToplam">–</b></div>
@@ -2554,7 +2598,6 @@ function rotaSifirla() {
   rotaRozetYaz();
   taslakKaydet();
 }
-$('rotaKapat').addEventListener('click', () => modAc('hud'));
 $('btnRota').addEventListener('click', () => modAc('rota'));
 $('rotaAd').addEventListener('input', () => { rota.ad = $('rotaAd').value; rota.kirli = true; rotaHataYaz(''); taslakKaydet(); });
 $('rotaAd').addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); $('rotaAd').blur(); } });
