@@ -421,9 +421,13 @@
   .prof-ozet { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 2px 0 2px; font: 700 10.5px/1.2 var(--mono); color: var(--rota); }
   .prof-ozet span { display: block; font: 800 8px var(--yazi-tipi); letter-spacing: .1em; text-transform: uppercase; color: var(--yazi-soluk); }
   #profCv { display: block; width: 100%; height: 130px; touch-action: none; border-radius: 10px; background: transparent; cursor: crosshair; }
-  .prof-oku { margin-top: 3px; min-height: 28px; line-height: 1.3; font: 700 10.5px var(--mono); color: var(--yazi); }
-  .prof-irtifa { display: flex; align-items: center; gap: 6px; margin-top: 3px; font-size: 10.5px; font-weight: 700; color: var(--yazi-soluk); }
-  .prof-irtifa input { width: 76px; padding: 3px 7px; border: 1px solid var(--cizgi); border-radius: 8px; background: color-mix(in srgb, var(--ic) 55%, transparent); font-size: 16px; color: var(--yazi); }
+  .prof-satir { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; margin-top: 3px; }
+  .prof-oku { min-width: 0; min-height: 28px; line-height: 1.3; font: 700 10.5px var(--mono); color: var(--yazi); }
+  .prof-irtifa { flex: none; display: flex; align-items: center; gap: 4px; font: 700 10.5px var(--mono); color: var(--yazi-soluk); }
+  /* iOS odaklanınca yakınlaştırmasın diye alan 16 px yazılır, görsel olarak küçültülür */
+  .prof-irtifa input { width: 96px; height: 32px; margin: -6px 0 -6px -32px; transform-origin: right center; padding: 0 8px; box-sizing: border-box; border: 1px solid var(--cizgi); border-radius: 10px; background: color-mix(in srgb, var(--ic) 55%, transparent); font: 700 16px var(--mono); color: var(--yazi); transform: scale(.66); }
+  .prof-tut { display: grid; place-items: center; height: 14px; margin: 0 -12px; touch-action: none; cursor: grab; }
+  .prof-tut span { width: 34px; height: 4px; border-radius: 2px; background: var(--cizgi); }
   .prof-bilgi { margin-top: 3px; } .prof-bilgi summary { font-size: 10px; color: var(--yazi-soluk); cursor: pointer; }
   .saha-ikon { pointer-events: none; }
   .saha-ikon.tik .saha-et { pointer-events: auto; cursor: pointer; padding: 8px 10px; }
@@ -619,11 +623,14 @@
 
 <dialog id="profDlg" aria-labelledby="profBaslik">
   <div class="prof">
+    <div class="prof-tut" id="profTut" aria-hidden="true"><span></span></div>
     <div class="prof-ust"><span id="profBaslik">Yükselti profili</span><button type="button" class="mini-btn" id="profKapat" aria-label="Kapat"><i class="ik" data-ik="kapat"></i></button></div>
     <div class="prof-ozet" id="profOzet"></div>
     <canvas id="profCv" aria-label="Rota boyunca arazi yüksekliği"></canvas>
-    <div class="prof-oku" id="profOku">Grafiğe dokunup sürükleyin: harita üzerinde o nokta gösterilir.</div>
-    <label class="prof-irtifa">Uçuş irtifası <input id="profIrtifa" type="number" inputmode="numeric" min="0" max="60000" step="100" placeholder="ft"> <i>ft</i></label>
+    <div class="prof-satir">
+      <div class="prof-oku" id="profOku">Grafiğe dokunup sürükleyin: harita üzerinde o nokta gösterilir.</div>
+      <label class="prof-irtifa">İrtifa <input id="profIrtifa" type="number" inputmode="numeric" min="0" max="60000" step="100" placeholder="0" aria-label="Uçuş irtifası, ft"> <i>ft</i></label>
+    </div>
     <details class="prof-bilgi"><summary>Bilgi</summary><p class="prof-not" id="profNot"><b style="color:#eb6450">Kırmızı alan</b>: rotanın her iki yanında 5 NM içindeki en yüksek arazi (1,25 NM aralıklı hatlardan örneklenir, en yüksek 6 tepenin çevresi 0,25 NM aralıkla yeniden taranır). Dağ simgesi: o yüksekliğin gerçek konumu. Arazi yüksekliği: Open-Meteo / Copernicus DEM (≈90 m çözünürlük). Planlama için gösterge amaçlıdır; uçuş güvenliği için resmî harita ve AIP kullanın.</p></details>
   </div>
 </dialog>
@@ -2560,6 +2567,15 @@ profCv.addEventListener('pointermove', e => { if (profSurukle) profilSec(e.clien
 $('profIrtifa').addEventListener('input', () => { depoYaz('harita.profIrtifa', $('profIrtifa').value); if (profSecIdx >= 0) profilSec(profCv.getBoundingClientRect().left + 40 + (profCv.clientWidth - 48) * (profVeri.s[profSecIdx].d / profVeri.toplam)); else profilCiz(); });
 function profilKapat() { profKatman.clearLayers(); profTepeKatman.clearLayers(); profSecIdx = -1; if (profDlg.open) profDlg.close(); }
 $('profKapat').addEventListener('click', profilKapat);
+// Profil penceresi: üstteki tutamaçtan aşağı kaydırınca kapanır
+(function () {
+  const tut = $('profTut');
+  let y0 = null, dy = 0;
+  tut.addEventListener('pointerdown', e => { y0 = e.clientY; dy = 0; tut.setPointerCapture(e.pointerId); profDlg.style.transition = 'none'; });
+  tut.addEventListener('pointermove', e => { if (y0 === null) return; dy = Math.max(0, e.clientY - y0); profDlg.style.transform = `translateY(${dy}px)`; });
+  const bitir = () => { if (y0 === null) return; const kapat = dy > 60; y0 = null; profDlg.style.transition = ''; profDlg.style.transform = ''; if (kapat) profilKapat(); };
+  tut.addEventListener('pointerup', bitir); tut.addEventListener('pointercancel', bitir);
+})();
 profDlg.addEventListener('close', () => { document.body.classList.remove('prof-acik'); profKatman.clearLayers(); profTepeKatman.clearLayers(); });
 window.addEventListener('resize', () => { if (profDlg.open) profilCiz(); });
 $('rotaProfil').addEventListener('click', async () => {
