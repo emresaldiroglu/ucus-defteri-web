@@ -508,8 +508,10 @@
   #dlg h2 { outline: none; }
   #dlg .dlg-alt { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
   #dlg .onizleme { flex: 0 0 50%; max-width: 50%; margin-top: 0; }
+  #dlg .onizleme .nk { left: calc(14px * var(--b) + 10px); }   /* şekil + yazı sola yaslı */
   #dlg .dlg-kaydet, #dlg .dlg-sil { border: 0; background: none; font: 800 14px var(--yazi-tipi); padding: 8px 6px; text-shadow: inherit; }
-  #dlg .dlg-kaydet { margin-left: auto; color: var(--yesil); }
+  #dlg .dlg-kaydet { margin-left: auto; color: var(--yesil); padding: 6px 8px; display: grid; place-items: center; }
+  #dlg .dlg-kaydet .ik svg { width: 26px; height: 26px; stroke-width: 2.6; }
   #dlg .dlg-kaydet[disabled] { opacity: .5; }
   #dlg .dlg-sil { color: var(--kirmizi); font-size: 12.5px; }
   #dlg .dlg-sil[hidden] { display: none; }
@@ -649,7 +651,7 @@
     <div class="dlg-alt">
       <div class="onizleme" id="dlgOnizleme" aria-hidden="true"></div>
       <button type="button" class="dlg-sil" id="dlgSil" hidden>Sil</button>
-      <button type="submit" class="dlg-kaydet" id="dlgKaydet">Kaydet</button>
+      <button type="submit" class="dlg-kaydet" id="dlgKaydet" aria-label="Kaydet" title="Kaydet"><i class="ik" data-ik="kaydet"></i></button>
     </div>
   </form>
 </dialog>
