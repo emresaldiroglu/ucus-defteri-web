@@ -527,8 +527,6 @@
           <button type="button" role="tab" id="sekNokta" aria-selected="true">Noktalar<span class="say" id="sayNokta"></span></button>
           <button type="button" role="tab" id="sekRota" aria-selected="false">Rotalar<span class="say" id="sayRota"></span></button>
         </div>
-        <a class="mini-link" href="/">Panel</a>
-        <button type="button" class="mini-btn" id="listeKapat" aria-label="Listeyi kapat"><i class="ik" data-ik="asagi"></i></button>
       </div>
       <div id="listeIcerik" class="liste-icerik"></div>
     </div>
@@ -1046,8 +1044,31 @@ function modAc(ad) {
   rotaMarkerleriKur();
   map.invalidateSize({ animate: false });
 }
+// Tutamaç: liste/rota penceresinde dokununca kapanmaz; basılı tutup aşağı kaydırınca pencere aşağı iner (kapanır)
+(function () {
+  const tut = document.querySelector('.tutamac'), sheet = $('sheet');
+  let y0 = null, dy = 0, kaydi = false;
+  tut.style.touchAction = 'none';
+  tut.addEventListener('pointerdown', e => { if (mod === 'hud') return; y0 = e.clientY; dy = 0; kaydi = false; tut.setPointerCapture(e.pointerId); sheet.style.transition = 'none'; });
+  tut.addEventListener('pointermove', e => {
+    if (y0 === null) return;
+    dy = Math.max(0, e.clientY - y0);
+    if (dy > 6) kaydi = true;
+    sheet.style.transform = `translateY(${dy}px)`;
+  });
+  const bitir = () => {
+    if (y0 === null) return;
+    const kapat = dy > 70;
+    y0 = null;
+    sheet.style.transition = ''; sheet.style.transform = '';
+    if (kapat) modAc('hud');
+  };
+  tut.addEventListener('pointerup', bitir);
+  tut.addEventListener('pointercancel', bitir);
+  tut.addEventListener('click', e => { if (mod !== 'hud') { e.stopImmediatePropagation(); } }, true);
+})();
 $('btnTutamac').addEventListener('click', () => {
-  if (mod !== 'hud') { modAc('hud'); return; }
+  if (mod !== 'hud') return;
   document.body.classList.toggle('kompakt');
   depoYaz('harita.kompakt', document.body.classList.contains('kompakt') ? '1' : '0');
 });
@@ -1759,7 +1780,6 @@ $('btnHat').setAttribute('aria-pressed', String(konumHatti));
 // ---------- Kayıt listesi: noktalar ve rotalar ----------
 let listeSekme = 'nokta';
 $('btnListe').addEventListener('click', () => { mod === 'liste' ? modAc('hud') : modAc('liste'); });
-$('listeKapat').addEventListener('click', () => modAc('hud'));
 $('sekNokta').addEventListener('click', () => { listeSekme = 'nokta'; listeCiz(); });
 $('sekRota').addEventListener('click', () => { listeSekme = 'rota'; listeCiz(); });
 function sayilariYaz() {
