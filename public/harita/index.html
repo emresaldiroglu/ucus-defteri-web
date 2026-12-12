@@ -1377,11 +1377,21 @@ function pusulaOlayi(e) {
 // Dinleyiciler baştan eklenir (izin yoksa olay gelmez, zararı yok); iOS'ta izin ilk dokunuşta istenir.
 window.addEventListener('deviceorientationabsolute', pusulaOlayi, true);
 window.addEventListener('deviceorientation', pusulaOlayi, true);
-function pusulaIzni() {
+let pusulaDurum = 'bekliyor', pusulaIstekte = false;
+// iOS 13+: izin yalnızca kullanıcı dokunuşunun içinde istenebilir; izin verilene kadar her dokunuşta yeniden denenir
+function pusulaIzni(bildir) {
   const DO = window.DeviceOrientationEvent;
-  if (DO && typeof DO.requestPermission === 'function') DO.requestPermission().catch(() => {});
+  if (!DO || typeof DO.requestPermission !== 'function') return;
+  if (pusulaDurum === 'verildi' || pusulaIstekte) return;
+  if (pusulaDurum === 'red' && !bildir) return;
+  pusulaIstekte = true;
+  DO.requestPermission().then(d => {
+    pusulaIstekte = false;
+    pusulaDurum = d === 'granted' ? 'verildi' : 'red';
+    if (d !== 'granted' && bildir) toast('Pusula izni verilmedi. Ayarlar > Safari > Gelişmiş > Hareket ve yön erişimi, sonra sayfayı yenileyin');
+  }).catch(() => { pusulaIstekte = false; if (bildir) toast('Pusula izni istenemedi'); });
 }
-document.addEventListener('click', pusulaIzni, { once: true, capture: true });
+['click', 'touchend'].forEach(o => document.addEventListener(o, () => pusulaIzni(false), { capture: true }));
 function onPos(pos) {
   const { latitude, longitude, altitude, accuracy, heading, speed } = pos.coords;
   lastFix = { lat: latitude, lon: longitude };
@@ -1417,6 +1427,7 @@ if ('geolocation' in navigator) {
   meSatiriYaz();
 }
 $('btnLocate').addEventListener('click', () => {
+  pusulaIzni(true);
   if (lastFix) { kullaniciHareketEtti = true; if (konumKilidi) takipKapat(); else takipAc(); }
   else toast('Konum henüz alınamadı');
 });
