@@ -336,6 +336,8 @@
   .wp-btn:hover { background: var(--ic); }
   .wp-btn[disabled] { opacity: .28; }
   .wp-btn.sil { color: var(--kirmizi); }
+  .satir-kap.gizli .satir { opacity: .5; }
+  .satir-kap .wp-btn { width: 32px; }
   .rota-eylemler { display: grid; grid-template-columns: 1fr; gap: 10px; margin-top: 12px; flex: none; }
   .rota-alt { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 8px; }
   .rota-simge { grid-template-columns: 1fr 1.3fr 1fr; }
@@ -965,6 +967,9 @@ const IK = {
   kapat: '<path d="M6 6l12 12M18 6L6 18"/>',
   asagi: '<path d="M6 9l6 6 6-6"/>',
   yukari: '<path d="M6 15l6-6 6 6"/>',
+  kalem: '<path d="M4 20l1-4L16.5 4.5a2 2 0 0 1 3 3L8 19z"/><path d="M14.5 6.5l3 3"/>',
+  goz: '<path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/>',
+  gozKapali: '<path d="M3 3l18 18"/><path d="M10.6 5.6A10 10 0 0 1 12 5.5c6.4 0 10 6.5 10 6.5a17 17 0 0 1-3.1 3.9M6.4 7.4A17 17 0 0 0 2 12s3.6 6.5 10 6.5a9.6 9.6 0 0 0 4-.9"/><path d="M9.9 9.9a2.8 2.8 0 0 0 4.2 3.7"/>',
   cop: '<path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/>',
   kopya: '<rect x="9" y="9" width="11" height="11" rx="2.2"/><path d="M5 15V5.8A.8.8 0 015.8 5H15"/>',
   koridor: '<path d="M12 3v18"/><path d="M5 3v18M19 3v18" stroke-dasharray="2.6 3"/>',
@@ -1639,6 +1644,9 @@ let yuklemeHatasi = false;
 let filtre = '';
 const noktaKatmani = L.layerGroup().addTo(map);
 const markerById = new Map();
+// Haritada gizlenen noktalar (yalnızca bu cihazda hatırlanır)
+let gizliNoktalar = new Set((() => { try { return JSON.parse(depoOku('harita.gizliNoktalar') || '[]'); } catch (e) { return []; } })());
+function gizliKaydet() { depoYaz('harita.gizliNoktalar', JSON.stringify([...gizliNoktalar])); }
 
 async function noktalariYukle() {
   yuklemeHatasi = false;
@@ -1675,7 +1683,7 @@ function noktaCiz() {
       ['Rotaya ekle', () => { map.closePopup(); rotayaEkle(n.lat, n.lon, n.ad); }],
       ['Sil', () => noktaSilOnayli(n), false, true]
     ]));
-    m.addTo(noktaKatmani);
+    if (!gizliNoktalar.has(n.id)) m.addTo(noktaKatmani);
     markerById.set(n.id, m);
   });
 }
@@ -2007,7 +2015,7 @@ function noktayaGit(id) {
   kullaniciHareketEtti = true; takipKapat();
   map.setView([n.lat, n.lon], Math.max(map.getZoom(), 15));
   const m = markerById.get(id);
-  if (m) m.openPopup();
+  if (m && !gizliNoktalar.has(id)) m.openPopup();
   modAc('hud');
 }
 function listeCiz() {
@@ -2064,7 +2072,19 @@ function noktaSatirlariCiz() {
     const sil = el('button', { type: 'button', className: 'wp-btn sil', title: 'Noktayı sil' }, ikEl('cop'));
     sil.setAttribute('aria-label', n.ad + ' noktasını sil');
     sil.addEventListener('click', () => noktaSilOnayli(n));
-    liste.append(el('div', { className: 'satir-kap' }, b, sil));
+    const duz = el('button', { type: 'button', className: 'wp-btn', title: 'Noktayı düzenle' }, ikEl('kalem'));
+    duz.setAttribute('aria-label', n.ad + ' noktasını düzenle');
+    duz.addEventListener('click', () => dialogAc(n));
+    const gizli = gizliNoktalar.has(n.id);
+    const goz = el('button', { type: 'button', className: 'wp-btn goz', title: gizli ? 'Haritada göster' : 'Haritada gizle' }, ikEl(gizli ? 'gozKapali' : 'goz'));
+    goz.setAttribute('aria-label', n.ad + (gizli ? ' noktasını haritada göster' : ' noktasını haritada gizle'));
+    goz.setAttribute('aria-pressed', String(!gizli));
+    goz.addEventListener('click', () => {
+      if (gizliNoktalar.has(n.id)) gizliNoktalar.delete(n.id); else gizliNoktalar.add(n.id);
+      gizliKaydet(); noktaCiz(); noktaSatirlariCiz();
+    });
+    const kap2 = el('div', { className: 'satir-kap' + (gizli ? ' gizli' : '') }, b, duz, goz, sil);
+    liste.append(kap2);
   });
 }
 function rotaListesiCiz(kap) {
