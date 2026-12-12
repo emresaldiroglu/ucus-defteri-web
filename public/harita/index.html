@@ -502,9 +502,17 @@
   #dlg input[type=range] { margin-top: 2px; height: 20px; }
   #dlg .deger-kucuk { font-size: 10px; margin-left: 4px; }
   #dlg .hata { font-size: 11.5px; margin-top: 6px; }
-  #dlg .dlg-bt { margin-top: 10px; gap: 6px; }
-  #dlg .dlg-bt .btn { padding: 7px 12px; font-size: 12.5px; border-radius: 10px; background: color-mix(in srgb, var(--ic) 55%, transparent); }
-  #dlg .dlg-bt .btn.birincil { background: linear-gradient(135deg, var(--mavi), var(--mavi-koyu)); color: #fff; }
+  #dlg form { position: relative; }
+  #dlg .dlg-x { position: absolute; top: 6px; right: 6px; width: 26px; height: 26px; border: 0; border-radius: 50%; background: transparent; color: var(--kirmizi); display: grid; place-items: center; padding: 0; }
+  #dlg .dlg-x .ik svg { width: 15px; height: 15px; }
+  #dlg h2 { outline: none; }
+  #dlg .dlg-alt { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+  #dlg .onizleme { flex: 0 0 50%; max-width: 50%; margin-top: 0; }
+  #dlg .dlg-kaydet, #dlg .dlg-sil { border: 0; background: none; font: 800 14px var(--yazi-tipi); padding: 8px 6px; text-shadow: inherit; }
+  #dlg .dlg-kaydet { margin-left: auto; color: var(--yesil); }
+  #dlg .dlg-kaydet[disabled] { opacity: .5; }
+  #dlg .dlg-sil { color: var(--kirmizi); font-size: 12.5px; }
+  #dlg .dlg-sil[hidden] { display: none; }
 
   .onay-metin { margin: 8px 0 0; color: var(--yazi-soluk); font-size: 14.5px; }
 </style>
@@ -617,7 +625,8 @@
 
 <dialog id="dlg" aria-labelledby="dlgBaslik">
   <form id="dlgForm" novalidate>
-    <h2 id="dlgBaslik">Yeni nokta</h2>
+    <button type="button" class="dlg-x" id="dlgIptal" aria-label="Vazgeç" title="Vazgeç"><i class="ik" data-ik="kapat"></i></button>
+    <h2 id="dlgBaslik" tabindex="-1" autofocus>Yeni nokta</h2>
     <label class="alan" for="dlgAd">Ad</label>
     <input id="dlgAd" type="text" maxlength="60" autocomplete="off">
     <label class="alan" for="dlgKonum">Konum (coğrafi, enlem boylam veya MGRS)</label>
@@ -636,13 +645,11 @@
       <div><label class="alan" for="dlgYazi">Yazı <b id="dlgYaziDeger" class="deger-kucuk"></b></label>
       <input type="range" id="dlgYazi" min="8" max="28" step="1" value="8"></div>
     </div>
-    <div class="onizleme" id="dlgOnizleme" aria-hidden="true"></div>
     <p id="dlgHata" class="hata" role="alert" hidden></p>
-    <div class="dlg-bt">
-      <button type="button" class="btn tehlike" id="dlgSil" hidden>Sil</button>
-      <span class="bosluk"></span>
-      <button type="button" class="btn" id="dlgIptal">Vazgeç</button>
-      <button type="submit" class="btn birincil" id="dlgKaydet">Kaydet</button>
+    <div class="dlg-alt">
+      <div class="onizleme" id="dlgOnizleme" aria-hidden="true"></div>
+      <button type="button" class="dlg-sil" id="dlgSil" hidden>Sil</button>
+      <button type="submit" class="dlg-kaydet" id="dlgKaydet">Kaydet</button>
     </div>
   </form>
 </dialog>
@@ -2035,10 +2042,16 @@ function konumAlaninaYaz(lat, lon) {
   e.value = s;
   e.dataset.orj = s; e.dataset.lat = String(lat); e.dataset.lon = String(lon);
 }
+// Yeni nokta adı: Waypoint1, doluysa Waypoint2 ...
+function bosWaypointAdi() {
+  const var_ = new Set(noktalar.map(x => String(x.ad || '').trim().toLowerCase()));
+  let i = 1; while (var_.has('waypoint' + i)) i++;
+  return 'Waypoint' + i;
+}
 function dialogAc(n) {
   duzenlenenId = n.id || null;
   $('dlgBaslik').textContent = duzenlenenId ? 'Noktayı düzenle' : 'Yeni nokta';
-  $('dlgAd').value = n.ad || '';
+  $('dlgAd').value = n.ad || (n.id ? '' : bosWaypointAdi());
   konumAlaninaYaz(n.lat, n.lon);
   $('dlgNot').value = n.not || '';
   const secili = document.querySelector(`input[name=renk][value="${n.renk || 'kirmizi'}"]`);
@@ -2055,7 +2068,8 @@ function dialogAc(n) {
   kaydediliyor = false;
   $('dlgKaydet').disabled = false;
   if (typeof dlg.showModal === 'function') dlg.showModal(); else dlg.setAttribute('open', '');
-  $('dlgAd').focus();
+  // klavye kendiliğinden açılmasın: odak başlığa verilir, alana dokununca açılır
+  const ao = document.activeElement; if (ao && ao !== $('dlgBaslik') && dlg.contains(ao) && /INPUT|TEXTAREA/.test(ao.tagName)) { ao.blur(); $('dlgBaslik').focus({ preventScroll: true }); }
 }
 function dialogKapat() {
   silSifirla();
