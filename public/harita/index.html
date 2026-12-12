@@ -130,8 +130,8 @@
   .leaflet-control-attribution a { color: var(--yazi-soluk); }
   .leaflet-control-scale-line { background: color-mix(in srgb, var(--cam) 80%, transparent); color: var(--yazi); border-color: var(--yazi); font-size: 10px; }
   .leaflet-popup-content-wrapper { transform: scale(var(--pp-olcek, 1)); transform-origin: 50% 100%; }
-  .leaflet-popup-content-wrapper { background: var(--yuzey); color: var(--yazi); border-radius: 16px; border: 1px solid var(--cizgi); box-shadow: var(--golge); }
-  .leaflet-popup-tip { background: var(--yuzey); }
+  .leaflet-popup-content-wrapper { background: color-mix(in srgb, var(--cam) 45%, transparent); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); color: var(--yazi); border-radius: 16px; border: 1px solid color-mix(in srgb, var(--cizgi) 70%, transparent); box-shadow: var(--golge); text-shadow: 0 0 3px var(--gece-1); }
+  .leaflet-popup-tip { background: color-mix(in srgb, var(--cam) 45%, transparent); }
   .leaflet-popup-content { margin: 14px 16px; font-family: var(--yazi-tipi); }
   .leaflet-container a.leaflet-popup-close-button { color: var(--yazi-soluk); }
   .ha-ikon, .pin, .wp-ikon, .mesafe-ikon, .bacak-ikon { background: none; border: 0; }
@@ -946,7 +946,9 @@ const UZAK_OLCEK_M = 100000;
 function uzakModuGuncelle() {
   const y = map.getSize().y / 2;
   const m = map.distance(map.containerPointToLatLng([0, y]), map.containerPointToLatLng([100, y]));
-  document.getElementById('map').classList.toggle('uzak', m >= UZAK_OLCEK_M);
+  const uzak = m >= UZAK_OLCEK_M, once = document.getElementById('map').classList.contains('uzak');
+  document.getElementById('map').classList.toggle('uzak', uzak);
+  if (uzak && !once) map.closePopup();   // uzaklaşırken ölçek 100 km'ye ulaşınca açık pencere kapanır
 }
 map.on('zoomend moveend resize', uzakModuGuncelle);
 // Uzaklaştıkça açık pencereler küçülür (zoom 13 ve üstü %100, 7 ve altı %70)
@@ -1464,7 +1466,6 @@ function noktaCiz() {
     m.bindPopup(() => popupGovde(n.ad, n.not, n.lat, n.lon, [
       ['Düzenle', () => { map.closePopup(); dialogAc(n); }, true],
       ['Rotaya ekle', () => { map.closePopup(); rotayaEkle(n.lat, n.lon, n.ad); }],
-      ['Merkeze al', () => map.panTo([n.lat, n.lon])],
       ['Sil', () => noktaSilOnayli(n), false, true]
     ]));
     m.addTo(noktaKatmani);
@@ -1504,8 +1505,7 @@ function haCiz() {
       const tur = h.m ? 'Askeri' : (h.h ? 'Tarifeli sivil' : 'Sivil');
       const kod = h.i ? `${h.k} / ${h.i}` : h.k;
       return popupGovde(`${kod} · ${h.a}`, [h.s, tur].filter(Boolean).join(' · '), h.y, h.x, [
-        ['Rotaya ekle', () => { map.closePopup(); rotayaEkle(h.y, h.x, h.k); }, true],
-        ['Merkeze al', () => map.panTo([h.y, h.x])]
+        ['Rotaya ekle', () => { map.closePopup(); rotayaEkle(h.y, h.x, h.k); }, true]
       ], typeof h.e === 'number' ? h.e * 0.3048 : undefined, ctrDuzenleyici(h));
     });
     m.addTo(haKatmani);
