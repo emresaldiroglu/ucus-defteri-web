@@ -1665,8 +1665,8 @@ app.delete('/api/ajanda-sil', oturumGerekli, async (req, res) => {
 
 // Harita noktaları: her kullanıcı yalnızca kendi noktalarını görür, ekler, düzenler ve siler
 const HARITA_NOKTA_LIMITI = 2000;
-const HARITA_RENKLERI = ['kirmizi', 'mavi', 'yesil', 'sari', 'mor', 'turuncu'];
-const HARITA_SEKILLERI = ['damla', 'daire', 'kare', 'ucgen', 'elmas', 'yildiz', 'arti', 'altigen', 'halka', 'hedef', 'capraz', 'ok', 'bayrak', 'ucak', 'dag'];
+const HARITA_RENKLERI = ['kirmizi', 'turuncu', 'sari', 'lime', 'yesil', 'haki', 'turkuaz', 'mavi', 'lacivert', 'mor', 'pembe', 'bordo', 'kahverengi', 'gri', 'siyah', 'beyaz'];
+const HARITA_SEKILLERI = ['damla', 'daire', 'kare', 'ucgen', 'elmas', 'yildiz', 'arti', 'altigen', 'halka', 'hedef', 'capraz', 'ok', 'bayrak', 'ucak', 'dag', 'heliport', 'gemi', 'anten', 'kale', 'cadir', 'ev', 'tehlike', 'su', 'radar', 'dost'];
 function haritaSayi(v, en, cok, varsayilan) {
     const n = Number(v);
     if (v === '' || v === null || v === undefined || !Number.isFinite(n)) return varsayilan;
