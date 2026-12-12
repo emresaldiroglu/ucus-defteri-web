@@ -1768,14 +1768,16 @@ async function ctrYukle() {
   ctrCiz();
 }
 // ---------- Yasak / tahditli / tehlikeli sahalar (DHMİ AIP ENR 5.1) ----------
-const SAHA_TUR = { P: { ad: 'Yasak Saha', renk: '#ef4444' }, R: { ad: 'Tahditli Saha', renk: '#f97316' }, D: { ad: 'Tehlikeli Saha', renk: '#eab308' }, M: { ad: 'Askerî tatbikat/eğitim sahası', renk: '#a855f7' }, T: { ad: 'TMA (terminal kontrol sahası)', renk: '#38bdf8' }, X: { ad: 'MTMA (askerî terminal kontrol sahası)', renk: '#2dd4bf' }, E: { ad: 'Sivil eğitim/çalışma sahası', renk: '#f472b6' } };
+const SAHA_TUR = { P: { ad: 'Yasak Saha', renk: '#ef4444' }, R: { ad: 'Tahditli Saha', renk: '#f97316' }, D: { ad: 'Tehlikeli Saha', renk: '#eab308' }, M: { ad: 'Askerî tatbikat/eğitim sahası', renk: '#a855f7' }, T: { ad: 'TMA (terminal kontrol sahası)', renk: '#38bdf8' }, X: { ad: 'MTMA (askerî terminal kontrol sahası)', renk: '#2dd4bf' }, E: { ad: 'Sivil eğitim/çalışma sahası', renk: '#f472b6' }, AM: { ad: 'Model uçak sahası', renk: '#818cf8' }, AB: { ad: 'Balon uçuş sahası', renk: '#818cf8' }, AS: { ad: 'Parasailing sahası', renk: '#818cf8' }, AC: { ad: 'Yamaç paraşütü sahası', renk: '#818cf8' }, AA: { ad: 'Sportif uçuş sahası', renk: '#818cf8' }, AI: { ad: 'İnsansız hava aracı (İHA) sahası', renk: '#818cf8' }, AT: { ad: 'İHA çalışma/test sahası', renk: '#818cf8' } };
+const sporMu = s => /^A[A-Z]$/.test(s.t || '');
 const sahaTur = s => SAHA_TUR[s.t || s.k[2]];
-const egitimKatmani = L.layerGroup(), egitimEtiketKatmani = L.layerGroup(), sahaKatmani = L.layerGroup(), sahaEtiketKatmani = L.layerGroup(), tmaKatmani = L.layerGroup(), tmaEtiketKatmani = L.layerGroup();
+const sporKatmani = L.layerGroup(), sporEtiketKatmani = L.layerGroup(), egitimKatmani = L.layerGroup(), egitimEtiketKatmani = L.layerGroup(), sahaKatmani = L.layerGroup(), sahaEtiketKatmani = L.layerGroup(), tmaKatmani = L.layerGroup(), tmaEtiketKatmani = L.layerGroup();
 const tmaMi = s => s.t === 'T' || s.t === 'X';
 let sahaVeri = null, sahaYukleniyor = false, sahaKaynak = '';
 let sahaAcik = depoOku('harita.sahalar') !== '0';
 let tmaAcik = depoOku('harita.tma') !== '0';
 let egitimAcik = depoOku('harita.egitim') !== '0';
+let sporAcik = depoOku('harita.spor') !== '0';
 function sahaLimitMetni(s) {
   const ft = s.match(/^(\d+) FT AMSL(.*)$/);
   const fl = s.match(/^FL(\d+)$/);
@@ -1786,27 +1788,27 @@ function sahaLimitMetni(s) {
 function sahaPopup(s) {
   const tur = sahaTur(s);
   const kap = el('div', { className: 'pp' });
-  kap.append(el('strong', { textContent: s.t && s.t !== 'E' ? s.ad : `${s.k} ${s.ad}` }));
+  kap.append(el('strong', { textContent: s.t && s.t !== 'E' && !sporMu(s) ? s.ad : `${s.k} ${s.ad}` }));
   const satir = (e, d) => kap.append(el('div', { className: 'pp-kod' }, el('span', { className: 'pp-et', textContent: e }), el('span', { className: 'pp-de', textContent: d })));
   satir('Tür', tur.ad);
   satir('Üst', sahaLimitMetni(s.u));
   satir('Alt', s.a === 'SFC' ? 'SFC (yer)' : s.a === 'MSL' ? 'MSL (deniz seviyesi)' : sahaLimitMetni(s.a));
   if (s.s) satir('Saat', s.s);
   if (s.n) kap.append(el('div', { className: 'pp-not', textContent: s.n }));
-  kap.append(el('div', { className: 'pp-not', textContent: s.t === 'E' ? 'Kullanım koşulları için güncel AIP ENR 5.5 ve NOTAM’a bakın.' : 'Kısıtlama koşulları ve istisnalar için güncel AIP ENR 5.1 ve NOTAM’a bakın.' }));
+  kap.append(el('div', { className: 'pp-not', textContent: (s.t === 'E' || sporMu(s)) ? 'Kullanım koşulları için güncel AIP ENR 5.5 ve NOTAM’a bakın.' : 'Kısıtlama koşulları ve istisnalar için güncel AIP ENR 5.1 ve NOTAM’a bakın.' }));
   return kap;
 }
 function sahaCiz() {
-  [sahaKatmani, sahaEtiketKatmani, tmaKatmani, tmaEtiketKatmani, egitimKatmani, egitimEtiketKatmani].forEach(k => k.clearLayers());
+  [sahaKatmani, sahaEtiketKatmani, tmaKatmani, tmaEtiketKatmani, egitimKatmani, egitimEtiketKatmani, sporKatmani, sporEtiketKatmani].forEach(k => k.clearLayers());
   (sahaVeri || []).forEach(s => {
-    const tur = sahaTur(s), tma = tmaMi(s), egt = s.t === 'E';
+    const tur = sahaTur(s), tma = tmaMi(s), egt = s.t === 'E' || sporMu(s);
     const stil = tma
       ? { color: tur.renk, weight: 1.3, opacity: .85, fillColor: tur.renk, fillOpacity: .05, dashArray: s.t === 'X' ? '6 5' : null, interactive: false }
       : { color: tur.renk, weight: 1.6, opacity: .95, fillColor: tur.renk, fillOpacity: s.k[2] === 'D' || s.t === 'M' || egt ? .12 : .18 };
     const sekil = s.d ? L.circle([s.d[0], s.d[1]], { ...stil, radius: s.d[2] }) : L.polygon(s.mp ? s.mp.map(r => [r]) : s.p, stil);
     if (!tma) sekil.bindPopup(() => sahaPopup(s), { maxWidth: 260 });
     if (s.l) L.polyline(s.l, { color: tur.renk, weight: 1.6, dashArray: '2 6', interactive: false }).addTo(tmaKatmani);   // irtifa bölme hattı
-    sekil.addTo(tma ? tmaKatmani : egt ? egitimKatmani : sahaKatmani);
+    sekil.addTo(tma ? tmaKatmani : sporMu(s) ? sporKatmani : egt ? egitimKatmani : sahaKatmani);
     const m = s.d ? L.latLng(s.d[0], s.d[1]) : sekil.getBounds().getCenter();
     // TMA'lar geniş olduğundan haritaya dokunmayı engellemesin diye bilgi penceresi yalnızca etiketten açılır
     const et = L.marker(m, { interactive: tma, keyboard: false, icon: L.divIcon({ className: 'saha-ikon' + (tma ? ' tik' : ''), iconSize: [0, 0], html: `<span class="saha-et" style="color:${tur.renk}">${s.e || s.k.slice(2)}</span>` }) });
@@ -1817,7 +1819,7 @@ function sahaCiz() {
       : { color: stil.color, weight: stil.weight, opacity: stil.opacity, fillColor: stil.fillColor, fillOpacity: stil.fillOpacity });
     (tma ? et : sekil).on('popupopen', () => { vurgula(true); if (sekil.bringToFront && !tma) sekil.bringToFront(); });
     (tma ? et : sekil).on('popupclose', () => vurgula(false));
-    et.addTo(tma ? tmaEtiketKatmani : egt ? egitimEtiketKatmani : sahaEtiketKatmani);
+    et.addTo(tma ? tmaEtiketKatmani : sporMu(s) ? sporEtiketKatmani : egt ? egitimEtiketKatmani : sahaEtiketKatmani);
   });
 }
 function sahaEtiketGuncelle() { const m = document.getElementById('map'); m.classList.toggle('saha-etiketsiz', map.getZoom() < 9); m.classList.toggle('tma-etiketsiz', map.getZoom() < 6); }
@@ -1826,6 +1828,7 @@ function sahaKatmanDurumu() {
   ayarla(sahaAcik, sahaKatmani, sahaEtiketKatmani);
   ayarla(tmaAcik, tmaKatmani, tmaEtiketKatmani);
   ayarla(egitimAcik, egitimKatmani, egitimEtiketKatmani);
+  ayarla(sporAcik, sporKatmani, sporEtiketKatmani);
 }
 async function sahaVeriYukle() {
   if (sahaVeri || sahaYukleniyor) return;
@@ -1877,6 +1880,7 @@ function ekKatmanCiz() {
   dugme('TMA / MTMA', 'TMA', '#38bdf8', tmaAcik, () => { tmaAcik = !tmaAcik; depoYaz('harita.tma', tmaAcik ? '1' : '0'); sahaKatmanDurumu(); return tmaAcik; });
   dugme('Yasak/tahditli/tehlikeli/tatbikat sahaları', 'P/R/D', '#ef4444', sahaAcik, () => { sahaAcik = !sahaAcik; depoYaz('harita.sahalar', sahaAcik ? '1' : '0'); sahaKatmanDurumu(); return sahaAcik; });
   dugme('Sivil eğitim/çalışma sahaları', 'EĞT', '#f472b6', egitimAcik, () => { egitimAcik = !egitimAcik; depoYaz('harita.egitim', egitimAcik ? '1' : '0'); sahaKatmanDurumu(); return egitimAcik; });
+  dugme('Havacılık sporları ve İHA sahaları (balon, yamaç paraşütü, model uçak, parasailing, sportif uçuş, İHA)', 'SPOR', '#818cf8', sporAcik, () => { sporAcik = !sporAcik; depoYaz('harita.spor', sporAcik ? '1' : '0'); sahaKatmanDurumu(); return sporAcik; });
   dugme('CTR alanlarım', 'CTR', '#d946ef', ctrAcik, () => { ctrAcik = !ctrAcik; depoYaz('harita.ctr', ctrAcik ? '1' : '0'); haKatmanDurumu(); return ctrAcik; });
 }
 ekKatmanCiz();
