@@ -381,8 +381,8 @@
     body[data-mod="rota"] .rota-eylemler { gap: 4px; margin-top: 5px; }
     body[data-mod="rota"] .rota-ozet { padding-bottom: 3px; }
   }
-  .wp-pin { width: 28px; height: 28px; border-radius: 50%; background: var(--rota); color: #0b1220; font: 800 13px/24px var(--yazi-tipi); text-align: center; border: 2px solid #fff; box-shadow: 0 2px 6px rgba(0,0,0,.55); }
-  .wp-pin.sec { transform: scale(1.2); box-shadow: 0 0 0 4px color-mix(in srgb, var(--rota) 45%, transparent), 0 2px 6px rgba(0,0,0,.55); }
+  .wp-pin { width: 17px; height: 17px; box-sizing: border-box; border-radius: 50%; background: var(--rota); color: #0b1220; font: 800 9.5px/14px var(--yazi-tipi); text-align: center; border: 1.5px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.55); }
+  .wp-pin.sec { transform: scale(1.25); box-shadow: 0 0 0 3px color-mix(in srgb, var(--rota) 45%, transparent), 0 1px 3px rgba(0,0,0,.55); }
   .bacak-etiket, .mesafe {
     position: absolute; transform: translate(-50%, -50%); white-space: nowrap; pointer-events: none;
     background: var(--yuzey); color: var(--yazi); border: 1px solid var(--cizgi); border-radius: 11px;
@@ -413,20 +413,26 @@
   /* Pencereler */
   dialog { border: 1px solid var(--cizgi); border-radius: 22px; background: var(--yuzey); color: var(--yazi); padding: 0; width: min(440px, calc(100% - 24px)); max-height: calc(100% - 24px); max-height: calc(100dvh - 24px); box-shadow: var(--golge); }
   dialog::backdrop { background: rgba(0, 0, 0, .6); }
-  #profDlg { position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 2000; width: 100%; max-width: 640px; margin: 0 auto; border-radius: 22px 22px 0 0; border-bottom: 0; }
-  .prof { padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px)); }
-  .prof-ust { display: flex; align-items: center; justify-content: space-between; font-size: 16px; }
-  .prof-ozet { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin: 6px 0 4px; font: 700 12.5px/1.25 var(--mono); color: var(--rota); }
-  .prof-ozet span { display: block; font: 800 9.5px var(--yazi-tipi); letter-spacing: .1em; text-transform: uppercase; color: var(--yazi-soluk); }
-  #profCv { display: block; width: 100%; height: 190px; touch-action: none; border-radius: 12px; background: var(--ic); cursor: crosshair; }
-  .prof-oku { margin-top: 6px; min-height: 34px; line-height: 1.35; font: 700 13px var(--mono); color: var(--yazi); }
-  .prof-irtifa { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-size: 12px; font-weight: 700; color: var(--yazi-soluk); }
-  .prof-irtifa input { width: 96px; padding: 6px 8px; border: 1px solid var(--cizgi); border-radius: 10px; background: var(--ic); font-size: 16px; color: var(--yazi); }
+  #profDlg { background: color-mix(in srgb, var(--cam) 45%, transparent); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); border: 1px solid color-mix(in srgb, var(--cizgi) 70%, transparent); text-shadow: 0 0 3px var(--gece-1); position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 2000; width: 100%; max-width: 640px; margin: 0 auto; border-radius: 22px 22px 0 0; border-bottom: 0; }
+  .prof { padding: 6px 12px calc(8px + env(safe-area-inset-bottom, 0px)); }
+  .prof-ust { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--yazi-soluk); }
+  .prof-ust .mini-btn { width: 30px; height: 30px; }
+  .prof-ust .mini-btn .ik svg { width: 15px; height: 15px; }
+  .prof-ozet { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 2px 0 2px; font: 700 10.5px/1.2 var(--mono); color: var(--rota); }
+  .prof-ozet span { display: block; font: 800 8px var(--yazi-tipi); letter-spacing: .1em; text-transform: uppercase; color: var(--yazi-soluk); }
+  #profCv { display: block; width: 100%; height: 130px; touch-action: none; border-radius: 10px; background: transparent; cursor: crosshair; }
+  .prof-oku { margin-top: 3px; min-height: 28px; line-height: 1.3; font: 700 10.5px var(--mono); color: var(--yazi); }
+  .prof-irtifa { display: flex; align-items: center; gap: 6px; margin-top: 3px; font-size: 10.5px; font-weight: 700; color: var(--yazi-soluk); }
+  .prof-irtifa input { width: 76px; padding: 3px 7px; border: 1px solid var(--cizgi); border-radius: 8px; background: color-mix(in srgb, var(--ic) 55%, transparent); font-size: 16px; color: var(--yazi); }
+  .prof-bilgi { margin-top: 3px; } .prof-bilgi summary { font-size: 10px; color: var(--yazi-soluk); cursor: pointer; }
   .saha-ikon { pointer-events: none; }
   .saha-ikon.tik .saha-et { pointer-events: auto; cursor: pointer; padding: 8px 10px; }
   .saha-et { position: absolute; transform: translate(-50%, -50%); font: 800 9px/1 var(--mono); white-space: nowrap; text-shadow: 0 0 2px #000, 0 0 3px #000; }
   #map.saha-etiketsiz .saha-ikon:not(.tik) { display: none; }
   #map.tma-etiketsiz .saha-ikon.tik { display: none; }
+  body.prof-acik .sheet { visibility: hidden; }   /* profil açıkken alttaki panel arkadan karışmasın */
+  .prof-ok { background: none; border: 0; filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
+  .prof-ok svg { display: block; }
   .tepe-dag { position: absolute; left: -8px; top: -9px; filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
   .tepe-yazi { position: absolute; left: 0; top: -23px; transform: translateX(-50%); font: 800 9px/1 var(--yazi-tipi); white-space: nowrap; color: var(--yazi); text-shadow: 0 0 2px var(--yuzey), 0 0 3px var(--yuzey), 0 0 4px var(--yuzey); }
   .prof-not { margin: 6px 0 0; font-size: 10.5px; line-height: 1.35; color: var(--yazi-soluk); }
@@ -613,12 +619,12 @@
 
 <dialog id="profDlg" aria-labelledby="profBaslik">
   <div class="prof">
-    <div class="prof-ust"><b id="profBaslik">Yükselti profili</b><button type="button" class="mini-btn" id="profKapat" aria-label="Kapat"><i class="ik" data-ik="kapat"></i></button></div>
+    <div class="prof-ust"><span id="profBaslik">Yükselti profili</span><button type="button" class="mini-btn" id="profKapat" aria-label="Kapat"><i class="ik" data-ik="kapat"></i></button></div>
     <div class="prof-ozet" id="profOzet"></div>
     <canvas id="profCv" aria-label="Rota boyunca arazi yüksekliği"></canvas>
     <div class="prof-oku" id="profOku">Grafiğe dokunup sürükleyin: harita üzerinde o nokta gösterilir.</div>
     <label class="prof-irtifa">Uçuş irtifası <input id="profIrtifa" type="number" inputmode="numeric" min="0" max="60000" step="100" placeholder="ft"> <i>ft</i></label>
-    <p class="prof-not" id="profNot"><b style="color:#eb6450">Kırmızı alan</b>: rotanın her iki yanında 5 NM içindeki en yüksek arazi (1,25 NM aralıklı hatlardan örneklenir, en yüksek 6 tepenin çevresi 0,25 NM aralıkla yeniden taranır). Dağ simgesi: o yüksekliğin gerçek konumu. Arazi yüksekliği: Open-Meteo / Copernicus DEM (≈90 m çözünürlük). Planlama için gösterge amaçlıdır; uçuş güvenliği için resmî harita ve AIP kullanın.</p>
+    <details class="prof-bilgi"><summary>Bilgi</summary><p class="prof-not" id="profNot"><b style="color:#eb6450">Kırmızı alan</b>: rotanın her iki yanında 5 NM içindeki en yüksek arazi (1,25 NM aralıklı hatlardan örneklenir, en yüksek 6 tepenin çevresi 0,25 NM aralıkla yeniden taranır). Dağ simgesi: o yüksekliğin gerçek konumu. Arazi yüksekliği: Open-Meteo / Copernicus DEM (≈90 m çözünürlük). Planlama için gösterge amaçlıdır; uçuş güvenliği için resmî harita ve AIP kullanın.</p></details>
   </div>
 </dialog>
 
@@ -2214,7 +2220,7 @@ function rotaMarkerleriKur() {
   rotaMarkerKatmani.clearLayers();
   rota.noktalar.forEach((p, i) => {
     const m = L.marker([p.lat, p.lon], {
-      icon: L.divIcon({ className: 'wp-ikon', html: `<div class="wp-pin${i === rotaSecili ? ' sec' : ''}">${i + 1}</div>`, iconSize: [28, 28], iconAnchor: [14, 14] }),
+      icon: L.divIcon({ className: 'wp-ikon', html: `<div class="wp-pin${i === rotaSecili ? ' sec' : ''}">${i + 1}</div>`, iconSize: [17, 17], iconAnchor: [8, 8] }),
       draggable: mod === 'rota', keyboard: false, zIndexOffset: 300
     });
     m.on('click', () => rotaSec(i, false));
@@ -2528,8 +2534,11 @@ function profilSec(clientX) {
   $('profOku').innerHTML = `${nmMetni(x.d / NM)} · eksen ${it.ft}<br>koridor maks ${ik.ft} / ${ik.m}${ek}`;
   profKatman.clearLayers();
   const ll = L.latLng(x.lat, x.lon);
-  L.circleMarker(ll, { radius: 15, color: 'transparent', weight: 0, fillColor: '#fff', fillOpacity: .25, interactive: false }).addTo(profKatman);
-  L.circleMarker(ll, { radius: 8, color: '#fff', weight: 3, fillColor: cssDegisken('--rota') || '#ffc857', fillOpacity: 1, interactive: false }).addTo(profKatman);
+  // yeşil ok: profilde gidilen yöne (rota boyunca ilerleme yönüne) bakar
+  const a = v.s[Math.max(0, en - 2)], b = v.s[Math.min(v.s.length - 1, en + 2)];
+  const yon = (a === b) ? 0 : azimutDer([a.lat, a.lon], [b.lat, b.lon]);
+  L.marker(ll, { interactive: false, keyboard: false, zIndexOffset: 900, icon: L.divIcon({ className: 'prof-ok', iconSize: [18, 18], iconAnchor: [9, 9],
+    html: `<svg viewBox="0 0 24 24" width="18" height="18" style="transform:rotate(${yon.toFixed(0)}deg)"><path d="M12 2.5l7 18-7-4.5-7 4.5z" fill="#22c55e" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>` }) }).addTo(profKatman);
   profGorunur(ll);
   profilCiz();
 }
@@ -2551,14 +2560,14 @@ profCv.addEventListener('pointermove', e => { if (profSurukle) profilSec(e.clien
 $('profIrtifa').addEventListener('input', () => { depoYaz('harita.profIrtifa', $('profIrtifa').value); if (profSecIdx >= 0) profilSec(profCv.getBoundingClientRect().left + 40 + (profCv.clientWidth - 48) * (profVeri.s[profSecIdx].d / profVeri.toplam)); else profilCiz(); });
 function profilKapat() { profKatman.clearLayers(); profTepeKatman.clearLayers(); profSecIdx = -1; if (profDlg.open) profDlg.close(); }
 $('profKapat').addEventListener('click', profilKapat);
-profDlg.addEventListener('close', () => { profKatman.clearLayers(); profTepeKatman.clearLayers(); });
+profDlg.addEventListener('close', () => { document.body.classList.remove('prof-acik'); profKatman.clearLayers(); profTepeKatman.clearLayers(); });
 window.addEventListener('resize', () => { if (profDlg.open) profilCiz(); });
 $('rotaProfil').addEventListener('click', async () => {
   if (rota.noktalar.length < 2) { toast('Profil için en az 2 nokta ekleyin'); return; }
   $('profIrtifa').value = depoOku('harita.profIrtifa') || '';
   profVeri = null; profSecIdx = -1; profKatman.clearLayers();
   $('profOzet').textContent = ''; $('profOku').textContent = 'Yükselti verisi alınıyor…';
-  profDlg.show();   // modal değil: profil açıkken harita gezilebilir
+  profDlg.show(); document.body.classList.add('prof-acik');   // modal değil: profil açıkken harita gezilebilir
   profilCiz0();
   try {
     profVeri = await profilHazirla();
