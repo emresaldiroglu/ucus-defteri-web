@@ -192,7 +192,7 @@
   .mesafe.olc { flex-direction: row; gap: 4px; align-items: baseline; padding: 1px 6px; font-size: 10px; line-height: 12px; background: color-mix(in srgb, var(--cam) 40%, transparent); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); border-color: transparent; box-shadow: none; text-shadow: 0 0 3px var(--yuzey); }
   .mesafe.olc .m-der { font-size: 10px; }
   .mesafe.olc-nm { background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; padding: 0 4px; z-index: 5; }
-  .mesafe.olc-nm .m-nm { color: #ffd60a; font-weight: 800; font-size: 13px; -webkit-text-stroke: 3px #000; paint-order: stroke fill; text-shadow: 0 0 2px #000, 0 0 2px #000; }
+  .mesafe.olc-nm .m-nm { color: #ffd60a; font-weight: 800; font-size: 10.5px; -webkit-text-stroke: 2.5px #000; paint-order: stroke fill; text-shadow: 0 0 2px #000, 0 0 2px #000; }
   .mesafe.olc .m-der::before { content: '/ '; color: var(--yazi-soluk); }
   .o-yon { color: var(--yazi); }
   .o-ust { color: var(--yazi-soluk); font-size: 8.5px; line-height: 11px; letter-spacing: .06em; }
@@ -1348,7 +1348,7 @@ function mesafeGuncelle() {
 
 // ---------- Kendi konumum ----------
 let meMarker = null, firstFix = true;
-// Telefonun baktığı yönü gösteren ok (pusula). iOS'ta izin ilk dokunuşta istenir.
+// Telefonun baktığı yönü gösteren ok (pusula). iOS'ta izin yalnızca konum düğmesine basılınca istenir (her sayfa açılışında bir kez).
 let yonOk = null, yonDerece = null, yonKaynak = null;
 function yonOkGuncelle() {
   if (!lastFix || yonDerece === null) { if (yonOk && map.hasLayer(yonOk)) map.removeLayer(yonOk); return; }
@@ -1381,7 +1381,7 @@ function pusulaOlayi(e) {
   else if (e.absolute === true && typeof e.alpha === 'number') h = 360 - e.alpha;      // Android: mutlak yön
   if (h !== null) yonAyarla(h + ekranAcisi(), 'pusula');
 }
-// Dinleyiciler baştan eklenir (izin yoksa olay gelmez, zararı yok); iOS'ta izin ilk dokunuşta istenir.
+// Dinleyiciler baştan eklenir (izin yoksa olay gelmez, zararı yok); iOS'ta izin yalnızca konum düğmesine basılınca istenir (her sayfa açılışında bir kez).
 window.addEventListener('deviceorientationabsolute', pusulaOlayi, true);
 window.addEventListener('deviceorientation', pusulaOlayi, true);
 let pusulaDurum = 'bekliyor', pusulaIstekte = false;
@@ -1391,14 +1391,15 @@ function pusulaIzni(bildir) {
   if (!DO || typeof DO.requestPermission !== 'function') return;
   if (pusulaDurum === 'verildi' || pusulaIstekte) return;
   if (pusulaDurum === 'red' && !bildir) return;
+  try { if (!bildir && localStorage.getItem('pusulaRed') === '1') return; } catch (_) {}
   pusulaIstekte = true;
   DO.requestPermission().then(d => {
     pusulaIstekte = false;
     pusulaDurum = d === 'granted' ? 'verildi' : 'red';
+    try { localStorage.setItem('pusulaRed', d === 'granted' ? '0' : '1'); } catch (_) {}
     if (d !== 'granted' && bildir) toast('Pusula izni verilmedi. Ayarlar > Safari > Gelişmiş > Hareket ve yön erişimi, sonra sayfayı yenileyin');
   }).catch(() => { pusulaIstekte = false; if (bildir) toast('Pusula izni istenemedi'); });
 }
-['click', 'touchend'].forEach(o => document.addEventListener(o, () => pusulaIzni(false), { capture: true }));
 function onPos(pos) {
   const { latitude, longitude, altitude, accuracy, heading, speed } = pos.coords;
   lastFix = { lat: latitude, lon: longitude };
@@ -1904,12 +1905,12 @@ function olcumCiz(a, b, yeniden, canli) {
   let aci = Math.atan2(dy, dx) * 180 / Math.PI;
   if (aci > 90) aci -= 180; else if (aci < -90) aci += 180;
   const yaz = (nokta2, html, sinif, alta) => L.marker(map.containerPointToLatLng(nokta2), { interactive: false, keyboard: false, zIndexOffset: 1000,
-    icon: L.divIcon({ className: 'mesafe-ikon', html: `<span class="mesafe olc ${sinif}" style="transform:rotate(${aci.toFixed(1)}deg) translate(-50%,${alta ? '7px' : 'calc(-100% - 7px)'});transform-origin:0 0">${html}</span>`, iconSize: [0, 0] }) }).addTo(olcumKatmani);
+    icon: L.divIcon({ className: 'mesafe-ikon', html: `<span class="mesafe olc ${sinif}" style="transform:rotate(${aci.toFixed(1)}deg) translate(-50%,${alta === 'yuksek' ? 'calc(-100% - 22px)' : alta ? '7px' : 'calc(-100% - 7px)'});transform-origin:0 0">${html}</span>`, iconSize: [0, 0] }) }).addTo(olcumKatmani);
   const d = Math.min(52, uz * 0.3);
   // Her kutuda başlıktaki yöne giden açı ve ters yöndeki radyal (R-); A kutusu çizginin üstünde, B kutusu altında
   yaz(L.point(pa.x + ux * d, pa.y + uy * d), `<span class="o-ust">A→B</span><span class="o-yon">${yonMetni(ab.az1)}</span><span class="m-der">R-${yonMetni(ba.az1)}</span>`, 'olc-a', false);
   yaz(L.point(pb.x - ux * d, pb.y - uy * d), `<span class="o-ust">B→A</span><span class="o-yon">${yonMetni(ba.az1)}</span><span class="m-der">R-${yonMetni(ab.az1)}</span>`, 'olc-b', true);
-  yaz(L.point((pa.x + pb.x) / 2, (pa.y + pb.y) / 2), `<span class="m-nm">${nmMetni(nm)}</span>`, 'olc-nm', false);
+  yaz(L.point((pa.x + pb.x) / 2, (pa.y + pb.y) / 2), `<span class="m-nm">${nmMetni(nm)}</span>`, 'olc-nm', uz < 190 ? 'yuksek' : false);
   if (!yeniden) olcumZamani = Date.now();
 }
 function olcumCanliGuncelle() {
