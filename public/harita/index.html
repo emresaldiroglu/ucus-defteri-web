@@ -285,6 +285,23 @@
   .satir .ik { color: var(--rota); }
   .filtre { display: block; width: 100%; margin: 0 0 6px; padding: 11px 14px; border: 1px solid var(--cizgi); border-radius: 14px; background: var(--ic); font-size: 16px; }
 
+  /* Kayıtlı noktalar/rotalar penceresi: saydam, küçük yazı, iki sekmede de aynı yükseklik (3 satır görünür) */
+  body[data-mod="liste"] .sheet.glass { background: color-mix(in srgb, var(--cam) 40%, transparent); border: 1px solid color-mix(in srgb, var(--cizgi) 70%, transparent); box-shadow: var(--golge); text-shadow: 0 0 3px var(--gece-1); }
+  body[data-mod="liste"] .sheet { position: absolute; left: 8px; right: 8px; bottom: 8px; margin-top: 0; border-radius: 18px; border-bottom: 1px solid var(--cizgi); max-height: none; }
+  body[data-mod="liste"] .sag { bottom: calc(var(--sheet-h, 0px) + 16px); }
+  body[data-mod="liste"] #toast { bottom: calc(var(--sheet-h, 0px) + 20px); max-width: calc(100% - 90px); }
+  body[data-mod="liste"] .leaflet-bottom { margin-bottom: calc(var(--sheet-h, 0px) + 12px); }
+  body[data-mod="liste"] .liste-icerik { height: calc(var(--liste-satir, 61px) * 3 + 46px); }
+  body[data-mod="liste"] .sekmeler button { font-size: 12.5px; padding: 7px 6px; }
+  body[data-mod="liste"] .mini-link { font-size: 12px; }
+  body[data-mod="liste"] .say { font-size: 10.5px; }
+  body[data-mod="liste"] .satir { padding: 8px 2px; gap: 10px; min-height: var(--liste-satir, 61px); box-sizing: border-box; }
+  body[data-mod="liste"] .satir b { font-size: 13px; }
+  body[data-mod="liste"] .satir small { font-size: 10px; }
+  body[data-mod="liste"] .satir-kap { min-height: var(--liste-satir, 61px); }
+  body[data-mod="liste"] .mesaj { font-size: 12px; }
+  body[data-mod="liste"] .filtre { font-size: 14px; padding: 8px 12px; height: 40px; box-sizing: border-box; margin-bottom: 6px; background: color-mix(in srgb, var(--ic) 60%, transparent); }
+
   /* Rota düzenleyici */
   .rota-ad { flex: 1; min-width: 0; height: 44px; padding: 0 14px; border: 1px solid var(--cizgi); border-radius: 14px; background: var(--ic); font-size: 16px; font-weight: 700; }
   .rota-ozet { display: grid; grid-template-columns: 1fr 1fr 1.1fr; gap: 10px; align-items: end; padding: 4px 0 12px; flex: none; }
