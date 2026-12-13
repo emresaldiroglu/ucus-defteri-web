@@ -1932,8 +1932,7 @@ function ekKatmanCiz() {
   dugme('Havaalanları (ICAO)', 'LT', HA_RENK.tarifeli, haAcik, () => { haAcik = !haAcik; depoYaz('harita.havaalani', haAcik ? '1' : '0'); haKatmanDurumu(); return haAcik; });
   dugme('TMA / MTMA', 'TMA', '#22c55e', tmaAcik, () => { tmaAcik = !tmaAcik; depoYaz('harita.tma', tmaAcik ? '1' : '0'); sahaKatmanDurumu(); return tmaAcik; });
   dugme('Yasak/tahditli/tehlikeli/tatbikat sahaları', 'P/R/D', '#ef4444', sahaAcik, () => { sahaAcik = !sahaAcik; depoYaz('harita.sahalar', sahaAcik ? '1' : '0'); sahaKatmanDurumu(); return sahaAcik; });
-  dugme('Sivil eğitim/çalışma sahaları', 'EĞT', '#14b8a6', egitimAcik, () => { egitimAcik = !egitimAcik; depoYaz('harita.egitim', egitimAcik ? '1' : '0'); sahaKatmanDurumu(); return egitimAcik; });
-  dugme('Havacılık sporları ve İHA sahaları (balon, yamaç paraşütü, model uçak, parasailing, sportif uçuş, İHA)', 'SPOR', '#22d3ee', sporAcik, () => { sporAcik = !sporAcik; depoYaz('harita.spor', sporAcik ? '1' : '0'); sahaKatmanDurumu(); return sporAcik; });
+  dugme('Eğitim ve havacılık sporları: sivil eğitim/çalışma sahaları, balon, yamaç paraşütü, model uçak, parasailing, sportif uçuş, İHA', 'EĞT', '#14b8a6', egitimAcik || sporAcik, () => { const yeni = !(egitimAcik || sporAcik); egitimAcik = sporAcik = yeni; depoYaz('harita.egitim', yeni ? '1' : '0'); depoYaz('harita.spor', yeni ? '1' : '0'); sahaKatmanDurumu(); return yeni; });
   dugme('FIR sınırları (Ankara, İstanbul)', 'FIR', '#94a3b8', firAcik, () => { firAcik = !firAcik; depoYaz('harita.fir', firAcik ? '1' : '0'); sahaKatmanDurumu(); return firAcik; });
   dugme('APP sektörleri (Antalya, Dalaman, Menderes, Milas)', 'APP', '#16a34a', appAcik, () => { appAcik = !appAcik; depoYaz('harita.app', appAcik ? '1' : '0'); sahaKatmanDurumu(); return appAcik; });
   dugme('CTR alanlarım', 'CTR', '#c084fc', ctrAcik, () => { ctrAcik = !ctrAcik; depoYaz('harita.ctr', ctrAcik ? '1' : '0'); haKatmanDurumu(); return ctrAcik; });
