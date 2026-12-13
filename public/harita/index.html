@@ -1080,7 +1080,9 @@ function temaUygula(ad, kaydet) {
 // Tema seçici yok: harita, uçuş defterinde seçili temayı (logbookTema) kullanır
 
 // ---------- Harita ve katmanlar ----------
-const map = L.map('map', { zoomControl: false, attributionControl: false, worldCopyJump: true, maxZoom: 20 }).setView([39.0, 35.0], 6);
+const map = L.map('map', { zoomControl: false, attributionControl: false, worldCopyJump: true, maxZoom: 20, zoomSnap: 0.05 }).setView([39.0, 35.0], 6);
+// Açılışta ölçek çubuğu 3 km göstersin: 3 km ≈ 94 px olacak yakınlaştırma (enleme göre)
+const zoom3km = lat => Math.log2(156543.03 * Math.cos(lat * Math.PI / 180) / (3000 / 94));
 L.control.attribution({ position: 'bottomleft', prefix: false }).addTo(map);
 L.control.scale({ position: 'bottomleft', imperial: false }).addTo(map);
 // Ölçek çubuğu 100 km ve üstüne çıkınca noktalar yalnızca küçük nokta olarak gösterilir
@@ -1421,7 +1423,7 @@ function onPos(pos) {
   mesafeGuncelle();
   if (firstFix) {
     firstFix = false;
-    if (!kullaniciHareketEtti) map.setView(ll, 16);
+    if (!kullaniciHareketEtti) map.setView(ll, zoom3km(latitude));
   } else if (konumKilidi) {
     map.panTo(ll, { animate: true, duration: 0.4, noMoveStart: true });
   }
