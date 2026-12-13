@@ -1719,7 +1719,10 @@ function noktaCiz() {
 // ---------- Havaalanları (ICAO) ve CTR alanları ----------
 const HA_RENK = { tarifeli: '#22d3ee', sivil: '#a78bfa', askeri: '#f59e0b' };
 const haKatmani = L.layerGroup();
-const ctrKatmani = L.layerGroup();
+const ctrKatmani = L.layerGroup(), ctrPolKatmani = L.layerGroup();
+// Dairesel olmayan CTR'ler (AIP koordinatları): Ankara Esenboğa, Etimesgut, Güvercinlik
+const CTR_POLIGON = {"LTAC": [[40.29, 33.01639], [40.20278, 33.17583], [39.91583, 32.89889], [40.02917, 32.76667]], "LTAD": [[40.08472, 32.69556], [40.0, 32.8], [39.81667, 32.66667], [39.88056, 32.50972]], "LTAB": [[39.94528, 32.72167], [39.945, 32.7725], [39.95361, 32.81083], [39.91778, 32.81389], [39.88722, 32.8125], [39.84111, 32.75056], [39.85889, 32.705], [39.88278, 32.68556], [39.90194, 32.68722]]};
+Object.entries(CTR_POLIGON).forEach(([, p]) => L.polygon(p, { color: '#c084fc', weight: 2, dashArray: '7 5', fillColor: '#c084fc', fillOpacity: 0.07, interactive: false }).addTo(ctrPolKatmani));
 let haVeri = null, ctrKayit = {}, haYukleniyor = false;
 let haAcik = depoOku('harita.havaalani') !== '0';
 let ctrAcik = depoOku('harita.ctr') !== '0';
@@ -1759,7 +1762,7 @@ function ctrCiz() {
   if (!haVeri) return;
   haVeri.forEach(h => {
     const nm = ctrKayit[h.k];
-    if (!(nm > 0)) return;
+    if (!(nm > 0) || CTR_POLIGON[h.k]) return;
     L.circle([h.y, h.x], { radius: nm * NM, color: '#c084fc', weight: 2, dashArray: '7 5', fillColor: '#c084fc', fillOpacity: 0.07, interactive: false }).addTo(ctrKatmani);
   });
 }
@@ -1896,7 +1899,7 @@ map.on('zoomend', sahaEtiketGuncelle); sahaEtiketGuncelle();
 
 function haKatmanDurumu() {
   if (haAcik && haVeri) haKatmani.addTo(map); else map.removeLayer(haKatmani);
-  if (ctrAcik) ctrKatmani.addTo(map); else map.removeLayer(ctrKatmani);
+  if (ctrAcik) { ctrKatmani.addTo(map); ctrPolKatmani.addTo(map); } else { map.removeLayer(ctrKatmani); map.removeLayer(ctrPolKatmani); }
 }
 async function haVeriYukle() {
   if (haVeri || haYukleniyor) return;
