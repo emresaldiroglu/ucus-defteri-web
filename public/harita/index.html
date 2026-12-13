@@ -1572,11 +1572,38 @@ function sonucMesaj(metin) {
   k.hidden = false;
   katmanKartKapat();
 }
-async function adresAra(q) {
-  const url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&accept-language=tr&q=' + encodeURIComponent(q);
-  const r = await fetch(url, { headers: { Accept: 'application/json' } });
+async function nominatimAra(q, ek) {
+  const r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=10&addressdetails=0&accept-language=tr&q=' + encodeURIComponent(q) + (ek || ''), { headers: { Accept: 'application/json' } });
   if (!r.ok) throw new Error('http ' + r.status);
-  return r.json();
+  const j = await r.json();
+  return Array.isArray(j) ? j : [];
+}
+// Photon: kısmi/yaklaşık yazımlarda Nominatim'den çok sonuç verir; Nominatim biçimine çevrilir
+async function photonAra(q) {
+  const m = map.getCenter();
+  const r = await fetch('https://photon.komoot.io/api/?limit=10&lang=en&lat=' + m.lat.toFixed(4) + '&lon=' + m.lng.toFixed(4) + '&q=' + encodeURIComponent(q));
+  if (!r.ok) throw new Error('http ' + r.status);
+  const j = await r.json();
+  return (j.features || []).map(f => {
+    const p = f.properties || {}, c = f.geometry && f.geometry.coordinates;
+    if (!c) return null;
+    const ad = p.name || p.street || p.city || q;
+    const alt = [p.street && p.name ? p.street : '', p.district, p.city || p.county, p.state, p.country].filter(Boolean).join(', ');
+    const e = p.extent;   // [batı, kuzey, doğu, güney]
+    return { lat: c[1], lon: c[0], name: p.name, display_name: ad + (alt ? ', ' + alt : ''), boundingbox: e ? [e[3], e[1], e[0], e[2]] : null };
+  }).filter(Boolean);
+}
+async function adresAra(q) {
+  // Önce Türkiye içinde, harita görünümüne yakınlık verilerek; azsa Türkiye dışı ve Photon ile tamamlanır
+  const b = map.getBounds();
+  const vb = `&viewbox=${b.getWest().toFixed(4)},${b.getNorth().toFixed(4)},${b.getEast().toFixed(4)},${b.getSouth().toFixed(4)}`;
+  let liste = [];
+  try { liste = await nominatimAra(q, '&countrycodes=tr' + vb); } catch (e) { /* diğer kaynaklar denenir */ }
+  const ekle = yeni => yeni.forEach(x => { if (!liste.some(y => Math.abs(y.lat - x.lat) < 0.0005 && Math.abs(y.lon - x.lon) < 0.0005)) liste.push(x); });
+  if (liste.length < 4) { try { ekle(await nominatimAra(q, vb)); } catch (e) { /* devam */ } }
+  if (liste.length < 4) { try { ekle(await photonAra(q)); } catch (e) { /* devam */ } }
+  if (!liste.length) throw new Error('kaynak yok');
+  return liste.slice(0, 12);
 }
 $('aramaKutu').addEventListener('input', () => { $('aramaTemizle').hidden = !$('aramaKutu').value; });
 $('aramaTemizle').addEventListener('click', () => { $('aramaKutu').value = ''; $('aramaTemizle').hidden = true; sonuclariGizle(); $('aramaKutu').focus(); });
