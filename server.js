@@ -1851,9 +1851,21 @@ const HaritaCtrSchema = new mongoose.Schema({
 HaritaCtrSchema.index({ userEmail: 1, icao: 1 }, { unique: true });
 const HaritaCtr = mongoose.model('HaritaCtr', HaritaCtrSchema, 'harita_ctr');
 
+// Yönetici hesabın CTR değerleri herkese ortak varsayılan olur; kullanıcının kendi değeri ortak değeri geçersiz kılar
+const HaritaCtrGenel = mongoose.model('HaritaCtrGenel', new mongoose.Schema({
+    icao: { type: String, unique: true },
+    nm: Number,
+    guncelleme: { type: Date, default: Date.now }
+}), 'harita_ctr_genel');
+
 async function haritaCtrYanit(res, email) {
-    const liste = await HaritaCtr.find({ userEmail: email }).limit(HARITA_CTR_LIMITI).lean();
     const ctr = {};
+    (await HaritaCtrGenel.find({}).limit(1000).lean()).forEach(c => { ctr[c.icao] = c.nm; });
+    const liste = await HaritaCtr.find({ userEmail: email }).limit(HARITA_CTR_LIMITI).lean();
+    if (adminMi(email)) {   // yönetici: kendi listesini ortak listeye yansıt (eksikleri tamamlar)
+        const eksik = liste.filter(c => ctr[c.icao] !== c.nm);
+        if (eksik.length) await HaritaCtrGenel.bulkWrite(eksik.map(c => ({ updateOne: { filter: { icao: c.icao }, update: { $set: { nm: c.nm, guncelleme: new Date() } }, upsert: true } })));
+    }
     liste.forEach(c => { ctr[c.icao] = c.nm; });
     res.json({ success: true, ctr });
 }
@@ -1873,11 +1885,13 @@ app.post('/api/harita-ctr-kaydet', oturumGerekli, async (req, res) => {
     try {
         if (bos) {
             await HaritaCtr.deleteOne({ userEmail: req.oturumEmail, icao });
+            if (adminMi(req.oturumEmail)) await HaritaCtrGenel.deleteOne({ icao });
         } else {
             if (await HaritaCtr.countDocuments({ userEmail: req.oturumEmail }) >= HARITA_CTR_LIMITI && !(await HaritaCtr.exists({ userEmail: req.oturumEmail, icao }))) {
                 return res.json({ success: false, message: 'En fazla ' + HARITA_CTR_LIMITI + ' CTR kaydedilebilir.' });
             }
             await HaritaCtr.updateOne({ userEmail: req.oturumEmail, icao }, { $set: { nm: Math.round(nm * 100) / 100, guncelleme: new Date() } }, { upsert: true });
+            if (adminMi(req.oturumEmail)) await HaritaCtrGenel.updateOne({ icao }, { $set: { nm: Math.round(nm * 100) / 100, guncelleme: new Date() } }, { upsert: true });
         }
         await haritaCtrYanit(res, req.oturumEmail);
     } catch (e) { res.json({ success: false, message: 'CTR kaydedilemedi.' }); }
