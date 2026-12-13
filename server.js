@@ -1858,9 +1858,20 @@ const HaritaCtrGenel = mongoose.model('HaritaCtrGenel', new mongoose.Schema({
     guncelleme: { type: Date, default: Date.now }
 }), 'harita_ctr_genel');
 
+// ENR 6.2 haritasındaki dairesel CTR'ler (ctr-varsayilan.json): yalnızca bir kez, mevcut değerlerin üzerine yazmadan eklenir
+(async () => {
+    try {
+        if (await HaritaCtrGenel.exists({ icao: '_tohum' })) return;
+        const v = JSON.parse(fs.readFileSync(path.join(__dirname, 'ctr-varsayilan.json'), 'utf8'));
+        const ops = Object.entries(v).filter(([k, nm]) => /^[A-Z]{4}$/.test(k) && Number(nm) > 0).map(([icao, nm]) => ({ updateOne: { filter: { icao }, update: { $setOnInsert: { nm: Number(nm), guncelleme: new Date() } }, upsert: true } }));
+        if (ops.length) await HaritaCtrGenel.bulkWrite(ops);
+        await HaritaCtrGenel.updateOne({ icao: '_tohum' }, { $set: { nm: 0 } }, { upsert: true });
+    } catch (e) { console.error('CTR varsayılanları eklenemedi:', e.message); }
+})();
+
 async function haritaCtrYanit(res, email) {
     const ctr = {};
-    (await HaritaCtrGenel.find({}).limit(1000).lean()).forEach(c => { ctr[c.icao] = c.nm; });
+    (await HaritaCtrGenel.find({ icao: { $ne: '_tohum' } }).limit(1000).lean()).forEach(c => { ctr[c.icao] = c.nm; });
     const liste = await HaritaCtr.find({ userEmail: email }).limit(HARITA_CTR_LIMITI).lean();
     if (adminMi(email)) {   // yönetici: kendi listesini ortak listeye yansıt (eksikleri tamamlar)
         const eksik = liste.filter(c => ctr[c.icao] !== c.nm);
