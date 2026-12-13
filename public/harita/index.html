@@ -1940,7 +1940,7 @@ function ekKatmanCiz() {
   dugme('Eğitim ve havacılık sporları: sivil eğitim/çalışma sahaları, balon, yamaç paraşütü, model uçak, parasailing, sportif uçuş, İHA', 'EĞT', '#14b8a6', egitimAcik || sporAcik, () => { const yeni = !(egitimAcik || sporAcik); egitimAcik = sporAcik = yeni; depoYaz('harita.egitim', yeni ? '1' : '0'); depoYaz('harita.spor', yeni ? '1' : '0'); sahaKatmanDurumu(); return yeni; });
   dugme('FIR sınırları (Ankara, İstanbul)', 'FIR', '#94a3b8', firAcik, () => { firAcik = !firAcik; depoYaz('harita.fir', firAcik ? '1' : '0'); sahaKatmanDurumu(); return firAcik; });
   dugme('APP sektörleri (Antalya, Dalaman, Menderes, Milas)', 'APP', '#16a34a', appAcik, () => { appAcik = !appAcik; depoYaz('harita.app', appAcik ? '1' : '0'); sahaKatmanDurumu(); return appAcik; });
-  dugme('VFR noktaları ve rotaları (İzmir)', 'VFR', '#facc15', vfrAcik, () => { vfrAcik = !vfrAcik; depoYaz('harita.vfr', vfrAcik ? '1' : '0'); vfrKatmanDurumu(); return vfrAcik; });
+  dugme('VFR noktaları (İzmir, Aydın Çıldır)', 'VFR', '#facc15', vfrAcik, () => { vfrAcik = !vfrAcik; depoYaz('harita.vfr', vfrAcik ? '1' : '0'); vfrKatmanDurumu(); return vfrAcik; });
   dugme('CTR alanlarım', 'CTR', '#c084fc', ctrAcik, () => { ctrAcik = !ctrAcik; depoYaz('harita.ctr', ctrAcik ? '1' : '0'); haKatmanDurumu(); return ctrAcik; });
 }
 ekKatmanCiz();
@@ -1948,7 +1948,7 @@ haVeriYukle();
 ctrYukle();
 sahaVeriYukle();
 
-// ---------- VFR noktaları ve rotaları (AIP AD 2 VFR haritaları) ----------
+// ---------- VFR noktaları (AIP AD 2 VFR haritaları) ----------
 const VFR_YILDIZ = '<svg viewBox="0 0 24 24"><path d="M12 1.8l3 6.9 7.5.7-5.7 5 1.7 7.4L12 17.8 5.5 21.8l1.7-7.4-5.7-5 7.5-.7z" fill="#1d4ed8" stroke="#facc15" stroke-width="2.6" stroke-linejoin="round"/></svg>';
 function vfrPopup(baslik, satirlar) {
   const kap = el('div', { className: 'pp' });
@@ -1963,16 +1963,6 @@ async function vfrYukle() {
     const r = await fetch('/harita/vfr.json');
     if (!r.ok) throw new Error('http ' + r.status);
     const j = await r.json();
-    const nk = {};
-    (j.noktalar || []).forEach(n => { nk[n.k] = n; });
-    (j.rotalar || []).forEach(ro => {
-      const yol = ro.p.map(a => nk[a] && nk[a].p).filter(Boolean);
-      if (yol.length < 2) return;
-      const hat = L.polyline(yol, { color: '#2563eb', weight: 2.2, opacity: .9, dashArray: '8 5' }).addTo(vfrKatmani);
-      hat.bindPopup(() => vfrPopup('VFR rota ' + ro.ad, [['Havaalanı', ro.ap], ['Noktalar', ro.p.join(' → ')]]), { maxWidth: 260 });
-      hat.on('popupopen', () => hat.setStyle({ color: '#facc15', weight: 3.5 }));
-      hat.on('popupclose', () => hat.setStyle({ color: '#2563eb', weight: 2.2 }));
-    });
     (j.noktalar || []).forEach(n => {
       const m = L.marker(n.p, { keyboard: false, icon: L.divIcon({ className: 'vfr-ikon', iconSize: [0, 0], html: `<div class="vfr-nk">${VFR_YILDIZ}<span>${n.k}</span></div>` }) });
       m.bindPopup(() => vfrPopup('VFR noktası ' + n.k, [['Havaalanı', n.ap], ['Enlem', dms(n.p[0], 'N', 'S')], ['Boylam', dms(n.p[1], 'E', 'W')]]), { maxWidth: 240 });
