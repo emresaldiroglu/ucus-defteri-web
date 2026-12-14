@@ -98,6 +98,8 @@ async function oturumGerekli(req, res, next) {
     next();
 }
 
+// NOTAM KML yüklemesi büyük olabilir: bu yola özel sınır, genel (küçük) sınırdan önce uygulanır
+app.use('/api/harita-notam-yukle', bodyParser.json({ limit: '12mb' }));
 app.use(bodyParser.urlencoded({ extended: true }));
 app.use(bodyParser.json());
 // Panel dosyaları public/ içinde aranır; bulunamazsa proje kökünde de aranır.
@@ -246,6 +248,7 @@ const YENILIKLER = [
         '📍 Kendi noktalarını şekil, renk ve boyut seçerek kaydedebilirsin. Noktaları gruplara ayırabilirsin: basılı tutup grup başlığına sürükleyerek taşırsın, "+ Grup ekle" ile yeni grup açarsın, kalem ve çöp kutusuyla grubu düzenler ya da silersin (noktalarla birlikte veya yalnızca grubu). Göz simgesiyle bir grubu haritada gizlersin.',
         '🧭 Rota: noktaları artı işaretiyle ya da rota adının altındaki arama kutusuyla (havaalanı ICAO/ad, VFR noktası, kayıtlı noktalar) tek dokunuşla ekleyip mesafe ve süreyi görürsün. Yeni "Rüzgâr ve yakıt" bölümüyle rüzgâra göre yer hızı, uçulacak yön (HDG), süre ve yakıt/rezerv hesaplanır. Rota boyunca yükselti profili ve ±5 NM koridor da var.',
         '🛩️ Hava sahaları: P/R/D, TMA, eğitim (EĞT), FIR, APP sektörleri, CTR ve VFR noktaları ayrı katmanlar olarak açılıp kapanır; renkler AIP haritasındaki göstergeye göre. Üst üste binen sahalarda ismine dokunduğun sahanın bilgisi açılır.',
+        '📡 NOTAM katmanı (NTM düğmesi): yönetici hesabın yüklediği NOTAM alanları haritada renkli çizilir; dokununca numara, geçerlilik, taban/tavan ve metin açılır. Süresi dolanlar otomatik gizlenir. Veri anlık görüntüdür, resmî NOTAM değildir; uçuştan önce AIS\'ten doğrula.',
         '➕ Havaalanı, VFR noktası ve kayıtlı nokta pencerelerinde "Rotaya ekle" artık yeşil bir simge düğmesi; VFR noktalarında da çıkıyor. Havaalanı penceresindeki CTR yarıçapı kutusu kaldırıldı, CTR\'ler haritada hazır çiziliyor.',
         '✈️ Havaalanları uçak simgesiyle gösterilir: askeri olanlar yeşil, diğerleri turkuaz.'
     ]},
@@ -344,6 +347,7 @@ const KILAVUZ = [
         { b: 'Noktaları gruplama', y: true, m: 'Kayıt listesinde noktalar gruplar altında görünür. Kayıt penceresindeki "Grup" listesinden grup seçer ya da "Yeni…" ile yeni grup açarsın. Listede "+ Grup ekle" boş grup açar. Bir noktaya yarım saniye basılı tutup grup başlığının üstüne sürükleyip bırakırsan o gruba geçer; "Grupsuz" başlığına bırakırsan gruptan çıkar. Başlıktaki kalemle grubun adını değiştirir, çöp kutusuyla silersin: silerken noktalarla birlikte ya da yalnızca grubu silmeyi seçersin. Göz simgesi grubun noktalarını haritada gizler. Boş gruplar yalnızca bu cihazda tutulur.' },
         { b: 'Rota, rüzgâr ve yakıt', y: true, m: 'Rota düğmesiyle rota oluşturursun. Nokta eklemek için artı işaretini istediğin yere getirip yeşil düğmeye basabilir ya da rota adının altındaki "Nokta ara ve ekle" kutusuna ICAO kodu, havaalanı adı, VFR noktası ya da kayıtlı nokta adı yazıp sonuca dokunabilirsin (Enter ilk sonucu ekler). Rotada toplam mesafe, süre ve her bacağın kerteriz/mesafesi görünür. "Rüzgâr ve yakıt" bölümüne rüzgârın geldiği gerçek yönü, rüzgâr hızını, saatlik yakıt tüketimini ve rezerv süresini girersen her bacak için yer hızı (GS), uçulacak yön (HDG) ve süre, toplamda yakıt ve rezerv hesaplanır. Hız alanı gerçek hava hızıdır (TAS). Rüzgâr tek değerdir, tüm rotada aynı kabul edilir ve yön gerçek kuzeye göredir. Dağ simgesi rota boyunca yükselti profilini, koridor düğmesi ±5 NM şeridi gösterir.' },
         { b: 'Hava sahası katmanları', y: true, m: 'Katman düğmesinden (üstte) harita türünü ve ek katmanları seçersin: LT (havaalanları), TMA, P/R/D, EĞT (eğitim ve spor sahaları), FIR, APP, VFR ve CTR. Renkler AIP haritasındaki göstergeye uyar. Bir sahaya ya da ismine dokununca bilgi penceresi açılır; üst üste binen sahalarda ismine dokunduğun sahanın bilgisi gelir. VFR katmanı, AIP VFR haritalarındaki zorunlu bildirim noktalarını yıldız olarak gösterir (şu an eklenen havaalanları için).' },
+        { b: 'NOTAM katmanı', y: true, m: 'Katman düğmelerindeki NTM, yönetici hesabın yüklediği NOTAM alanlarını gösterir: eğitim (koyu gri), yasak/tahditli (kırmızı), paramotor-balon-havacılık sporu (turkuaz), fotoğraf/keşif (turuncu) ve diğer (mavi). Bir alana dokununca NOTAM numarası, geçerlilik aralığı (UTC), taban/tavan ve tam metin açılır. Yalnızca şu an yürürlükte olanlar çizilir. Veri bir dosyadan alınmış anlık görüntüdür; yüklenme tarihi pencerede yazar. Resmî NOTAM değildir, uçuştan önce AIS\'ten doğrula. Yönetici hesapta ⬆ düğmesiyle yeni KML dosyası yüklenir.' },
         { b: 'Havaalanı simgeleri', m: 'Havaalanları uçak simgesiyle gösterilir: askeri olanlar yeşil, diğerleri turkuaz. CTR katmanı açıkken CTR sınırları da çizilir; havaalanı penceresinde CTR yarıçapı girişi yoktur, CTR\'ler hazır gelir.' }
     ]}
 ];
@@ -1924,6 +1928,59 @@ async function haritaCtrYanit(res, email) {
 app.get('/api/harita-ctr', oturumGerekli, async (req, res) => {
     try { await haritaCtrYanit(res, req.oturumEmail); }
     catch (e) { res.json({ success: false, message: 'CTR bilgileri alınamadı.' }); }
+});
+
+// NOTAM alanları: yönetici hesap KML'den okunan alanları yükler, tüm giriş yapmış kullanıcılar görür (anlık görüntü; resmî NOTAM değildir)
+const HaritaNotam = mongoose.model('HaritaNotam', new mongoose.Schema({
+    anahtar: { type: String, unique: true },
+    kaynak: String, yukleyen: String, yuklenme: Date,
+    veri: mongoose.Schema.Types.Mixed
+}), 'harita_notam');
+const NOTAM_SINIFLARI = ['PDR', 'EGT', 'ASD', 'FOTO', 'DIGER'];
+function haritaNotamTemizle(liste) {
+    if (!Array.isArray(liste) || liste.length > 3000) return null;
+    const sayi = (v, en, cok) => { v = Number(v); return Number.isFinite(v) && v >= en && v <= cok ? Math.round(v * 1e5) / 1e5 : null; };
+    const zaman = v => (typeof v === 'string' && /^(\d{10}|PERM)$/.test(v)) ? v : '';
+    const temiz = [];
+    for (const n of liste) {
+        if (!n || typeof n !== 'object' || !Array.isArray(n.g) || n.g.length === 0 || n.g.length > 200) continue;
+        const halkalar = [];
+        for (const h of n.g) {
+            if (!Array.isArray(h) || h.length < 3 || h.length > 400) continue;
+            const nk = [];
+            for (const p of h) {
+                const la = Array.isArray(p) ? sayi(p[0], -90, 90) : null, lo = Array.isArray(p) ? sayi(p[1], -180, 180) : null;
+                if (la === null || lo === null) { nk.length = 0; break; }
+                nk.push([la, lo]);
+            }
+            if (nk.length >= 3) halkalar.push(nk);
+        }
+        if (!halkalar.length) continue;
+        temiz.push({
+            n: haritaMetniTemizle(n.n, 24, false), s: NOTAM_SINIFLARI.includes(n.s) ? n.s : 'DIGER',
+            a: haritaMetniTemizle(n.a, 8, false), b: zaman(n.b), c: zaman(n.c),
+            m: haritaMetniTemizle(n.m, 2500, true), g: halkalar
+        });
+    }
+    return temiz;
+}
+app.get('/api/harita-notam', oturumGerekli, async (req, res) => {
+    try {
+        const d = await HaritaNotam.findOne({ anahtar: 'guncel' }).lean();
+        res.json({ success: true, yonetici: adminMi(req.oturumEmail), yuklenme: d ? d.yuklenme : null, kaynak: d ? d.kaynak : '', notamlar: d ? d.veri : [] });
+    } catch (e) { res.json({ success: false, message: 'NOTAM verisi alınamadı.' }); }
+});
+app.post('/api/harita-notam-yukle', oturumGerekli, async (req, res) => {
+    if (!adminMi(req.oturumEmail)) return res.status(403).json({ success: false, message: 'Bu işlem için yetkin yok.' });
+    const g = req.body || {};
+    const veri = haritaNotamTemizle(g.notamlar);
+    if (!veri) return res.json({ success: false, message: 'NOTAM listesi geçersiz.' });
+    if (!veri.length) return res.json({ success: false, message: 'Dosyada alan (çokgen) içeren NOTAM bulunamadı.' });
+    if (JSON.stringify(veri).length > 12 * 1024 * 1024) return res.json({ success: false, message: 'Veri çok büyük.' });
+    try {
+        await HaritaNotam.updateOne({ anahtar: 'guncel' }, { $set: { kaynak: haritaMetniTemizle(g.kaynak, 120, false), yukleyen: req.oturumEmail, yuklenme: new Date(), veri } }, { upsert: true });
+        res.json({ success: true, sayi: veri.length });
+    } catch (e) { res.json({ success: false, message: 'NOTAM verisi kaydedilemedi.' }); }
 });
 
 app.post('/api/harita-ctr-kaydet', oturumGerekli, async (req, res) => {
