@@ -151,7 +151,7 @@
   .grup-sec { display: block; width: 100%; margin-top: 3px; padding: 8px 9px; border: 1px solid var(--cizgi); border-radius: 9px; background: color-mix(in srgb, var(--ic) 55%, transparent); color: var(--yazi); font-size: 13px; }
   .grup-ac { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; background: none; border: 0; color: var(--yazi); font: inherit; text-align: left; padding: 6px 4px; cursor: pointer; }
   .grup-ac b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .grup-ac small { color: var(--yazi-soluk); }
+  .grup-say { color: var(--yazi-soluk); font-size: 12px; min-width: 22px; text-align: center; }
   .grup-ok { width: 14px; color: var(--yazi-soluk); }
   .ha-ikon, .pin, .wp-ikon, .mesafe-ikon, .bacak-ikon { background: none; border: 0; }
   .pin svg { display: block; filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
@@ -534,7 +534,11 @@
   #onayDlg h2 { font-size: 13px; margin: 0 0 2px; color: var(--yazi); font-weight: 800; }
   #onayDlg .onay-metin { font-size: 11.5px; margin-top: 4px; line-height: 1.4; }
   #onayDlg .dlg-bt { margin-top: 10px; gap: 6px; }
-  #onayDlg .dlg-bt .btn { padding: 7px 11px; font-size: 12px; border-radius: 10px; }
+  #onayDlg .dlg-bt .btn { padding: 7px 10px; font-size: 11.5px; border-radius: 10px; white-space: nowrap; }
+  #onayDlg .dlg-x { top: 6px; right: 6px; width: 26px; height: 26px; }
+  #onayDlg h2 { padding-right: 32px; }
+  #onayDlg .dlg-bt { flex-wrap: nowrap; justify-content: flex-end; }
+  #onayDlg .dlg-bt .bosluk { display: none; }
   /* iOS, 16 px altı yazı alanına odaklanınca sayfayı yakınlaştırıp kaydırır: tüm giriş alanları 16 px olur */
   @supports (-webkit-touch-callout: none) { input, select, textarea { font-size: 16px !important; } }
   #dlg form { padding: 10px 12px 12px; }
@@ -556,9 +560,9 @@
   #dlg .deger-kucuk { font-size: 10px; margin-left: 4px; }
   #dlg .hata { font-size: 11.5px; margin-top: 6px; }
   #dlg form { position: relative; }
-  #dlg .dlg-x { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; border: 1px solid color-mix(in srgb, var(--kirmizi) 75%, transparent); border-radius: 10px; background: color-mix(in srgb, var(--kirmizi) 16%, transparent); color: var(--kirmizi); display: grid; place-items: center; padding: 0; }
-  #dlg .dlg-x:active { background: color-mix(in srgb, var(--kirmizi) 30%, transparent); }
-  #dlg .dlg-x .ik svg { width: 17px; height: 17px; stroke-width: 2.6; }
+  #dlg .dlg-x, #onayDlg .dlg-x { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; border: 1px solid color-mix(in srgb, var(--kirmizi) 75%, transparent); border-radius: 10px; background: color-mix(in srgb, var(--kirmizi) 16%, transparent); color: var(--kirmizi); display: grid; place-items: center; padding: 0; }
+  #dlg .dlg-x:active, #onayDlg .dlg-x:active { background: color-mix(in srgb, var(--kirmizi) 30%, transparent); }
+  #dlg .dlg-x .ik svg, #onayDlg .dlg-x .ik svg { width: 17px; height: 17px; stroke-width: 2.6; }
   #dlg h2 { outline: none; }
   #dlg .dlg-alt { display: flex; align-items: stretch; gap: 8px; margin-top: 8px; }
   #dlg .onizleme { flex: 0 0 50%; max-width: 50%; margin-top: 0; }
@@ -733,11 +737,11 @@
 
 <dialog id="onayDlg" aria-labelledby="onayBaslik">
   <form method="dialog" id="onayForm">
+    <button type="button" class="dlg-x" id="onayHayir" aria-label="Vazgeç" title="Vazgeç"><i class="ik" data-ik="kapat"></i></button>
     <h2 id="onayBaslik">Emin misiniz?</h2>
     <p class="onay-metin" id="onayMetin"></p>
     <div class="dlg-bt">
       <span class="bosluk"></span>
-      <button type="button" class="btn" id="onayHayir">Vazgeç</button>
       <button type="button" class="btn" id="onayEk" hidden></button>
       <button type="button" class="btn birincil" id="onayEvet">Evet</button>
     </div>
@@ -2342,7 +2346,7 @@ function grupAdiDuzenle(g, baslik) {
 async function grupSil(g) {
   const uyeler = noktalar.filter(n => (n.grup || '') === g);
   if (!uyeler.length) { bosGruplar = bosGruplar.filter(x => x !== g); bosGrupKaydet(); kapaliGruplar.delete(g); kapaliGrupKaydet(); noktaSatirlariCiz(); return; }
-  const sonuc = await onayIste(`“${g}” grubu silinsin mi?`, `Grupta ${uyeler.length} nokta var. Noktalar da silinsin mi, yoksa yalnızca grup kalkıp noktalar “Grupsuz”a mı geçsin?`, `Noktalarla birlikte sil (${uyeler.length})`, true, 'Yalnız grubu sil');
+  const sonuc = await onayIste(`“${g}” grubu silinsin mi?`, `Grupta ${uyeler.length} nokta var. Noktalar da silinsin mi, yoksa yalnızca grup kalkıp noktalar “Grupsuz”a mı geçsin?`, `Noktalarla sil (${uyeler.length})`, true, 'Yalnız grubu sil');
   if (!sonuc) return;
   const tamami = sonuc === true;
   if (await grupIslemi('/api/harita-grup-sil', { grup: g, noktalarla: tamami }, tamami ? 'Grup ve noktaları silindi' : 'Grup silindi, noktalar grupsuz')) {
@@ -2393,14 +2397,15 @@ function noktaSatirlariCiz() {
     const ad = g || 'Grupsuz';
     const baslik = el('div', { className: 'grup-baslik' }); baslik.dataset.grup = g;
     const ok = el('button', { type: 'button', className: 'grup-ac' },
-      el('span', { className: 'grup-ok', textContent: kapali ? '▸' : '▾' }), el('b', { textContent: ad }), el('small', { textContent: String(uyeler.length) }));
+      el('span', { className: 'grup-ok', textContent: kapali ? '▸' : '▾' }), el('b', { textContent: ad }));
+    const say = el('small', { className: 'grup-say', textContent: String(uyeler.length) });
     ok.setAttribute('aria-expanded', String(!kapali));
     ok.addEventListener('click', () => { if (kapaliGruplar.has(g)) kapaliGruplar.delete(g); else kapaliGruplar.add(g); kapaliGrupKaydet(); noktaSatirlariCiz(); });
     const hepsiGizli = uyeler.length > 0 && uyeler.every(n => gizliNoktalar.has(n.id));
     const goz = el('button', { type: 'button', className: 'wp-btn goz', title: hepsiGizli ? 'Grubu haritada göster' : 'Grubu haritada gizle' }, ikEl(hepsiGizli ? 'gozKapali' : 'goz'));
     goz.setAttribute('aria-label', ad + (hepsiGizli ? ' grubunu haritada göster' : ' grubunu haritada gizle'));
     goz.addEventListener('click', () => { uyeler.forEach(n => { if (hepsiGizli) gizliNoktalar.delete(n.id); else gizliNoktalar.add(n.id); }); gizliKaydet(); noktaCiz(); noktaSatirlariCiz(); });
-    if (g === '') { baslik.append(ok); if (uyeler.length) baslik.append(goz); }
+    if (g === '') { baslik.append(ok, say); if (uyeler.length) baslik.append(goz); }
     else {
       const duz = el('button', { type: 'button', className: 'wp-btn', title: 'Grup adını düzenle' }, ikEl('kalem'));
       duz.setAttribute('aria-label', ad + ' grubunun adını düzenle');
@@ -2408,9 +2413,8 @@ function noktaSatirlariCiz() {
       const cop = el('button', { type: 'button', className: 'wp-btn sil', title: 'Grubu sil' }, ikEl('cop'));
       cop.setAttribute('aria-label', ad + ' grubunu sil');
       cop.addEventListener('click', () => grupSil(g));
-      baslik.append(ok, duz);
+      baslik.append(ok, cop, duz, say);   // sağdan sola: göz, nokta sayısı, düzenle, sil
       if (uyeler.length) baslik.append(goz);
-      baslik.append(cop);
     }
     liste.append(baslik);
     if (!kapali) uyeler.forEach(n => liste.append(noktaSatiri(n)));
