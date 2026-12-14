@@ -459,7 +459,7 @@
   .prof-tut span { width: 34px; height: 4px; border-radius: 2px; background: var(--cizgi); }
   .prof-bilgi { margin-top: 3px; } .prof-bilgi summary { font-size: 10px; color: var(--yazi-soluk); cursor: pointer; }
   .saha-ikon { pointer-events: none; }
-  .saha-ikon.tik .saha-et { pointer-events: auto; cursor: pointer; padding: 8px 10px; }
+  .saha-ikon.tik .saha-et, .saha-ikon.tikla .saha-et { pointer-events: auto; cursor: pointer; padding: 8px 10px; }
   .saha-et { position: absolute; transform: translate(-50%, -50%); font: 800 9px/1 var(--mono); white-space: nowrap; text-shadow: 0 0 2px #000, 0 0 3px #000; }
   #map.saha-etiketsiz .saha-ikon:not(.tik) { display: none; }
   #map.tma-etiketsiz .saha-ikon.tik { display: none; }
@@ -1916,14 +1916,13 @@ function sahaCiz() {
     sekil.addTo(s.t === 'Y' ? appKatman(s)[0] : tma ? tmaKatmani : sporMu(s) ? sporKatmani : egt ? egitimKatmani : sahaKatmani);
     const m = s.d ? L.latLng(s.d[0], s.d[1]) : sekil.getBounds().getCenter();
     // TMA'lar geniş olduğundan haritaya dokunmayı engellemesin diye bilgi penceresi yalnızca etiketten açılır
-    const et = L.marker(m, { interactive: tma, keyboard: false, icon: L.divIcon({ className: 'saha-ikon' + (tma ? ' tik' : ''), iconSize: [0, 0], html: `<span class="saha-et" style="color:${tur.renk}">${s.e || s.k.slice(2)}</span>` }) });
-    if (tma) et.bindPopup(() => sahaPopup(s), { maxWidth: 260 });
+    const et = L.marker(m, { interactive: true, keyboard: false, icon: L.divIcon({ className: 'saha-ikon' + (tma ? ' tik' : ' tikla'), iconSize: [0, 0], html: `<span class="saha-et" style="color:${tur.renk}">${s.e || s.k.slice(2)}</span>` }) });
+    et.bindPopup(() => sahaPopup(s), { maxWidth: 260 });   // isme dokunmak, altında/üstünde üst üste binen sahaya değil tam o sahaya ait pencereyi açar
     // Seçilen sahanın sınırı yeşil olur; pencere kapanınca (başka yere dokununca) eski rengine döner
     const vurgula = acik => sekil.setStyle(acik
       ? { color: '#2563eb', weight: 3.5, opacity: 1, fillColor: '#2563eb', fillOpacity: tma ? .1 : .22 }
       : { color: stil.color, weight: stil.weight, opacity: stil.opacity, fillColor: stil.fillColor, fillOpacity: stil.fillOpacity });
-    (tma ? et : sekil).on('popupopen', () => { vurgula(true); if (sekil.bringToFront && !tma) sekil.bringToFront(); });
-    (tma ? et : sekil).on('popupclose', () => vurgula(false));
+    [et, ...(tma ? [] : [sekil])].forEach(k => { k.on('popupopen', () => { vurgula(true); if (sekil.bringToFront && !tma) sekil.bringToFront(); }); k.on('popupclose', () => vurgula(false)); });
     et.addTo(s.t === 'Y' ? appKatman(s)[1] : tma ? tmaEtiketKatmani : sporMu(s) ? sporEtiketKatmani : egt ? egitimEtiketKatmani : sahaEtiketKatmani);
   });
 }
