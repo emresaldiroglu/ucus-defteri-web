@@ -327,6 +327,14 @@
   body[data-mod="liste"] .filtre { font-size: 14px; padding: 8px 12px; height: 40px; box-sizing: border-box; margin-bottom: 6px; background: color-mix(in srgb, var(--ic) 60%, transparent); }
 
   /* Rota düzenleyici */
+  .rota-ara { flex: none; margin: 0 0 6px; }
+  .rota-ara .rota-ad { width: 100%; box-sizing: border-box; font-weight: 600; }
+  .rota-ara-sonuc { max-height: 150px; overflow-y: auto; margin-top: 4px; border: 1px solid var(--cizgi); border-radius: 12px; background: color-mix(in srgb, var(--ic) 70%, transparent); }
+  .rota-ara-sonuc .sonuc { padding: 7px 10px; gap: 9px; align-items: center; }
+  .rota-ara-sonuc .sonuc .ik { color: #059669; }
+  .rota-ara-sonuc .sonuc b { font-size: 13px; }
+  .rota-ara-sonuc .sonuc small { font-size: 11px; }
+  .rota-ara-sonuc .mesaj { margin: 0; padding: 8px 10px; font-size: 12px; color: var(--yazi-soluk); }
   .rota-ad { flex: 1; min-width: 0; height: 44px; padding: 0 14px; border: 1px solid var(--cizgi); border-radius: 14px; background: var(--ic); font-size: 16px; font-weight: 700; }
   .rota-ozet { display: grid; grid-template-columns: 1fr 1fr 1.1fr; gap: 10px; align-items: end; padding: 4px 0 12px; flex: none; }
   .rota-ozet b { display: block; margin-top: 3px; font: 700 18px/1.2 var(--mono); color: var(--rota); font-variant-numeric: tabular-nums; }
@@ -639,6 +647,10 @@
     <div id="modRota" class="mod" hidden>
       <div class="mod-baslik">
         <input id="rotaAd" class="rota-ad" type="text" maxlength="60" placeholder="Rota adı" aria-label="Rota adı" autocomplete="off">
+      </div>
+      <div class="rota-ara">
+        <input id="rotaAra" class="rota-ad" type="search" maxlength="40" placeholder="Nokta ara ve ekle: ICAO, VFR, kayıtlı nokta" aria-label="Rotaya eklenecek noktayı ara" autocomplete="off" enterkeyhint="done">
+        <div id="rotaAraSonuc" class="rota-ara-sonuc" hidden></div>
       </div>
       <div class="rota-ozet">
         <div><span class="lbl">Toplam</span><b id="rotaToplam">–</b></div>
@@ -1688,9 +1700,9 @@ function yerelAra(q) {
     alanlar.forEach((f, i) => { const n = aramaNorm(f); if (!n) return; if (n === a) puan = Math.min(puan, 0 + i / 10); else if (n.startsWith(a)) puan = Math.min(puan, 1 + i / 10); else if (n.includes(a)) puan = Math.min(puan, 2 + i / 10); });
     if (puan < 99) sonuc.push({ ...oge, puan: puan - (oge.bonus || 0) });
   };
-  (noktalar || []).forEach(n => ekle([n.ad, n.grup], { bonus: 0.05, ad: n.ad, alt: 'Kayıtlı noktam' + (n.grup ? ' • ' + n.grup : '') + (n.not ? ' • ' + n.not : ''), lat: n.lat, lon: n.lon, ikon: 'pin' }));
-  vfrNoktalar.forEach(n => ekle([n.k], { ad: n.k, alt: 'VFR noktası • ' + n.ap, lat: n.p[0], lon: n.p[1], ikon: 'pin' }));
-  (haVeri || []).forEach(x => ekle([x.k, x.i, x.a, x.s], { ad: x.k + (x.i ? ' / ' + x.i : ''), alt: [x.a, x.s].filter(Boolean).join(' • '), lat: x.y, lon: x.x, ikon: 'pin' }));
+  (noktalar || []).forEach(n => ekle([n.ad, n.grup], { bonus: 0.05, kisa: n.ad, ad: n.ad, alt: 'Kayıtlı noktam' + (n.grup ? ' • ' + n.grup : '') + (n.not ? ' • ' + n.not : ''), lat: n.lat, lon: n.lon, ikon: 'pin' }));
+  vfrNoktalar.forEach(n => ekle([n.k], { kisa: n.k, ad: n.k, alt: 'VFR noktası • ' + n.ap, lat: n.p[0], lon: n.p[1], ikon: 'pin' }));
+  (haVeri || []).forEach(x => ekle([x.k, x.i, x.a, x.s], { kisa: x.k, ad: x.k + (x.i ? ' / ' + x.i : ''), alt: [x.a, x.s].filter(Boolean).join(' • '), lat: x.y, lon: x.x, ikon: 'pin' }));
   return sonuc.sort((p, q2) => p.puan - q2.puan).slice(0, 10);
 }
 $('aramaForm').addEventListener('submit', async ev => {
@@ -2825,6 +2837,31 @@ function rotaOzetYaz() {
   if ($('rotaAd') !== document.activeElement) $('rotaAd').value = rota.ad;
   rotaMetinleriYaz();
 }
+// Rota ekranından hızlı ekleme: havaalanı (ICAO/IATA/ad), VFR noktası ve kayıtlı noktalar aranıp dokununca rotaya eklenir
+function rotaAraGuncelle() {
+  const k = $('rotaAraSonuc'), q = $('rotaAra').value.trim();
+  k.replaceChildren();
+  if (!q) { k.hidden = true; return; }
+  const liste = yerelAra(q).slice(0, 8);
+  if (!liste.length) { k.append(el('p', { className: 'mesaj', textContent: 'Eşleşen nokta yok.' })); k.hidden = false; return; }
+  liste.forEach(y => {
+    const metin = el('span', { className: 'metin' }, el('b', { textContent: y.ad }));
+    if (y.alt) metin.append(el('small', { textContent: y.alt }));
+    const b = el('button', { type: 'button', className: 'sonuc' }, ikEl('pinArti'), metin);
+    b.setAttribute('aria-label', y.ad + ' noktasını rotaya ekle');
+    b.addEventListener('click', () => rotaAramaEkle(y));
+    k.append(b);
+  });
+  k.hidden = false;
+}
+function rotaAramaEkle(y) {
+  const once = rota.noktalar.length;
+  rotayaEkle(y.lat, y.lon, y.kisa || y.ad);
+  if (rota.noktalar.length > once) toast(`${y.kisa || y.ad} rotaya eklendi`);
+  $('rotaAra').value = ''; rotaAraGuncelle();
+}
+$('rotaAra').addEventListener('input', rotaAraGuncelle);
+$('rotaAra').addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); const y = yerelAra($('rotaAra').value.trim())[0]; if (y) rotaAramaEkle(y); } else if (ev.key === 'Escape') { $('rotaAra').value = ''; rotaAraGuncelle(); } });
 function rotaHataYaz(m) { const h = $('rotaHata'); h.textContent = m || ''; h.hidden = !m; }
 
 function rotayaEkle(lat, lon, ad) {
