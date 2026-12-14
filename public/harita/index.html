@@ -2021,7 +2021,7 @@ function ekKatmanCiz() {
     const sw = el('span', { className: 'sw', textContent: '⬆' }); sw.style.background = '#64748b';
     const b = el('button', { type: 'button', className: 'katman-sec ek' }, sw);
     b.title = 'NOTAM KML dosyası yükle'; b.setAttribute('aria-label', 'NOTAM KML dosyası yükle');
-    const gir = el('input', { type: 'file', accept: '.kml,application/vnd.google-earth.kml+xml,text/xml,application/xml' }); gir.hidden = true;
+    const gir = el('input', { type: 'file' }); gir.hidden = true;   // accept kullanılmaz: iOS/Android .kml dosyalarını soluk (seçilemez) gösterebilir
     gir.addEventListener('change', () => { if (gir.files[0]) notamDosyaYukle(gir.files[0]); gir.value = ''; });
     b.addEventListener('click', () => gir.click());
     kap.append(b, gir);
