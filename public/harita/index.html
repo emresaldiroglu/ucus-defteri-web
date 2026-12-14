@@ -133,7 +133,8 @@
   .leaflet-popup-content-wrapper { background: color-mix(in srgb, var(--cam) 45%, transparent); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); color: var(--yazi); border-radius: 16px; border: 1px solid color-mix(in srgb, var(--cizgi) 70%, transparent); box-shadow: var(--golge); text-shadow: 0 0 3px var(--gece-1); }
   .leaflet-popup-tip { background: color-mix(in srgb, var(--cam) 45%, transparent); }
   .leaflet-popup-content { margin: 14px 16px; font-family: var(--yazi-tipi); }
-  .leaflet-container a.leaflet-popup-close-button { color: var(--yazi-soluk); }
+  .leaflet-container a.leaflet-popup-close-button { color: #ef4444; font-size: 22px; font-weight: 700; top: 4px; right: 4px; width: 26px; height: 26px; line-height: 24px; text-shadow: 0 0 3px rgba(0,0,0,.6); }
+  .leaflet-container a.leaflet-popup-close-button:hover, .leaflet-container a.leaflet-popup-close-button:active { color: #dc2626; }
   .ha-ikon, .pin, .wp-ikon, .mesafe-ikon, .bacak-ikon { background: none; border: 0; }
   .pin svg { display: block; filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
 
@@ -1554,7 +1555,7 @@ let gecici = null;
 function geciciKaldir() { if (gecici) { gecici.remove(); gecici = null; } }
 function geciciIsaretle(lat, lon, baslik) {
   geciciKaldir();
-  gecici = L.marker([lat, lon], { icon: pinIkonu('#2b9a78'), keyboard: false }).addTo(map);
+  gecici = L.marker([lat, lon], { icon: L.divIcon({ className: 'pin', html: sekilSvg('damla', '#2b9a78').replace('width="28" height="38"', 'width="20" height="27"'), iconSize: [20, 27], iconAnchor: [10, 27], popupAnchor: [0, -24] }), keyboard: false }).addTo(map);
   const kisa = baslik.length > 60 ? baslik.slice(0, 60) : baslik;
   const icerik = popupGovde(baslik, '', lat, lon, [
     ['Nokta olarak kaydet', () => ekleAc(lat, lon, kisa), true],
