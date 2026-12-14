@@ -1611,6 +1611,22 @@ async function adresAra(q) {
 }
 $('aramaKutu').addEventListener('input', () => { $('aramaTemizle').hidden = !$('aramaKutu').value; });
 $('aramaTemizle').addEventListener('click', () => { $('aramaKutu').value = ''; $('aramaTemizle').hidden = true; sonuclariGizle(); $('aramaKutu').focus(); });
+// Yerel arama: kayıtlı noktalar, VFR noktaları ve havaalanları (ICAO / IATA / ad / şehir)
+const aramaNorm = s => String(s || '').toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ı/g, 'i');
+function yerelAra(q) {
+  const a = aramaNorm(q);
+  if (!a) return [];
+  const sonuc = [];
+  const ekle = (alanlar, oge) => {
+    let puan = 99;
+    alanlar.forEach((f, i) => { const n = aramaNorm(f); if (!n) return; if (n === a) puan = Math.min(puan, 0 + i / 10); else if (n.startsWith(a)) puan = Math.min(puan, 1 + i / 10); else if (n.includes(a)) puan = Math.min(puan, 2 + i / 10); });
+    if (puan < 99) sonuc.push({ ...oge, puan: puan - (oge.bonus || 0) });
+  };
+  (noktalar || []).forEach(n => ekle([n.ad], { bonus: 0.05, ad: n.ad, alt: 'Kayıtlı noktam' + (n.not ? ' • ' + n.not : ''), lat: n.lat, lon: n.lon, ikon: 'pin' }));
+  vfrNoktalar.forEach(n => ekle([n.k], { ad: n.k, alt: 'VFR noktası • ' + n.ap, lat: n.p[0], lon: n.p[1], ikon: 'pin' }));
+  (haVeri || []).forEach(x => ekle([x.k, x.i, x.a, x.s], { ad: x.k + (x.i ? ' / ' + x.i : ''), alt: [x.a, x.s].filter(Boolean).join(' • '), lat: x.y, lon: x.x, ikon: 'pin' }));
+  return sonuc.sort((p, q2) => p.puan - q2.puan).slice(0, 10);
+}
 $('aramaForm').addEventListener('submit', async ev => {
   ev.preventDefault();
   const q = $('aramaKutu').value.trim();
@@ -1621,11 +1637,22 @@ $('aramaForm').addEventListener('submit', async ev => {
   if (k && k.hata) { sonucMesaj(k.hata); return; }
   if (k) { sonuclariGizle(); gitVe(k.lat, k.lon, k.tip + ' koordinatı'); return; }
   sonucMesaj('Aranıyor…');
+  const yerel = yerelAra(q);
+  let liste = [], cevrimdisi = false;
+  try { liste = await adresAra(q); } catch (e) { cevrimdisi = true; }
+  if (!Array.isArray(liste)) liste = [];
   try {
-    const liste = await adresAra(q);
-    if (!Array.isArray(liste) || !liste.length) { sonucMesaj('Sonuç bulunamadı. Başka bir yazımla deneyin.'); return; }
+    if (!yerel.length && !liste.length) { sonucMesaj(cevrimdisi ? 'Arama şu an yapılamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.' : 'Sonuç bulunamadı. Başka bir yazımla deneyin.'); return; }
     const kap = $('sonuclar');
     kap.replaceChildren();
+    const btn = (ilk, alt, ikon, git) => {
+      const metin = el('span', { className: 'metin' }, el('b', { textContent: ilk }));
+      if (alt) metin.append(el('small', { textContent: alt }));
+      const b = el('button', { type: 'button', className: 'sonuc', role: 'option' }, ikEl(ikon), metin);
+      b.addEventListener('click', () => { sonuclariGizle(); git(); });
+      kap.append(b);
+    };
+    yerel.forEach(y => btn(y.ad, y.alt, y.ikon, () => gitVe(y.lat, y.lon, y.ad)));
     liste.forEach(r => {
       const lat = parseFloat(r.lat), lon = parseFloat(r.lon);
       if (!Number.isFinite(lat) || !Number.isFinite(lon)) return;
@@ -1633,15 +1660,10 @@ $('aramaForm').addEventListener('submit', async ev => {
       const tam = r.display_name || q;
       const parcalar = tam.split(',');
       const ilk = parcalar.shift().trim() || q;
-      const metin = el('span', { className: 'metin' }, el('b', { textContent: ilk }));
-      if (parcalar.length) metin.append(el('small', { textContent: parcalar.join(',').trim() }));
-      const b = el('button', { type: 'button', className: 'sonuc', role: 'option' }, ikEl('pin'), metin);
-      b.addEventListener('click', () => {
-        sonuclariGizle();
+      btn(ilk, parcalar.join(',').trim(), 'pin', () => {
         const kisa = String(r.name || ilk).trim() || q;
         gitVe(lat, lon, kisa, bbox && bbox.every(Number.isFinite) ? bbox : null);
       });
-      kap.append(b);
     });
     kap.hidden = false;
   } catch (e) {
@@ -1823,6 +1845,7 @@ let egitimAcik = depoOku('harita.egitim') !== '0';
 let sporAcik = depoOku('harita.spor') !== '0';
 let firAcik = depoOku('harita.fir') === '1';
 const vfrKatmani = L.layerGroup();
+let vfrNoktalar = [];
 let vfrAcik = depoOku('harita.vfr') === '1', vfrYuklendi = false;
 let appAcik = depoOku('harita.app') === '1';
 const appKatman = () => [appKatmani, appEtiketKatmani];
@@ -1964,6 +1987,7 @@ async function vfrYukle() {
     const r = await fetch('/harita/vfr.json');
     if (!r.ok) throw new Error('http ' + r.status);
     const j = await r.json();
+    vfrNoktalar = j.noktalar || [];
     (j.noktalar || []).forEach(n => {
       const m = L.marker(n.p, { keyboard: false, icon: L.divIcon({ className: 'vfr-ikon', iconSize: [0, 0], html: `<div class="vfr-nk">${VFR_YILDIZ}<span>${n.k}</span></div>` }) });
       m.bindPopup(() => vfrPopup('VFR noktası ' + n.k, [['Havaalanı', n.ap], ['Enlem', dms(n.p[0], 'N', 'S')], ['Boylam', dms(n.p[1], 'E', 'W')]]), { maxWidth: 240 });
