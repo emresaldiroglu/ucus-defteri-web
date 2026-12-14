@@ -238,8 +238,16 @@ const TOPLU_SURE_LIMITI_SAAT = 1000;
 
 // "Yenilikler" penceresi: yeni bir güncelleme eklendiğinde sürüm numarası artırılır,
 // kullanıcılar bir sonraki girişlerinde pencereyi bir kez görür. Yeni kayıtlara gösterilmez.
-const YENILIK_SURUMU = 13;
+const YENILIK_SURUMU = 14;
 const YENILIKLER = [
+    { baslik: '🌍 Harita', maddeler: [
+        '🌍 Üstteki 🌍 düğmesiyle açılan harita telefon için hazır: konumunu MGRS, enlem/boylam ve irtifayla gösterir, ilk açılışta ölçek çubuğu 3 km olacak şekilde yakınlaşır.',
+        '🔎 Arama çubuğu adres, koordinat ve MGRS\'nin yanında artık kayıtlı noktalarını, VFR noktalarını ve havaalanlarını (ICAO, IATA, ad, şehir) da bulur. İnternet olmasa da bunlar çıkar.',
+        '📍 Kendi noktalarını şekil, renk ve boyut seçerek kaydedebilirsin. Noktaları gruplara ayırabilirsin: basılı tutup grup başlığına sürükleyerek taşırsın, "+ Grup ekle" ile yeni grup açarsın, kalem ve çöp kutusuyla grubu düzenler ya da silersin (noktalarla birlikte veya yalnızca grubu). Göz simgesiyle bir grubu haritada gizlersin.',
+        '🧭 Rota: noktaları artı işaretiyle ekleyip mesafe ve süreyi görürsün. Yeni "Rüzgâr ve yakıt" bölümüyle rüzgâra göre yer hızı, uçulacak yön (HDG), süre ve yakıt/rezerv hesaplanır. Rota boyunca yükselti profili ve ±5 NM koridor da var.',
+        '🛩️ Hava sahaları: P/R/D, TMA, eğitim (EĞT), FIR, APP sektörleri, CTR ve VFR noktaları ayrı katmanlar olarak açılıp kapanır; renkler AIP haritasındaki göstergeye göre. Üst üste binen sahalarda ismine dokunduğun sahanın bilgisi açılır.',
+        '✈️ Havaalanları uçak simgesiyle gösterilir: askeri olanlar yeşil, diğerleri turkuaz.'
+    ]},
     { baslik: '🆕 Son eklenenler', maddeler: [
         '🚁 Uçuş eklerken eğitim sınıflandırmasına AU(GŞ) seçeneği geldi. AU(SİM) ve AU(GŞ) uçuşları artık her temada sade beyaz yazıyla görünür; NVG gibi gece temalarında gece uçuşu (GGG) gibi yeşil görünmezler.',
         '🔦 Üstteki helikoptere fener (alta doğru soluk ışık) ve arkasında solan duman izi eklendi.',
