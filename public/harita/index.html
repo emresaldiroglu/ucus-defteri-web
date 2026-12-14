@@ -527,6 +527,16 @@
   /* Nokta ekleme/düzenleme penceresi: saydam, küçük, sade */
   #dlg { width: min(380px, calc(100% - 20px)); background: color-mix(in srgb, var(--cam) 50%, transparent); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); border: 1px solid color-mix(in srgb, var(--cizgi) 70%, transparent); border-radius: 18px; text-shadow: 0 0 3px var(--gece-1); }
   #dlg::backdrop { background: rgba(0, 0, 0, .22); }
+  /* Onay penceresi: kayıt penceresi gibi saydam ve küçük yazılı */
+  #onayDlg { width: min(320px, calc(100% - 20px)); background: color-mix(in srgb, var(--cam) 50%, transparent); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); border: 1px solid color-mix(in srgb, var(--cizgi) 70%, transparent); border-radius: 18px; text-shadow: 0 0 3px var(--gece-1); }
+  #onayDlg::backdrop { background: rgba(0, 0, 0, .22); }
+  #onayDlg form { padding: 10px 12px 12px; }
+  #onayDlg h2 { font-size: 13px; margin: 0 0 2px; color: var(--yazi); font-weight: 800; }
+  #onayDlg .onay-metin { font-size: 11.5px; margin-top: 4px; line-height: 1.4; }
+  #onayDlg .dlg-bt { margin-top: 10px; gap: 6px; }
+  #onayDlg .dlg-bt .btn { padding: 7px 11px; font-size: 12px; border-radius: 10px; }
+  /* iOS, 16 px altı yazı alanına odaklanınca sayfayı yakınlaştırıp kaydırır: tüm giriş alanları 16 px olur */
+  @supports (-webkit-touch-callout: none) { input, select, textarea { font-size: 16px !important; } }
   #dlg form { padding: 10px 12px 12px; }
   #dlg h2 { font-size: 13px; margin: 0 0 2px; color: var(--yazi-soluk); font-weight: 700; }
   #dlg .alan { margin-top: 7px; font-size: 8.5px; }
@@ -1168,6 +1178,11 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) uygu
 // Adres çubuğu açılıp kapanınca veya ekran dönünce harita boyutunu yeniden hesapla
 ['resize', 'orientationchange'].forEach(o => window.addEventListener(o, () => { uygulamaYuksekliginiAyarla(); setTimeout(uygulamaYuksekliginiAyarla, 200); }));
 if (window.visualViewport) window.visualViewport.addEventListener('resize', uygulamaYuksekliginiAyarla);
+// Klavye kapanınca sayfa kaymış kalmasın (iOS odaklanınca sayfayı kaydırabilir)
+document.addEventListener('focusout', ev => {
+  if (!ev.target || !/^(INPUT|TEXTAREA|SELECT)$/.test(ev.target.tagName)) return;
+  setTimeout(() => { if (/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || '')) return; window.scrollTo(0, 0); if (document.scrollingElement) document.scrollingElement.scrollTop = 0; uygulamaYuksekliginiAyarla(); }, 120);
+});
 new ResizeObserver(() => document.documentElement.style.setProperty('--sheet-h', $('sheet').offsetHeight + 'px')).observe($('sheet'));
 
 const ESRI = 'https://server.arcgisonline.com/ArcGIS/rest/services/';
