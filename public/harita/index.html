@@ -1565,7 +1565,9 @@ function geciciIsaretle(lat, lon, baslik) {
   gecici.bindPopup(icerik, { autoPan: false }).openPopup();
 }
 // Kapatma çarpısı pencerenin içine alınır: pencere ölçeklenince çarpı köşede kalır
-map.on('popupopen', e => { const p = e.popup && e.popup._container; if (!p) return; const c = p.querySelector('.leaflet-popup-close-button'), w = p.querySelector('.leaflet-popup-content-wrapper'); if (c && w && c.parentNode !== w) w.appendChild(c); });
+function carpiIceriAl(pop) { const p = pop && pop._container; if (!p) return; const c = p.querySelector('.leaflet-popup-close-button'), w = p.querySelector('.leaflet-popup-content-wrapper'); if (c && w && c.parentNode !== w) w.appendChild(c); }
+map.on('popupopen', e => carpiIceriAl(e.popup));
+map.on('zoomend moveend', () => carpiIceriAl(map._popup));
 function gitVe(lat, lon, baslik, bbox) {
   kullaniciHareketEtti = true; takipKapat();
   if (bbox) map.fitBounds([[bbox[0], bbox[2]], [bbox[1], bbox[3]]], { maxZoom: 17, padding: [30, 30] });
