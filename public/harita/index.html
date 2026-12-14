@@ -136,6 +136,16 @@
   .leaflet-container a.leaflet-popup-close-button { color: #ef4444; font-size: 22px; font-weight: 700; top: 4px; right: 4px; width: 26px; height: 26px; line-height: 24px; text-shadow: 0 0 3px rgba(0,0,0,.6); }
   .leaflet-container a.leaflet-popup-close-button:hover, .leaflet-container a.leaflet-popup-close-button:active { color: #dc2626; }
   .grup-baslik { display: flex; align-items: center; gap: 6px; margin: 8px 0 2px; }
+  .grup-baslik.hedef { background: color-mix(in srgb, #2563eb 25%, transparent); outline: 2px dashed #2563eb; border-radius: 10px; }
+  .satir-kap.tutuldu { opacity: .45; }
+  .surukle-hayalet { position: fixed; z-index: 3000; pointer-events: none; transform: translate(-50%, -120%); padding: 8px 12px; border-radius: 12px; background: #2563eb; color: #fff; font-weight: 700; font-size: 13px; box-shadow: 0 6px 18px rgba(0,0,0,.35); max-width: 70vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #listeIcerik.suruklenirken { touch-action: none; user-select: none; -webkit-user-select: none; }
+  .satir-kap .satir { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+  .grup-ekle { display: flex; gap: 6px; align-items: center; margin: 0 0 6px; }
+  .grup-ekle .filtre { flex: 1; margin: 0; }
+  .grup-ekle-btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 12px; border: 1px dashed var(--cizgi); background: none; color: var(--yazi); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .grup-ekle-btn .ik { width: 16px; height: 16px; }
+  .grup-sec { display: block; width: 100%; margin-top: 3px; padding: 8px 9px; border: 1px solid var(--cizgi); border-radius: 9px; background: color-mix(in srgb, var(--ic) 55%, transparent); color: var(--yazi); font-size: 13px; }
   .grup-ac { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; background: none; border: 0; color: var(--yazi); font: inherit; text-align: left; padding: 6px 4px; cursor: pointer; }
   .grup-ac b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .grup-ac small { color: var(--yazi-soluk); }
@@ -655,8 +665,8 @@
     <label class="alan" for="dlgNot">Not</label>
     <textarea id="dlgNot" rows="1" maxlength="500"></textarea>
     <label class="alan" for="dlgGrup">Grup</label>
-    <input id="dlgGrup" type="text" maxlength="40" autocomplete="off" list="dlgGrupListe" placeholder="Boş bırakılırsa grupsuz">
-    <datalist id="dlgGrupListe"></datalist>
+    <select id="dlgGrupSec" class="grup-sec"></select>
+    <input id="dlgGrupYeni" type="text" maxlength="40" autocomplete="off" placeholder="Yeni grup adı" hidden>
     <div class="alan" id="renkEtiket">Renk</div>
     <div class="renkler" id="renkler" role="radiogroup" aria-labelledby="renkEtiket"></div>
     <div class="alan" id="sekilEtiket">Şekil</div>
@@ -2168,12 +2178,96 @@ function noktaListesiCiz(kap) {
     f.addEventListener('input', () => { filtre = f.value; noktaSatirlariCiz(); });
     kap.append(f);
   }
+  kap.append(grupEkleSatiri());
   kap.append(el('div', { id: 'noktaListe' }));
   noktaSatirlariCiz();
 }
-const grupAdlari = () => [...new Set(noktalar.map(n => (n.grup || '').trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'tr'));
+// Boş gruplar (henüz noktası olmayan) yalnızca bu cihazda tutulur
+let bosGruplar = (() => { try { const v = JSON.parse(depoOku('harita.bosGruplar') || '[]'); return Array.isArray(v) ? v.filter(x => typeof x === 'string') : []; } catch (e) { return []; } })();
+const bosGrupKaydet = () => depoYaz('harita.bosGruplar', JSON.stringify(bosGruplar));
+const grupAdlari = () => [...new Set([...noktalar.map(n => (n.grup || '').trim()), ...bosGruplar].filter(Boolean))].sort((a, b) => a.localeCompare(b, 'tr'));
+const grupTemizAd = v => String(v || '').replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 40);
+function grupSecimiHazirla(secili) {
+  const s = $('dlgGrupSec');
+  s.replaceChildren(el('option', { value: '', textContent: 'Grupsuz' }), ...grupAdlari().map(g => el('option', { value: g, textContent: g })), el('option', { value: '\u0001yeni', textContent: 'Yeni…' }));
+  s.value = secili && grupAdlari().includes(secili) ? secili : '';
+  if (secili && s.value !== secili) { s.insertBefore(el('option', { value: secili, textContent: secili }), s.lastChild); s.value = secili; }
+  $('dlgGrupYeni').value = ''; $('dlgGrupYeni').hidden = true;
+}
+function dlgGrupDegeri() { const v = $('dlgGrupSec').value; return v === '\u0001yeni' ? grupTemizAd($('dlgGrupYeni').value) : v; }
+$('dlgGrupSec').addEventListener('change', () => { const y = $('dlgGrupSec').value === '\u0001yeni'; $('dlgGrupYeni').hidden = !y; if (y) $('dlgGrupYeni').focus(); });
+// Noktayı başka bir gruba taşır (sunucuda güncellenir)
+async function noktaGrubaTasi(id, grup) {
+  const n = noktalar.find(x => x.id === id);
+  if (!n || (n.grup || '') === grup) return;
+  try {
+    const j = await api('/api/harita-nokta-guncelle', 'POST', { ...n, grup });
+    if (j && j.success) { noktalar = j.noktalar || []; noktaCiz(); sayilariYaz(); noktaSatirlariCiz(); toast(grup ? `“${n.ad}” → ${grup}` : `“${n.ad}” gruptan çıkarıldı`); }
+    else toast((j && j.message) || 'Taşınamadı');
+  } catch (e) { toast('Taşınamadı'); }
+}
+// Basılı tutup sürükleme: satıra 0,4 sn basılı tutunca kalkar, grup başlığının üstünde bırakılır
+function surukleKur(b, n) {
+  let zaman = null, bas = null, hayalet = null, hedef = null, surukleniyor = false, kayZaman = null, sonY = 0, sonX = 0;
+  const temizle = () => { clearInterval(kayZaman); kayZaman = null; clearTimeout(zaman); zaman = null; if (hayalet) hayalet.remove(); hayalet = null; if (hedef) hedef.classList.remove('hedef'); hedef = null; b.closest('.satir-kap').classList.remove('tutuldu'); document.querySelector('#listeIcerik')?.classList.remove('suruklenirken'); };
+  const hedefBul = (x, y) => { const e = document.elementFromPoint(x, y); const k = e && e.closest ? e.closest('.grup-baslik') : null; return k && k.dataset.grup !== undefined ? k : null; };
+  b.addEventListener('pointerdown', ev => {
+    if (ev.button > 0) return;
+    bas = { x: ev.clientX, y: ev.clientY, id: ev.pointerId }; surukleniyor = false;
+    clearTimeout(zaman);
+    zaman = setTimeout(() => {
+      surukleniyor = true;
+      try { b.setPointerCapture(bas.id); } catch (e) { /* yoksay */ }
+      b.closest('.satir-kap').classList.add('tutuldu'); $('listeIcerik').classList.add('suruklenirken');
+      hayalet = el('div', { className: 'surukle-hayalet', textContent: n.ad }); document.body.append(hayalet);
+      hayalet.style.left = bas.x + 'px'; hayalet.style.top = bas.y + 'px'; sonX = bas.x; sonY = bas.y;
+      // listenin kenarına yaklaşınca kendiliğinden kayar (uzun listede uzaktaki grubu bulmak için)
+      kayZaman = setInterval(() => { const kap = $('listeIcerik'), r = kap.getBoundingClientRect(); if (sonY < r.top + 36) kap.scrollTop -= 7; else if (sonY > r.bottom - 36) kap.scrollTop += 7; else return; const k = hedefBul(sonX, sonY); if (k !== hedef) { if (hedef) hedef.classList.remove('hedef'); hedef = k; if (hedef) hedef.classList.add('hedef'); } }, 16);
+      if (navigator.vibrate) { try { navigator.vibrate(15); } catch (e) { /* yoksay */ } }
+    }, 400);
+  });
+  b.addEventListener('pointermove', ev => {
+    if (!bas) return;
+    if (!surukleniyor) { if (Math.hypot(ev.clientX - bas.x, ev.clientY - bas.y) > 10) { clearTimeout(zaman); bas = null; } return; }
+    ev.preventDefault();
+    hayalet.style.left = ev.clientX + 'px'; hayalet.style.top = ev.clientY + 'px'; sonX = ev.clientX; sonY = ev.clientY;
+    const k = hedefBul(ev.clientX, ev.clientY);
+    if (k !== hedef) { if (hedef) hedef.classList.remove('hedef'); hedef = k; if (hedef) hedef.classList.add('hedef'); }
+  });
+  const bitir = ev => {
+    if (!bas) { temizle(); return; }
+    const tasi = surukleniyor && ev.type === 'pointerup' ? hedef : null;
+    const grup = tasi ? tasi.dataset.grup : null;
+    if (surukleniyor) { const yut = e => { e.stopImmediatePropagation(); e.preventDefault(); }; b.addEventListener('click', yut, true); setTimeout(() => b.removeEventListener('click', yut, true), 60); }
+    temizle(); bas = null; surukleniyor = false;
+    if (grup !== null) noktaGrubaTasi(n.id, grup);
+  };
+  b.addEventListener('pointerup', bitir); b.addEventListener('pointercancel', bitir);
+  b.addEventListener('touchmove', ev => { if (surukleniyor) ev.preventDefault(); }, { passive: false });
+  b.addEventListener('contextmenu', ev => { if (surukleniyor || zaman) ev.preventDefault(); });
+}
 let kapaliGruplar = new Set((() => { try { return JSON.parse(depoOku('harita.kapaliGruplar') || '[]'); } catch (e) { return []; } })());
 function kapaliGrupKaydet() { depoYaz('harita.kapaliGruplar', JSON.stringify([...kapaliGruplar])); }
+function grupEkleSatiri() {
+  const kutu = el('div', { className: 'grup-ekle' });
+  const dugme = el('button', { type: 'button', className: 'grup-ekle-btn' }, ikEl('arti'), el('span', { textContent: 'Grup ekle' }));
+  dugme.setAttribute('aria-label', 'Yeni grup ekle');
+  dugme.addEventListener('click', () => {
+    const inp = el('input', { type: 'text', className: 'filtre', maxLength: 40, placeholder: 'Grup adı' });
+    const tamam = el('button', { type: 'button', className: 'btn birincil', textContent: 'Ekle' });
+    const ekle = () => {
+      const ad = grupTemizAd(inp.value);
+      if (!ad) { inp.focus(); return; }
+      if (!grupAdlari().some(x => x.toLocaleLowerCase('tr') === ad.toLocaleLowerCase('tr'))) { bosGruplar.push(ad); bosGrupKaydet(); }
+      kutu.replaceChildren(dugme); noktaSatirlariCiz();
+    };
+    tamam.addEventListener('click', ekle);
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); ekle(); } else if (e.key === 'Escape') kutu.replaceChildren(dugme); });
+    kutu.replaceChildren(inp, tamam); inp.focus();
+  });
+  kutu.append(dugme);
+  return kutu;
+}
 function noktaSatiri(n) {
   const nokta = el('span', { className: 'nokta-renk' });
   nokta.style.background = RENKLER[n.renk] || RENKLER.kirmizi;
@@ -2181,6 +2275,7 @@ function noktaSatiri(n) {
   const b = el('button', { type: 'button', className: 'satir' }, nokta,
     el('span', { className: 'metin' }, el('b', { textContent: n.ad }), el('small', { textContent: mg }), el('small', { className: 'cog-alt', textContent: cografiMetni(n.lat, n.lon, '  ') })));
   b.addEventListener('click', () => noktayaGit(n.id));
+  surukleKur(b, n);
   const sil = el('button', { type: 'button', className: 'wp-btn sil', title: 'Noktayı sil' }, ikEl('cop'));
   sil.setAttribute('aria-label', n.ad + ' noktasını sil');
   sil.addEventListener('click', () => noktaSilOnayli(n));
@@ -2206,22 +2301,29 @@ function noktaSatirlariCiz() {
   if (!gorunen.length) { liste.append(el('p', { className: 'mesaj', textContent: 'Eşleşen nokta yok.' })); return; }
   if (!grupAdlari().length) { gorunen.forEach(n => liste.append(noktaSatiri(n))); return; }
   const gruplar = new Map();
+  if (!f) { grupAdlari().forEach(g => gruplar.set(g, [])); gruplar.set('', []); }
   gorunen.forEach(n => { const g = (n.grup || '').trim(); if (!gruplar.has(g)) gruplar.set(g, []); gruplar.get(g).push(n); });
   const sirali = [...gruplar.keys()].sort((a, b) => (a === '') - (b === '') || a.localeCompare(b, 'tr'));
   sirali.forEach(g => {
     const uyeler = gruplar.get(g);
     const kapali = !f && kapaliGruplar.has(g);
     const ad = g || 'Grupsuz';
-    const baslik = el('div', { className: 'grup-baslik' });
+    const baslik = el('div', { className: 'grup-baslik' }); baslik.dataset.grup = g;
     const ok = el('button', { type: 'button', className: 'grup-ac' },
       el('span', { className: 'grup-ok', textContent: kapali ? '▸' : '▾' }), el('b', { textContent: ad }), el('small', { textContent: String(uyeler.length) }));
     ok.setAttribute('aria-expanded', String(!kapali));
     ok.addEventListener('click', () => { if (kapaliGruplar.has(g)) kapaliGruplar.delete(g); else kapaliGruplar.add(g); kapaliGrupKaydet(); noktaSatirlariCiz(); });
-    const hepsiGizli = uyeler.every(n => gizliNoktalar.has(n.id));
+    const hepsiGizli = uyeler.length > 0 && uyeler.every(n => gizliNoktalar.has(n.id));
     const goz = el('button', { type: 'button', className: 'wp-btn goz', title: hepsiGizli ? 'Grubu haritada göster' : 'Grubu haritada gizle' }, ikEl(hepsiGizli ? 'gozKapali' : 'goz'));
     goz.setAttribute('aria-label', ad + (hepsiGizli ? ' grubunu haritada göster' : ' grubunu haritada gizle'));
     goz.addEventListener('click', () => { uyeler.forEach(n => { if (hepsiGizli) gizliNoktalar.delete(n.id); else gizliNoktalar.add(n.id); }); gizliKaydet(); noktaCiz(); noktaSatirlariCiz(); });
-    baslik.append(ok, goz);
+    if (!uyeler.length && g === '') baslik.append(ok);
+    else if (!uyeler.length) {
+      const cop = el('button', { type: 'button', className: 'wp-btn sil', title: 'Boş grubu sil' }, ikEl('cop'));
+      cop.setAttribute('aria-label', ad + ' grubunu sil');
+      cop.addEventListener('click', () => { bosGruplar = bosGruplar.filter(x => x !== g); bosGrupKaydet(); noktaSatirlariCiz(); });
+      baslik.append(ok, cop);
+    } else baslik.append(ok, goz);
     liste.append(baslik);
     if (!kapali) uyeler.forEach(n => liste.append(noktaSatiri(n)));
   });
@@ -2324,8 +2426,7 @@ function dialogAc(n) {
   $('dlgAd').value = n.ad || (n.id ? '' : bosWaypointAdi());
   konumAlaninaYaz(n.lat, n.lon);
   $('dlgNot').value = n.not || '';
-  $('dlgGrup').value = n.grup || '';
-  $('dlgGrupListe').replaceChildren(...grupAdlari().map(g => el('option', { value: g })));
+  grupSecimiHazirla(n.grup || '');
   const secili = document.querySelector(`input[name=renk][value="${n.renk || 'kirmizi'}"]`);
   (secili || document.querySelector('input[name=renk]')).checked = true;
   const sk = document.querySelector(`input[name=sekil][value="${n.sekil || 'damla'}"]`);
@@ -2383,6 +2484,7 @@ $('dlgForm').addEventListener('submit', async ev => {
   if (kaydediliyor) return;
   const ad = $('dlgAd').value.trim();
   if (!ad) { dlgHata('Nokta adı gerekli.'); $('dlgAd').focus(); return; }
+  if ($('dlgGrupSec').value === '\u0001yeni' && !$('dlgGrupYeni').value.trim()) { dlgHata('Yeni grup adını yazın ya da bir grup seçin.'); $('dlgGrupYeni').focus(); return; }
   const kEl = $('dlgKonum');
   const k = (kEl.dataset.orj && kEl.value === kEl.dataset.orj) ? { lat: Number(kEl.dataset.lat), lon: Number(kEl.dataset.lon) } : parseCoordinate(kEl.value);
   if (!k || k.hata) {
@@ -2391,7 +2493,7 @@ $('dlgForm').addEventListener('submit', async ev => {
     return;
   }
   dlgHata('');
-  const govde = { ad, not: $('dlgNot').value, grup: $('dlgGrup').value.trim(), renk: secilenRenk(), sekil: secilenSekil(), boyut: Number($('dlgBoyut').value), yazi: Number($('dlgYazi').value), lat: k.lat, lon: k.lon };
+  const govde = { ad, not: $('dlgNot').value, grup: dlgGrupDegeri(), renk: secilenRenk(), sekil: secilenSekil(), boyut: Number($('dlgBoyut').value), yazi: Number($('dlgYazi').value), lat: k.lat, lon: k.lon };
   const yeni = !duzenlenenId;
   if (!yeni) govde.id = duzenlenenId;
   kaydediliyor = true;
