@@ -1746,6 +1746,27 @@ app.post('/api/harita-nokta-guncelle', oturumGerekli, async (req, res) => {
     } catch (e) { res.json({ success: false, message: 'Nokta güncellenemedi.' }); }
 });
 
+// Grup işlemleri: ad değiştirme ve silme (noktalarla birlikte ya da yalnızca grup)
+app.post('/api/harita-grup-adlandir', oturumGerekli, async (req, res) => {
+    const g = req.body || {};
+    const eski = haritaMetniTemizle(g.eski, 40, false), yeni = haritaMetniTemizle(g.yeni, 40, false);
+    if (!eski || !yeni) return res.json({ success: false, message: 'Grup adı gerekli.' });
+    try {
+        await HaritaNokta.updateMany({ userEmail: req.oturumEmail, grup: eski }, { $set: { grup: yeni } });
+        await haritaYanit(res, req.oturumEmail);
+    } catch (e) { res.json({ success: false, message: 'Grup adı değiştirilemedi.' }); }
+});
+app.post('/api/harita-grup-sil', oturumGerekli, async (req, res) => {
+    const g = req.body || {};
+    const grup = haritaMetniTemizle(g.grup, 40, false);
+    if (!grup) return res.json({ success: false, message: 'Grup adı gerekli.' });
+    try {
+        if (g.noktalarla === true) await HaritaNokta.deleteMany({ userEmail: req.oturumEmail, grup });
+        else await HaritaNokta.updateMany({ userEmail: req.oturumEmail, grup }, { $set: { grup: '' } });
+        await haritaYanit(res, req.oturumEmail);
+    } catch (e) { res.json({ success: false, message: 'Grup silinemedi.' }); }
+});
+
 app.delete('/api/harita-nokta-sil', oturumGerekli, async (req, res) => {
     const { id } = req.body || {};
     if (!metinMi(id) || !mongoose.isValidObjectId(id)) return res.json({ success: false, message: 'Geçersiz nokta.' });

@@ -138,6 +138,7 @@
   .leaflet-container a.leaflet-popup-close-button { color: #ef4444; font-size: 22px; font-weight: 700; top: 4px; right: 4px; width: 26px; height: 26px; line-height: 24px; text-shadow: 0 0 3px rgba(0,0,0,.6); }
   .leaflet-container a.leaflet-popup-close-button:hover, .leaflet-container a.leaflet-popup-close-button:active { color: #dc2626; }
   .grup-baslik { display: flex; align-items: center; gap: 6px; margin: 8px 0 2px; }
+  .grup-baslik .filtre { flex: 1; margin: 0; height: 34px; padding: 4px 10px; }
   .grup-baslik.hedef { background: color-mix(in srgb, var(--yazi) 12%, transparent); outline: 1.5px dashed var(--yazi-soluk); border-radius: 10px; }
   .satir-kap.tutuldu { opacity: .3; }
   .surukle-hayalet { position: fixed; z-index: 3000; pointer-events: none; opacity: .6; margin: 0; box-sizing: border-box; background: color-mix(in srgb, var(--cam) 92%, transparent); border-radius: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.22); transform: scale(1.02); }
@@ -727,6 +728,7 @@
     <div class="dlg-bt">
       <span class="bosluk"></span>
       <button type="button" class="btn" id="onayHayir">Vazgeç</button>
+      <button type="button" class="btn" id="onayEk" hidden></button>
       <button type="button" class="btn birincil" id="onayEvet">Evet</button>
     </div>
   </form>
@@ -1087,7 +1089,8 @@ function gec(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout
 // Onay penceresi (alert/confirm yerine)
 const onayDlg = $('onayDlg');
 let onayCoz = null;
-function onayIste(baslik, metin, evet, tehlike) {
+function onayIste(baslik, metin, evet, tehlike, ek) {
+  $('onayEk').hidden = !ek; $('onayEk').textContent = ek || '';
   $('onayBaslik').textContent = baslik;
   $('onayMetin').textContent = metin || '';
   $('onayMetin').hidden = !metin;
@@ -1106,6 +1109,7 @@ function onaySonuc(deger) {
 }
 $('onayEvet').addEventListener('click', () => onaySonuc(true));
 $('onayHayir').addEventListener('click', () => onaySonuc(false));
+$('onayEk').addEventListener('click', () => onaySonuc('ek'));
 onayDlg.addEventListener('close', () => { if (onayCoz) onaySonuc(false); });
 
 // ---------- Tema (sitenin logbookTema ayarını paylaşır) ----------
@@ -2289,6 +2293,49 @@ function grupEkleSatiri() {
   kutu.append(dugme);
   return kutu;
 }
+async function grupIslemi(yol, govde, basari) {
+  if (oturumVar === false) { girisGerekli(); return false; }
+  try {
+    const j = await api(yol, 'POST', govde);
+    if (j && j.success) { noktalar = j.noktalar || []; noktaCiz(); sayilariYaz(); noktaSatirlariCiz(); if (basari) toast(basari); return true; }
+    toast((j && j.message) || 'İşlem yapılamadı');
+  } catch (e) { if (e.oturum) girisGerekli(SURE_DOLDU_METNI); else toast('Bağlantı hatası'); }
+  return false;
+}
+function grupAdiDuzenle(g, baslik) {
+  const inp = el('input', { type: 'text', className: 'filtre', maxLength: 40, value: g });
+  inp.setAttribute('aria-label', 'Grup adı');
+  const tamam = el('button', { type: 'button', className: 'btn birincil', textContent: 'Kaydet' });
+  const vazgec = () => noktaSatirlariCiz();
+  const kaydet = async () => {
+    const yeni = grupTemizAd(inp.value);
+    if (!yeni || yeni === g) { vazgec(); return; }
+    if (grupAdlari().some(x => x !== g && x.toLocaleLowerCase('tr') === yeni.toLocaleLowerCase('tr'))) { toast('Bu adda bir grup zaten var'); inp.focus(); return; }
+    const bos = !noktalar.some(n => (n.grup || '') === g);
+    if (bos) { bosGruplar = bosGruplar.map(x => x === g ? yeni : x); bosGrupKaydet(); if (kapaliGruplar.delete(g)) { kapaliGruplar.add(yeni); kapaliGrupKaydet(); } noktaSatirlariCiz(); return; }
+    const kapaliydi = kapaliGruplar.has(g);
+    if (await grupIslemi('/api/harita-grup-adlandir', { eski: g, yeni }, 'Grup adı değişti')) {
+      bosGruplar = bosGruplar.filter(x => x !== g); bosGrupKaydet();
+      if (kapaliydi) { kapaliGruplar.delete(g); kapaliGruplar.add(yeni); kapaliGrupKaydet(); noktaSatirlariCiz(); }
+    }
+  };
+  tamam.addEventListener('click', kaydet);
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); kaydet(); } else if (e.key === 'Escape') vazgec(); });
+  baslik.replaceChildren(inp, tamam);
+  inp.focus(); inp.select();
+}
+async function grupSil(g) {
+  const uyeler = noktalar.filter(n => (n.grup || '') === g);
+  if (!uyeler.length) { bosGruplar = bosGruplar.filter(x => x !== g); bosGrupKaydet(); kapaliGruplar.delete(g); kapaliGrupKaydet(); noktaSatirlariCiz(); return; }
+  const sonuc = await onayIste(`“${g}” grubu silinsin mi?`, `Grupta ${uyeler.length} nokta var. Noktalar da silinsin mi, yoksa yalnızca grup kalkıp noktalar “Grupsuz”a mı geçsin?`, `Noktalarla birlikte sil (${uyeler.length})`, true, 'Yalnız grubu sil');
+  if (!sonuc) return;
+  const tamami = sonuc === true;
+  if (await grupIslemi('/api/harita-grup-sil', { grup: g, noktalarla: tamami }, tamami ? 'Grup ve noktaları silindi' : 'Grup silindi, noktalar grupsuz')) {
+    bosGruplar = bosGruplar.filter(x => x !== g); bosGrupKaydet(); kapaliGruplar.delete(g); kapaliGrupKaydet();
+    if (tamami) listeGuncelleGerekirse();
+    noktaSatirlariCiz();
+  }
+}
 function noktaSatiri(n) {
   const nokta = el('span', { className: 'nokta-renk' });
   nokta.style.background = RENKLER[n.renk] || RENKLER.kirmizi;
@@ -2338,13 +2385,18 @@ function noktaSatirlariCiz() {
     const goz = el('button', { type: 'button', className: 'wp-btn goz', title: hepsiGizli ? 'Grubu haritada göster' : 'Grubu haritada gizle' }, ikEl(hepsiGizli ? 'gozKapali' : 'goz'));
     goz.setAttribute('aria-label', ad + (hepsiGizli ? ' grubunu haritada göster' : ' grubunu haritada gizle'));
     goz.addEventListener('click', () => { uyeler.forEach(n => { if (hepsiGizli) gizliNoktalar.delete(n.id); else gizliNoktalar.add(n.id); }); gizliKaydet(); noktaCiz(); noktaSatirlariCiz(); });
-    if (!uyeler.length && g === '') baslik.append(ok);
-    else if (!uyeler.length) {
-      const cop = el('button', { type: 'button', className: 'wp-btn sil', title: 'Boş grubu sil' }, ikEl('cop'));
+    if (g === '') { baslik.append(ok); if (uyeler.length) baslik.append(goz); }
+    else {
+      const duz = el('button', { type: 'button', className: 'wp-btn', title: 'Grup adını düzenle' }, ikEl('kalem'));
+      duz.setAttribute('aria-label', ad + ' grubunun adını düzenle');
+      duz.addEventListener('click', () => grupAdiDuzenle(g, baslik));
+      const cop = el('button', { type: 'button', className: 'wp-btn sil', title: 'Grubu sil' }, ikEl('cop'));
       cop.setAttribute('aria-label', ad + ' grubunu sil');
-      cop.addEventListener('click', () => { bosGruplar = bosGruplar.filter(x => x !== g); bosGrupKaydet(); noktaSatirlariCiz(); });
-      baslik.append(ok, cop);
-    } else baslik.append(ok, goz);
+      cop.addEventListener('click', () => grupSil(g));
+      baslik.append(ok, duz);
+      if (uyeler.length) baslik.append(goz);
+      baslik.append(cop);
+    }
     liste.append(baslik);
     if (!kapali) uyeler.forEach(n => liste.append(noktaSatiri(n)));
   });
