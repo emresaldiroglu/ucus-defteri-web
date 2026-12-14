@@ -333,6 +333,13 @@
   .rota-ad { flex: 1; min-width: 0; height: 44px; padding: 0 14px; border: 1px solid var(--cizgi); border-radius: 14px; background: var(--ic); font-size: 16px; font-weight: 700; }
   .rota-ozet { display: grid; grid-template-columns: 1fr 1fr 1.1fr; gap: 10px; align-items: end; padding: 4px 0 12px; flex: none; }
   .rota-ozet b { display: block; margin-top: 3px; font: 700 18px/1.2 var(--mono); color: var(--rota); font-variant-numeric: tabular-nums; }
+  .ucus-plan { flex: none; margin: 0 0 6px; font-size: 12px; }
+  .ucus-plan summary { cursor: pointer; font-weight: 800; color: var(--yazi-soluk); letter-spacing: .06em; text-transform: uppercase; font-size: 10.5px; padding: 4px 0; }
+  .up-izgara { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; margin-top: 4px; }
+  .up-izgara .hiz-kutu { height: 32px; }
+  .up-izgara .lbl { font-size: 9px; }
+  .up-sonuc { margin: 6px 0 0; font: 700 12px/1.45 var(--mono); color: var(--rota); white-space: pre-line; }
+  .up-not { margin: 4px 0 0; color: var(--yazi-soluk); font-size: 10.5px; line-height: 1.35; }
   .hiz-kutu { display: flex; align-items: center; gap: 6px; margin-top: 3px; background: var(--ic); border: 1px solid var(--cizgi); border-radius: 12px; padding: 0 10px; height: 36px; }
   .hiz-kutu input { width: 100%; min-width: 0; border: 0; background: transparent; font: 700 16px var(--mono); padding: 0; text-align: right; }
   .hiz-kutu input:focus-visible { outline: none; }
@@ -623,8 +630,19 @@
       <div class="rota-ozet">
         <div><span class="lbl">Toplam</span><b id="rotaToplam">–</b></div>
         <div><span class="lbl">Süre</span><b id="rotaSure">–</b></div>
-        <label><span class="lbl">Yer hızı</span><span class="hiz-kutu"><input id="rotaHiz" type="number" inputmode="numeric" min="10" max="600" step="1" value="100" aria-label="Yer hızı, knot"><i>kt</i></span></label>
+        <label><span class="lbl">Hız (TAS)</span><span class="hiz-kutu"><input id="rotaHiz" type="number" inputmode="numeric" min="10" max="600" step="1" value="100" aria-label="Gerçek hava hızı, knot"><i>kt</i></span></label>
       </div>
+      <details id="ucusPlan" class="ucus-plan">
+        <summary>Rüzgâr ve yakıt</summary>
+        <div class="up-izgara">
+          <label><span class="lbl">Rüzgâr yönü</span><span class="hiz-kutu"><input id="upYon" type="number" inputmode="numeric" min="0" max="360" step="1" placeholder="0" aria-label="Rüzgârın geldiği yön, gerçek derece"><i>°</i></span></label>
+          <label><span class="lbl">Rüzgâr hızı</span><span class="hiz-kutu"><input id="upHiz" type="number" inputmode="numeric" min="0" max="200" step="1" placeholder="0" aria-label="Rüzgâr hızı, knot"><i>kt</i></span></label>
+          <label><span class="lbl">Yakıt akışı</span><span class="hiz-kutu"><input id="upAkis" type="number" inputmode="decimal" min="0" step="0.1" placeholder="0" aria-label="Saatlik yakıt tüketimi"><i>/sa</i></span></label>
+          <label><span class="lbl">Rezerv</span><span class="hiz-kutu"><input id="upRezerv" type="number" inputmode="numeric" min="0" max="600" step="5" placeholder="0" aria-label="Rezerv süresi, dakika"><i>dk</i></span></label>
+        </div>
+        <p id="upSonuc" class="up-sonuc"></p>
+        <p class="up-not">Rüzgâr yönü, rüzgârın geldiği gerçek (true) yöndür. Kerterizler de gerçek kuzeye göredir. Yakıt birimi sizin girdiğiniz birimdir (L, kg, lb).</p>
+      </details>
       <ol id="rotaListe" class="rota-liste"></ol>
       <p id="rotaBos" class="mesaj">Haritayı kaydırıp artı işaretini ilk noktaya getirin, sonra aşağıdaki düğmeye dokunun.</p>
       <p id="rotaHata" class="hata" role="alert" hidden></p>
@@ -2547,6 +2565,30 @@ function taslakYukle() {
     rota = { id: typeof t.id === 'string' ? t.id : null, ad: String(t.ad || '').slice(0, 60), hiz: Number.isFinite(t.hiz) && t.hiz >= 10 && t.hiz <= 600 ? t.hiz : 100, noktalar: gecerli, kirli: !!t.kirli };
   } catch (e) { /* bozuk taslak yok sayılır */ }
 }
+// Rüzgâr üçgeni: TAS, gerçek rota açısı ve rüzgâr (geldiği yön, hız) → yer hızı. Rüzgâr TAS'ı aşıp rotada uçulamıyorsa null
+let ucusPlan = (() => { try { const v = JSON.parse(depoOku('harita.ucusPlan') || '{}'); return { yon: +v.yon || 0, hiz: +v.hiz || 0, akis: +v.akis || 0, rezerv: +v.rezerv || 0 }; } catch (e) { return { yon: 0, hiz: 0, akis: 0, rezerv: 0 }; } })();
+function yerHiziHesapla(tas, rotaAci, ruzYon, ruzHiz) {
+  if (!(tas > 0)) return null;
+  if (!(ruzHiz > 0)) return { gs: tas, wca: 0 };
+  const a = (ruzYon - rotaAci) * D2R;
+  const s = ruzHiz * Math.sin(a) / tas;
+  if (Math.abs(s) >= 1) return null;
+  const wca = Math.asin(s);
+  const gs = tas * Math.cos(wca) - ruzHiz * Math.cos(a);
+  return gs > 1 ? { gs, wca: wca / D2R } : null;
+}
+function ucusHesabi(hesap) {
+  let saat = 0, nm = 0, hata = false;
+  const bacak = hesap.bacaklar.map(b => {
+    const m = b.m / NM, r = yerHiziHesapla(rota.hiz, b.az1, ucusPlan.yon, ucusPlan.hiz);
+    if (!r) { hata = true; return { nm: m, gs: null, wca: 0, saat: null }; }
+    const t = m / r.gs; saat += t; nm += m;
+    return { nm: m, gs: r.gs, wca: r.wca, saat: t };
+  });
+  const yakit = ucusPlan.akis > 0 && !hata ? ucusPlan.akis * saat : null;
+  const rezerv = ucusPlan.akis > 0 ? ucusPlan.akis * ucusPlan.rezerv / 60 : 0;
+  return { bacak, saat: hata ? null : saat, hata, ortGs: saat > 0 ? nm / saat : null, yakit, rezerv };
+}
 function rotaHesapla() {
   const bacaklar = [];
   let toplam = 0;
@@ -2717,14 +2759,18 @@ function rotaListeCiz() {
   rotaMetinleriYaz();
 }
 function rotaMetinleriYaz() {
-  const hesap = rotaHesapla();
+  const hesap = rotaHesapla(), uc = ucusHesabi(hesap);
   const spanlar = $('rotaListe').querySelectorAll('.wp-bacak');
   spanlar.forEach((s, i) => {
     if (i === 0) { s.textContent = 'Başlangıç'; return; }
     const b = hesap.bacaklar[i - 1];
     if (!b) { s.textContent = ''; return; }
     let t = `${kerteriz3(b.az1)} · ${nmMetni(b.m / NM)}`;
-    if (rota.hiz > 0) t += ` · ${sureMetni(b.m / NM / rota.hiz)}`;
+    const u = uc.bacak[i - 1];
+    if (u && u.gs) {
+      t += ucusPlan.hiz > 0 ? ` · GS ${Math.round(u.gs)} kt · ${sureMetni(u.saat)}` : ` · ${sureMetni(u.saat)}`;
+      if (ucusPlan.hiz > 0) t += ` · HDG ${kerteriz3(b.az1 + u.wca + 360)}`;
+    } else if (u) t += ' · rüzgâr çok kuvvetli';
     s.textContent = t;
   });
 }
@@ -2732,7 +2778,17 @@ function rotaOzetYaz() {
   const hesap = rotaHesapla();
   const nm = hesap.toplam / NM;
   $('rotaToplam').textContent = rota.noktalar.length > 1 ? nmMetni(nm) : '–';
-  $('rotaSure').textContent = rota.noktalar.length > 1 && rota.hiz > 0 ? sureMetni(nm / rota.hiz) : '–';
+  const uc = ucusHesabi(hesap);
+  $('rotaSure').textContent = rota.noktalar.length > 1 && uc.saat !== null ? sureMetni(uc.saat) : '–';
+  const sn = [];
+  if (rota.noktalar.length > 1) {
+    if (uc.hata) sn.push('Rüzgâr bazı bacaklarda hızı aşıyor: yer hızı hesaplanamadı.');
+    else {
+      if (ucusPlan.hiz > 0) sn.push(`Ortalama yer hızı: ${Math.round(uc.ortGs)} kt`);
+      if (uc.yakit !== null) sn.push(`Yakıt: ${uc.yakit.toFixed(1)}` + (uc.rezerv ? ` + rezerv ${uc.rezerv.toFixed(1)} = ${(uc.yakit + uc.rezerv).toFixed(1)}` : ''));
+    }
+  }
+  $('upSonuc').textContent = sn.join('\n');
   if (document.activeElement !== $('rotaHiz')) $('rotaHiz').value = String(rota.hiz);
   if ($('rotaAd') !== document.activeElement) $('rotaAd').value = rota.ad;
   rotaMetinleriYaz();
@@ -3060,6 +3116,14 @@ $('rotaAd').addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.pre
 $('rotaHiz').addEventListener('input', () => {
   const v = parseFloat($('rotaHiz').value);
   if (Number.isFinite(v) && v >= 10 && v <= 600) { rota.hiz = Math.round(v); rota.kirli = true; rotaOzetYaz(); taslakKaydet(); }
+});
+[['upYon', 'yon', 0, 360], ['upHiz', 'hiz', 0, 200], ['upAkis', 'akis', 0, 100000], ['upRezerv', 'rezerv', 0, 600]].forEach(([id, k, en, cok]) => {
+  $(id).value = ucusPlan[k] ? String(ucusPlan[k]) : '';
+  $(id).addEventListener('input', () => {
+    const v = parseFloat($(id).value);
+    ucusPlan[k] = Number.isFinite(v) ? Math.min(cok, Math.max(en, v)) : 0;
+    depoYaz('harita.ucusPlan', JSON.stringify(ucusPlan)); rotaOzetYaz();
+  });
 });
 $('rotaHiz').addEventListener('blur', () => { $('rotaHiz').value = String(rota.hiz); });
 
