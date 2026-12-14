@@ -1676,6 +1676,7 @@ const HaritaNoktaSchema = new mongoose.Schema({
     userEmail: String,
     ad: String,
     not: String,
+    grup: String,
     renk: String,
     sekil: String,
     boyut: Number,
@@ -1704,14 +1705,14 @@ function haritaNoktaDogrula(g) {
     const sekil = HARITA_SEKILLERI.includes(g.sekil) ? g.sekil : 'damla';
     const boyut = haritaSayi(g.boyut, 0.5, 3, 1);
     const yazi = haritaSayi(g.yazi, 8, 28, 13);
-    return { veri: { ad, not: haritaMetniTemizle(g.not, 500, true), renk, sekil, boyut, yazi, lat: Math.round(lat * 1e6) / 1e6, lon: Math.round(lon * 1e6) / 1e6 } };
+    return { veri: { ad, not: haritaMetniTemizle(g.not, 500, true), grup: haritaMetniTemizle(g.grup, 40, false), renk, sekil, boyut, yazi, lat: Math.round(lat * 1e6) / 1e6, lon: Math.round(lon * 1e6) / 1e6 } };
 }
 
 async function haritaYanit(res, email) {
     const liste = await HaritaNokta.find({ userEmail: email }).sort({ olusturma: -1 }).lean();
     res.json({
         success: true,
-        noktalar: liste.map(n => ({ id: String(n._id), ad: n.ad, not: n.not || '', renk: n.renk || 'kirmizi', sekil: n.sekil || 'damla', boyut: n.boyut || 1, yazi: n.yazi || 13, lat: n.lat, lon: n.lon }))
+        noktalar: liste.map(n => ({ id: String(n._id), ad: n.ad, not: n.not || '', grup: n.grup || '', renk: n.renk || 'kirmizi', sekil: n.sekil || 'damla', boyut: n.boyut || 1, yazi: n.yazi || 13, lat: n.lat, lon: n.lon }))
     });
 }
 
