@@ -138,9 +138,9 @@
   .leaflet-container a.leaflet-popup-close-button { color: #ef4444; font-size: 22px; font-weight: 700; top: 4px; right: 4px; width: 26px; height: 26px; line-height: 24px; text-shadow: 0 0 3px rgba(0,0,0,.6); }
   .leaflet-container a.leaflet-popup-close-button:hover, .leaflet-container a.leaflet-popup-close-button:active { color: #dc2626; }
   .grup-baslik { display: flex; align-items: center; gap: 6px; margin: 8px 0 2px; }
-  .grup-baslik.hedef { background: color-mix(in srgb, #2563eb 25%, transparent); outline: 2px dashed #2563eb; border-radius: 10px; }
-  .satir-kap.tutuldu { opacity: .45; }
-  .surukle-hayalet { position: fixed; z-index: 3000; pointer-events: none; transform: translate(-50%, -120%); padding: 8px 12px; border-radius: 12px; background: #2563eb; color: #fff; font-weight: 700; font-size: 13px; box-shadow: 0 6px 18px rgba(0,0,0,.35); max-width: 70vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .grup-baslik.hedef { background: color-mix(in srgb, var(--yazi) 12%, transparent); outline: 1.5px dashed var(--yazi-soluk); border-radius: 10px; }
+  .satir-kap.tutuldu { opacity: .3; }
+  .surukle-hayalet { position: fixed; z-index: 3000; pointer-events: none; opacity: .6; margin: 0; box-sizing: border-box; background: color-mix(in srgb, var(--cam) 92%, transparent); border-radius: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.22); transform: scale(1.02); }
   #listeIcerik.suruklenirken { touch-action: none; user-select: none; -webkit-user-select: none; }
   .satir-kap .satir { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
   .grup-ekle { display: flex; gap: 6px; align-items: center; margin: 0 0 6px; }
@@ -2210,7 +2210,7 @@ async function noktaGrubaTasi(id, grup) {
 }
 // Basılı tutup sürükleme: satıra 0,4 sn basılı tutunca kalkar, grup başlığının üstünde bırakılır
 function surukleKur(b, n) {
-  let zaman = null, bas = null, hayalet = null, hedef = null, surukleniyor = false, kayZaman = null, sonY = 0, sonX = 0;
+  let zaman = null, bas = null, hayalet = null, hedef = null, surukleniyor = false, kayZaman = null, sonY = 0, sonX = 0, ofsY = 0;
   const temizle = () => { clearInterval(kayZaman); kayZaman = null; clearTimeout(zaman); zaman = null; if (hayalet) hayalet.remove(); hayalet = null; if (hedef) hedef.classList.remove('hedef'); hedef = null; b.closest('.satir-kap').classList.remove('tutuldu'); document.querySelector('#listeIcerik')?.classList.remove('suruklenirken'); };
   const hedefBul = (x, y) => { const e = document.elementFromPoint(x, y); const k = e && e.closest ? e.closest('.grup-baslik') : null; return k && k.dataset.grup !== undefined ? k : null; };
   b.addEventListener('pointerdown', ev => {
@@ -2221,8 +2221,10 @@ function surukleKur(b, n) {
       surukleniyor = true;
       try { b.setPointerCapture(bas.id); } catch (e) { /* yoksay */ }
       b.closest('.satir-kap').classList.add('tutuldu'); $('listeIcerik').classList.add('suruklenirken');
-      hayalet = el('div', { className: 'surukle-hayalet', textContent: n.ad }); document.body.append(hayalet);
-      hayalet.style.left = bas.x + 'px'; hayalet.style.top = bas.y + 'px'; sonX = bas.x; sonY = bas.y;
+      const sat = b.closest('.satir-kap'), rc = sat.getBoundingClientRect();
+      hayalet = sat.cloneNode(true); hayalet.classList.remove('tutuldu'); hayalet.classList.add('surukle-hayalet');
+      hayalet.style.width = rc.width + 'px'; hayalet.style.left = rc.left + 'px'; hayalet.style.top = rc.top + 'px';
+      ofsY = bas.y - rc.top; document.body.append(hayalet); sonX = bas.x; sonY = bas.y;
       // listenin kenarına yaklaşınca kendiliğinden kayar (uzun listede uzaktaki grubu bulmak için)
       kayZaman = setInterval(() => { const kap = $('listeIcerik'), r = kap.getBoundingClientRect(); if (sonY < r.top + 36) kap.scrollTop -= 7; else if (sonY > r.bottom - 36) kap.scrollTop += 7; else return; const k = hedefBul(sonX, sonY); if (k !== hedef) { if (hedef) hedef.classList.remove('hedef'); hedef = k; if (hedef) hedef.classList.add('hedef'); } }, 16);
       if (navigator.vibrate) { try { navigator.vibrate(15); } catch (e) { /* yoksay */ } }
@@ -2232,7 +2234,7 @@ function surukleKur(b, n) {
     if (!bas) return;
     if (!surukleniyor) { if (Math.hypot(ev.clientX - bas.x, ev.clientY - bas.y) > 10) { clearTimeout(zaman); bas = null; } return; }
     ev.preventDefault();
-    hayalet.style.left = ev.clientX + 'px'; hayalet.style.top = ev.clientY + 'px'; sonX = ev.clientX; sonY = ev.clientY;
+    hayalet.style.top = (ev.clientY - ofsY) + 'px'; sonX = ev.clientX; sonY = ev.clientY;
     const k = hedefBul(ev.clientX, ev.clientY);
     if (k !== hedef) { if (hedef) hedef.classList.remove('hedef'); hedef = k; if (hedef) hedef.classList.add('hedef'); }
   });
