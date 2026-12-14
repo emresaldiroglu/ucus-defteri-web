@@ -204,10 +204,6 @@
   .ek-katman .katman-sec { padding: 3px; }
   .ek-katman .sw { display: grid; place-items: center; height: 26px; font-size: 11.5px; font-weight: 800; color: #04121c; border-radius: 7px; }
   .ek-katman .katman-sec:nth-child(3) .sw { font-size: 13px; letter-spacing: -.01em; }
-  .pp-ctr { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
-  .ctr-giris { width: 76px; min-width: 0; padding: 8px 10px; border: 1px solid var(--cizgi); border-radius: 10px; background: var(--ic); font: 600 16px var(--mono); color: var(--yazi); text-align: right; }
-  .pp-nm { font: 700 12px var(--mono); color: var(--yazi-soluk); }
-  .pp-ctr .btn { padding: 8px 14px; margin-left: auto; }
   .mesafe.olc { flex-direction: row; gap: 4px; align-items: baseline; padding: 1px 6px; font-size: 10px; line-height: 12px; background: color-mix(in srgb, var(--cam) 40%, transparent); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); border-color: transparent; box-shadow: none; text-shadow: 0 0 3px var(--yuzey); }
   .mesafe.olc .m-der { font-size: 10px; }
   .mesafe.olc-nm { background: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; padding: 0 4px; z-index: 5; }
@@ -446,6 +442,8 @@
   .btn.tehlike { color: var(--kirmizi); border-color: color-mix(in srgb, var(--kirmizi) 60%, transparent); }
   .btn[disabled] { opacity: .55; }
   .pp-bt .btn { padding: 8px 11px; font-size: 13px; }
+  .pp-bt .btn.rota-ekle { padding: 8px 12px; color: #04170f; background: linear-gradient(135deg, #34d399, #059669); border-color: transparent; display: inline-flex; align-items: center; justify-content: center; }
+  .pp-bt .btn.rota-ekle .ik { width: 18px; height: 18px; }
 
   /* Pencereler */
   dialog { border: 1px solid var(--cizgi); border-radius: 22px; background: var(--yuzey); color: var(--yazi); padding: 0; width: min(440px, calc(100% - 24px)); max-height: calc(100% - 24px); max-height: calc(100dvh - 24px); box-shadow: var(--golge); }
@@ -1603,7 +1601,9 @@ function popupGovde(baslik, not, lat, lon, butonlar, rakimM, ekEleman) {
   if (ekEleman) kap.append(ekEleman);
   const bt = el('div', { className: 'pp-bt' });
   butonlar.forEach(([ad, fn, birincil, tehlike]) => {
-    const b = el('button', { type: 'button', className: 'btn' + (birincil ? ' birincil' : '') + (tehlike ? ' tehlike' : ''), textContent: ad });
+    const rotaBtn = ad === 'Rotaya ekle';   // yazı yerine yeşil simge
+    const b = rotaBtn ? el('button', { type: 'button', className: 'btn rota-ekle', title: ad }, ikEl('pinArti')) : el('button', { type: 'button', className: 'btn' + (birincil ? ' birincil' : '') + (tehlike ? ' tehlike' : ''), textContent: ad });
+    if (rotaBtn) b.setAttribute('aria-label', ad);
     b.addEventListener('click', fn);
     bt.append(b);
   });
@@ -1844,7 +1844,7 @@ function haCiz() {
       const kod = h.i ? `${h.k} / ${h.i}` : h.k;
       return popupGovde(`${kod} · ${h.a}`, [h.s, tur].filter(Boolean).join(' · '), h.y, h.x, [
         ['Rotaya ekle', () => { map.closePopup(); rotayaEkle(h.y, h.x, h.k); }, true]
-      ], typeof h.e === 'number' ? h.e * 0.3048 : undefined, ctrDuzenleyici(h));
+      ], typeof h.e === 'number' ? h.e * 0.3048 : undefined);
     });
     m.addTo(haKatmani);
   });
@@ -1857,39 +1857,6 @@ function ctrCiz() {
     if (!(nm > 0) || CTR_POLIGON[h.k]) return;
     L.circle([h.y, h.x], { radius: nm * NM, color: '#c084fc', weight: 2, dashArray: '7 5', fillColor: '#c084fc', fillOpacity: 0.07, interactive: false }).addTo(ctrKatmani);
   });
-}
-// Havaalanı penceresindeki CTR yarıçapı girişi (deniz mili); boş bırakıp kaydetmek CTR'yi kaldırır
-function ctrDuzenleyici(h) {
-  const kap = el('div', { className: 'pp-ctr' });
-  const et = el('span', { className: 'pp-et', textContent: 'CTR' });
-  const giris = el('input', { type: 'text', className: 'ctr-giris', placeholder: 'NM', value: ctrKayit[h.k] ? String(ctrKayit[h.k]).replace('.', ',') : '' });
-  giris.setAttribute('inputmode', 'decimal');
-  giris.setAttribute('aria-label', h.k + ' CTR yarıçapı (deniz mili)');
-  giris.autocomplete = 'off';
-  const bt = el('button', { type: 'button', className: 'btn', textContent: 'Kaydet' });
-  const kaydet = async () => {
-    if (oturumVar === false) { map.closePopup(); girisGerekli(); return; }
-    const ham = giris.value.trim().replace(',', '.');
-    let nm = null;
-    if (ham !== '') {
-      nm = Number(ham);
-      if (!Number.isFinite(nm) || nm < 0.1 || nm > 100) { toast('Yarıçap 0,1 ile 100 NM arasında olmalı'); return; }
-    }
-    bt.disabled = true;
-    try {
-      const j = await api('/api/harita-ctr-kaydet', 'POST', { icao: h.k, nm });
-      if (j && j.success) {
-        oturumVar = true; ctrKayit = j.ctr || {}; ctrCiz();
-        toast(nm === null ? h.k + ' CTR kaldırıldı' : `${h.k} CTR ${String(nm).replace('.', ',')} NM`);
-      } else toast((j && j.message) || 'CTR kaydedilemedi');
-    } catch (e) {
-      if (e.oturum) { map.closePopup(); girisGerekli(SURE_DOLDU_METNI); } else toast('Bağlantı hatası');
-    } finally { bt.disabled = false; }
-  };
-  bt.addEventListener('click', kaydet);
-  giris.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); kaydet(); } });
-  kap.append(et, giris, el('span', { className: 'pp-nm', textContent: 'NM' }), bt);
-  return kap;
 }
 async function ctrYukle() {
   try {
@@ -2039,12 +2006,6 @@ sahaVeriYukle();
 
 // ---------- VFR noktaları (AIP AD 2 VFR haritaları) ----------
 const VFR_YILDIZ = '<svg viewBox="0 0 24 24"><path d="M12 1.8l3 6.9 7.5.7-5.7 5 1.7 7.4L12 17.8 5.5 21.8l1.7-7.4-5.7-5 7.5-.7z" fill="#1d4ed8" stroke="#facc15" stroke-width="2.6" stroke-linejoin="round"/></svg>';
-function vfrPopup(baslik, satirlar) {
-  const kap = el('div', { className: 'pp' });
-  kap.append(el('strong', { textContent: baslik }));
-  satirlar.forEach(([a, b]) => kap.append(el('div', { className: 'pp-kod' }, el('span', { className: 'pp-et', textContent: a }), el('span', { className: 'pp-de', textContent: b }))));
-  return kap;
-}
 async function vfrYukle() {
   if (vfrYuklendi) return;
   vfrYuklendi = true;
@@ -2055,7 +2016,7 @@ async function vfrYukle() {
     vfrNoktalar = j.noktalar || [];
     (j.noktalar || []).forEach(n => {
       const m = L.marker(n.p, { keyboard: false, icon: L.divIcon({ className: 'vfr-ikon', iconSize: [0, 0], html: `<div class="vfr-nk">${VFR_YILDIZ}<span>${n.k}</span></div>` }) });
-      m.bindPopup(() => vfrPopup('VFR noktası ' + n.k, [['Havaalanı', n.ap], ['Enlem', dms(n.p[0], 'N', 'S')], ['Boylam', dms(n.p[1], 'E', 'W')]]), { maxWidth: 240 });
+      m.bindPopup(() => popupGovde('VFR noktası ' + n.k, 'Havaalanı: ' + n.ap, n.p[0], n.p[1], [['Rotaya ekle', () => { map.closePopup(); rotayaEkle(n.p[0], n.p[1], n.k); }]]), { maxWidth: 260 });
       m.addTo(vfrKatmani);
     });
     vfrKatmanDurumu();
