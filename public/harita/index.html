@@ -2101,14 +2101,15 @@ function kmlGrubuCiz(id, ogeler) {
   const g = L.featureGroup();
   const simdi = Date.now();
   let silinen = 0;
+  const sadeceNokta = ogeler.every(e => e.o.every(p => p.t === 'N'));
   ogeler.forEach(e => {
     if (kmlSuresiDolmus(e.m, simdi)) { silinen++; return; }
-    const renk = e.r || '#f97316';
     e.o.forEach(p => {
       let l;
-      if (p.t === 'P') l = L.polygon([p.g], { color: renk, weight: Math.min(4, Math.max(1.5, e.w || 1.6)), fillColor: renk, fillOpacity: e.f === null || e.f === undefined ? 0.16 : Math.min(0.5, e.f * 0.5) });
-      else if (p.t === 'L') l = L.polyline(p.g, { color: renk, weight: Math.min(6, Math.max(2, e.w || 2.5)) });
-      else l = L.circleMarker(p.g, { radius: 6, color: '#fff', weight: 1.5, fillColor: renk, fillOpacity: 1 });
+      if (p.t === 'P') l = L.polygon([p.g], { color: '#000', weight: 1.5, fillColor: '#fff', fillOpacity: 0.15 });
+      else if (p.t === 'L') l = L.polyline(p.g, { color: '#000', weight: 1.5 });
+      else if (sadeceNokta) l = L.circleMarker(p.g, { radius: 0.25, color: '#000', weight: 0, fillColor: '#000', fillOpacity: 1 });
+      else return;   // şekil içeren dosyalarda noktalar çizilmez
       l.bindPopup(() => kmlPopup(e), { maxWidth: 300 }).addTo(g);
     });
   });
