@@ -443,6 +443,8 @@
   .pp-kod { display: flex; gap: 8px; }
   .pp-et { flex: none; min-width: 52px; font-weight: 800; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; padding-top: 1px; }
   .pp-de { min-width: 0; }
+  .pp-pist { cursor: default; overflow-wrap: normal; }
+  .pp-pist .pp-de { white-space: nowrap; }
   .pp-mgrs .pp-de { color: var(--altin); font-weight: 700; }
   .pp-cografi .pp-de { color: var(--cografi); font-weight: 700; }
   .pp-kod { margin-top: 5px; font: 12px/1.35 var(--mono); color: var(--yazi-soluk); cursor: pointer; overflow-wrap: anywhere; }
@@ -1852,8 +1854,12 @@ haEtiketGuncelle();
 // Havaalanı penceresinde rakımın altına pist yönleri (09/27 gibi)
 function pistSatiri(h) {
   if (!h.p || !h.p.length) return null;
-  const metin = h.p.map(p => `${p[0]}/${p[1]}`).join(' · ');
-  return el('div', { className: 'pp-kod pp-pist' }, el('span', { className: 'pp-et', textContent: 'Pist' }), el('span', { className: 'pp-de', textContent: metin }));
+  const metin = h.p.map(p => `${p[0]}/${p[1]}`).join(h.p.length > 2 ? ' ' : ' · ');
+  const boy = Math.max(8, Math.min(12, 190 / (0.6 * metin.length)));   // pist sayısı arttıkça yazı küçülür, satır alta kaymaz
+  const d = el('div', { className: 'pp-kod pp-pist' }, el('span', { className: 'pp-et', textContent: 'Pist' }), el('span', { className: 'pp-de', textContent: metin }));
+  d.lastChild.style.fontSize = boy.toFixed(1) + 'px';
+  if (190 / (0.6 * metin.length) < 8) d.lastChild.style.whiteSpace = 'normal';   // çok pistli büyük havaalanı: en küçük yazıda bile sığmıyorsa iki satır
+  return d;
 }
 function haCiz() {
   haKatmani.clearLayers();
