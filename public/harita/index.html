@@ -295,7 +295,7 @@
 
   .mod-baslik { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; flex: none; }
   .mini-link { color: var(--mavi); font-size: 13px; font-weight: 700; text-decoration: none; padding: 8px 6px; }
-  .sekmeler { flex: 1; display: grid; grid-template-columns: 1fr 1fr; background: var(--ic); border-radius: 14px; padding: 3px; }
+  .sekmeler { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); background: var(--ic); border-radius: 14px; padding: 3px; }
   .sekmeler button { border: 0; background: none; border-radius: 11px; padding: 9px 6px; font-weight: 700; font-size: 14px; color: var(--yazi-soluk); }
   .sekmeler button[aria-selected="true"] { background: linear-gradient(135deg, var(--mavi), var(--mavi-koyu)); color: #fff; }
   .say { margin-left: 6px; font-size: 12px; opacity: .85; }
@@ -327,8 +327,9 @@
   body[data-mod="liste"] .filtre { font-size: 14px; padding: 8px 12px; height: 40px; box-sizing: border-box; margin-bottom: 6px; background: color-mix(in srgb, var(--ic) 60%, transparent); }
 
   /* Rota düzenleyici */
-  .notam-metin { margin: 6px 0 0; padding: 8px 9px; max-height: 170px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 600 11px/1.4 var(--mono); background: color-mix(in srgb, var(--ic) 70%, transparent); border-radius: 8px; }
-  .notam-uyari { margin-top: 6px; font-size: 10.5px; color: var(--yazi-soluk); line-height: 1.35; }
+  .kml-bilgi { margin: 0 0 8px; font-size: 12px; color: var(--yazi-soluk); line-height: 1.4; }
+  .grup-ekle-btn:disabled { opacity: .45; }
+  .kml-metin { margin: 6px 0 0; padding: 8px 9px; max-height: 170px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; font: 600 11px/1.4 var(--mono); background: color-mix(in srgb, var(--ic) 70%, transparent); border-radius: 8px; }
   .rota-ara { flex: none; margin: 0 0 6px; }
   .rota-ara .rota-ad { width: 100%; box-sizing: border-box; font-weight: 600; }
   .rota-ara-sonuc { max-height: 150px; overflow-y: auto; margin-top: 4px; border: 1px solid var(--cizgi); border-radius: 12px; background: color-mix(in srgb, var(--ic) 70%, transparent); }
@@ -692,6 +693,7 @@
         <div class="sekmeler" role="tablist" aria-label="Kayıtlarım">
           <button type="button" role="tab" id="sekNokta" aria-selected="true">Noktalar<span class="say" id="sayNokta"></span></button>
           <button type="button" role="tab" id="sekRota" aria-selected="false">Rotalar<span class="say" id="sayRota"></span></button>
+          <button type="button" role="tab" id="sekKml" aria-selected="false">KML<span class="say" id="sayKml"></span></button>
         </div>
       </div>
       <div id="listeIcerik" class="liste-icerik"></div>
@@ -1765,7 +1767,7 @@ async function api(yol, yontem, govde) {
   });
   if (r.status === 401) {
     oturumVar = false; noktalar = []; rotalar = []; ctrKayit = {}; ctrCiz();
-    noktaCiz(); listeGuncelleGerekirse();
+    noktaCiz(); kmlHepsiniKaldir(); listeGuncelleGerekirse();
     const e = new Error('oturum'); e.oturum = true; throw e;
   }
   return r.json();
@@ -1895,8 +1897,7 @@ const vfrKatmani = L.layerGroup();
 let vfrNoktalar = [];
 let vfrAcik = depoOku('harita.vfr') === '1', vfrYuklendi = false;
 let appAcik = depoOku('harita.app') === '1';
-let notamAcik = depoOku('harita.notam') === '1', notamVeri = [], notamBilgi = { yuklenme: null, kaynak: '', yonetici: false };
-const notamKatmani = L.layerGroup();
+let kmlDosyalar = [];
 const appKatman = () => [appKatmani, appEtiketKatmani];
 function sahaLimitMetni(s) {
   const ft = s.match(/^(\d+) FT AMSL(.*)$/);
@@ -2013,25 +2014,12 @@ function ekKatmanCiz() {
   dugme('FIR sınırları (Ankara, İstanbul)', 'FIR', '#94a3b8', firAcik, () => { firAcik = !firAcik; depoYaz('harita.fir', firAcik ? '1' : '0'); sahaKatmanDurumu(); return firAcik; });
   dugme('APP sektörleri (Antalya, Dalaman, Menderes, Milas)', 'APP', '#16a34a', appAcik, () => { appAcik = !appAcik; depoYaz('harita.app', appAcik ? '1' : '0'); sahaKatmanDurumu(); return appAcik; });
   dugme('VFR noktaları (İzmir, Aydın Çıldır)', 'VFR', '#facc15', vfrAcik, () => { vfrAcik = !vfrAcik; depoYaz('harita.vfr', vfrAcik ? '1' : '0'); vfrKatmanDurumu(); return vfrAcik; });
-  dugme('NOTAM alanları (anlık görüntü, resmî değildir)', 'NTM', '#ff6b00', notamAcik, () => {
-    notamAcik = !notamAcik; depoYaz('harita.notam', notamAcik ? '1' : '0'); notamKatmanDurumu();
-    if (notamAcik) { const say = notamCiz(); const yt = notamBilgi.yuklenme ? new Date(notamBilgi.yuklenme).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : null; toast(yt ? `NOTAM: ${say} aktif alan · yüklenme ${yt}` : 'Henüz NOTAM yüklenmemiş'); }
-    return notamAcik; });
-  if (notamBilgi.yonetici) {
-    const sw = el('span', { className: 'sw', textContent: '⬆' }); sw.style.background = '#64748b';
-    const b = el('button', { type: 'button', className: 'katman-sec ek' }, sw);
-    b.title = 'NOTAM KML dosyası yükle'; b.setAttribute('aria-label', 'NOTAM KML dosyası yükle');
-    const gir = el('input', { type: 'file' }); gir.hidden = true;   // accept kullanılmaz: iOS/Android .kml dosyalarını soluk (seçilemez) gösterebilir
-    gir.addEventListener('change', () => { if (gir.files[0]) notamDosyaYukle(gir.files[0]); gir.value = ''; });
-    b.addEventListener('click', () => gir.click());
-    kap.append(b, gir);
-  }
   dugme('CTR alanlarım', 'CTR', '#c084fc', ctrAcik, () => { ctrAcik = !ctrAcik; depoYaz('harita.ctr', ctrAcik ? '1' : '0'); haKatmanDurumu(); return ctrAcik; });
 }
 ekKatmanCiz();
 haVeriYukle();
 ctrYukle();
-notamKatmanDurumu(); notamYukle();
+kmlListeYukle();
 sahaVeriYukle();
 
 // ---------- VFR noktaları (AIP AD 2 VFR haritaları) ----------
@@ -2055,84 +2043,189 @@ async function vfrYukle() {
 function vfrKatmanDurumu() { if (vfrAcik) vfrKatmani.addTo(map); else map.removeLayer(vfrKatmani); }
 vfrYukle();
 
-// ---------- NOTAM alanları (yönetici KML yükler; anlık görüntü, resmî NOTAM değildir) ----------
-const NOTAM_SINIF = { PDR: { ad: 'Yasak/tahditli/tehlikeli', renk: '#ef4444' }, EGT: { ad: 'Eğitim', renk: '#334155' }, ASD: { ad: 'Paramotor, balon, havacılık sporu', renk: '#00c5b9' }, FOTO: { ad: 'Fotoğraf/keşif uçuşu', renk: '#ff6b00' }, DIGER: { ad: 'Diğer', renk: '#0047ff' } };
-const NOTAM_AYLAR = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+// ---------- KML dosyaları (kullanıcıya özel, en fazla 3, boyut sınırı yok) ----------
+const KML_LIMIT = 3;
+const KML_PARCA = 900 * 1024;   // karakter; sunucuya parça parça gönderilir
+const KML_AYLAR = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+const kmlKatmanlari = new Map();   // dosya id → { grup, silinenSayisi }
+let kmlGizli = new Set((() => { try { const v = JSON.parse(depoOku('harita.kmlGizli') || '[]'); return Array.isArray(v) ? v : []; } catch (e) { return []; } })());
+const kmlGizliKaydet = () => depoYaz('harita.kmlGizli', JSON.stringify([...kmlGizli]));
+let kmlMesgul = false;
 function notamZaman(s) { return s && s !== 'PERM' ? Date.UTC(2000 + +s.slice(0, 2), +s.slice(2, 4) - 1, +s.slice(4, 6), +s.slice(6, 8), +s.slice(8, 10)) : (s === 'PERM' ? Infinity : NaN); }
-function notamZamanMetni(s) { if (s === 'PERM') return 'Süresiz'; const t = notamZaman(s); if (!Number.isFinite(t)) return '?'; const d = new Date(t); return `${d.getUTCDate()} ${NOTAM_AYLAR[d.getUTCMonth()]} ${d.getUTCFullYear()} ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}Z`; }
-function notamAktif(n, simdi) { const b = notamZaman(n.b), c = notamZaman(n.c); return Number.isFinite(b) && b <= simdi && (c === Infinity || c >= simdi); }
-function notamPopup(n) {
-  const sn = NOTAM_SINIF[n.s] || NOTAM_SINIF.DIGER;
-  const kap = el('div', { className: 'pp' });
-  kap.append(el('strong', { textContent: 'NOTAM ' + n.n }));
-  kap.append(el('div', { className: 'pp-not', textContent: sn.ad + (n.a ? ' · ' + n.a : '') }));
-  kap.append(el('div', { className: 'pp-kod' }, el('span', { className: 'pp-et', textContent: 'Geçerli' }), el('span', { className: 'pp-de', textContent: `${notamZamanMetni(n.b)} → ${notamZamanMetni(n.c)}` })));
-  kap.append(el('pre', { className: 'notam-metin', textContent: n.m }));
-  const yt = notamBilgi.yuklenme ? new Date(notamBilgi.yuklenme).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '?';
-  kap.append(el('div', { className: 'notam-uyari', textContent: `Veri anlık görüntüdür (yüklenme: ${yt}). Resmî NOTAM değildir; uçuştan önce AIS'ten doğrula.` }));
-  return kap;
+// Açıklamasında NOTAM tarihleri (B ve C satırı) olan kaydın süresi dolduysa true
+function kmlSuresiDolmus(m, simdi) { const c = (String(m || '').match(/\bC\)\s+(\d{10}|PERM)/) || [])[1]; if (!c) return false; const t = notamZaman(c); return Number.isFinite(t) && t < simdi; }
+function kmlBoyutMetni(b) { return b >= 1048576 ? (b / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; }
+function kmlRenk(k) {   // KML aabbggrr → { renk: '#rrggbb', a: 0..1 }
+  const m = /^([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec((k || '').trim());
+  return m ? { renk: '#' + m[4] + m[3] + m[2], a: parseInt(m[1], 16) / 255 } : null;
 }
-function notamCiz() {
-  notamKatmani.clearLayers();
-  const simdi = Date.now();
-  let say = 0;
-  notamVeri.forEach(n => {
-    if (!notamAktif(n, simdi)) return;
-    say++;
-    const sn = NOTAM_SINIF[n.s] || NOTAM_SINIF.DIGER;
-    L.polygon(n.g, { color: sn.renk, weight: 1.6, fillColor: sn.renk, fillOpacity: 0.16 }).bindPopup(() => notamPopup(n), { maxWidth: 300 }).addTo(notamKatmani);
-  });
-  return say;
-}
-function notamKatmanDurumu() { if (notamAcik) notamKatmani.addTo(map); else map.removeLayer(notamKatmani); }
-async function notamYukle() {
-  try {
-    const j = await api('/api/harita-notam', 'GET');
-    if (j && j.success) { oturumVar = true; notamVeri = Array.isArray(j.notamlar) ? j.notamlar : []; notamBilgi = { yuklenme: j.yuklenme, kaynak: j.kaynak || '', yonetici: !!j.yonetici }; notamCiz(); ekKatmanCiz(); }
-  } catch (e) { /* oturum yoksa NOTAM da yok */ }
-}
-// KML → sade liste: yalnızca çokgen içeren kayıtlar; köşeler Douglas-Peucker ile seyreltilir
-function notamSadelestir(halka, tol) {
+function kmlSadelestir(halka, tol) {
   if (halka.length < 5) return halka;
   const ik = (p, a, b) => { const dx = b[1] - a[1], dy = b[0] - a[0], d = dx * dx + dy * dy; if (!d) return Math.hypot(p[0] - a[0], p[1] - a[1]); const t = Math.max(0, Math.min(1, ((p[1] - a[1]) * dx + (p[0] - a[0]) * dy) / d)); return Math.hypot(p[1] - (a[1] + t * dx), p[0] - (a[0] + t * dy)); };
   const tut = new Array(halka.length).fill(false); tut[0] = tut[halka.length - 1] = true;
   const yig = [[0, halka.length - 1]];
   while (yig.length) { const [i, j] = yig.pop(); let en = 0, k = -1; for (let x = i + 1; x < j; x++) { const d = ik(halka[x], halka[i], halka[j]); if (d > en) { en = d; k = x; } } if (en > tol && k > 0) { tut[k] = true; yig.push([i, k], [k, j]); } }
   const r = halka.filter((_, i) => tut[i]);
-  return r.length >= 3 ? r : halka;
+  return r.length >= 2 ? r : halka;
 }
-function notamKmlOku(metin) {
+// KML → sade liste. Her öğe: { n: ad, m: açıklama, r: renk, w: çizgi kalınlığı, f: dolgu saydamlığı, o: [{ t: 'P'|'L'|'N', g }] }
+function kmlCoz(metin) {
   const doc = new DOMParser().parseFromString(metin, 'application/xml');
-  if (doc.querySelector('parsererror')) throw new Error('KML okunamadı');
-  const sinif = { Color_Notam_PDR: 'PDR', Color_Notam_Training: 'EGT', Color_Notam_ASD: 'ASD', Color_Notam_Photo: 'FOTO', Color_Notam_Other: 'DIGER' };
-  const cikti = [];
+  if (doc.querySelector('parsererror')) throw new Error('Geçerli bir KML dosyası değil');
+  const stil = {};
+  const stilOku = st => {
+    const ls = st.querySelector('LineStyle'), ps = st.querySelector('PolyStyle'), is = st.querySelector('IconStyle');
+    const lc = kmlRenk(ls && (ls.querySelector('color') || {}).textContent), pc = kmlRenk(ps && (ps.querySelector('color') || {}).textContent), ic = kmlRenk(is && (is.querySelector('color') || {}).textContent);
+    return { r: (lc || pc || ic || {}).renk, w: ls && parseFloat((ls.querySelector('width') || {}).textContent) || 0, f: pc ? pc.a : null, fd: ps && (ps.querySelector('fill') || {}).textContent === '0' };
+  };
+  doc.querySelectorAll('Style').forEach(st => { const id = st.getAttribute('id'); if (id) stil[id] = stilOku(st); });
+  doc.querySelectorAll('StyleMap').forEach(sm => { const id = sm.getAttribute('id'); if (!id) return; for (const pr of sm.querySelectorAll('Pair')) { if ((pr.querySelector('key') || {}).textContent === 'normal') { const u = ((pr.querySelector('styleUrl') || {}).textContent || '').replace('#', ''); if (stil[u]) stil[id] = stil[u]; } } });
+  const koord = t => t.trim().split(/\s+/).map(x => x.split(',').map(Number)).filter(x => x.length >= 2 && Number.isFinite(x[0]) && Number.isFinite(x[1])).map(x => [Math.round(x[1] * 1e5) / 1e5, Math.round(x[0] * 1e5) / 1e5]);
+  const duz = d => { const a = d.replace(/<br\s*\/?>/gi, '\n'); const t = new DOMParser().parseFromString(a, 'text/html').body.textContent || ''; return t.replace(/\r/g, '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim().slice(0, 3000); };
+  const ogeler = [];
   doc.querySelectorAll('Placemark').forEach(pm => {
-    const poly = pm.querySelectorAll('Polygon');
-    if (!poly.length) return;
-    const halkalar = [];
-    poly.forEach(pg => { const c = pg.querySelector('outerBoundaryIs coordinates'); if (!c) return;
-      const ring = c.textContent.trim().split(/\s+/).map(x => x.split(',').map(Number)).filter(x => x.length >= 2 && Number.isFinite(x[0]) && Number.isFinite(x[1])).map(x => [Math.round(x[1] * 1e5) / 1e5, Math.round(x[0] * 1e5) / 1e5]);
-      if (ring.length >= 3) halkalar.push(notamSadelestir(ring, 0.0004)); });
-    if (!halkalar.length) return;
-    const ad = (pm.querySelector('name') || {}).textContent || '';
-    const aciklama = ((pm.querySelector('description') || {}).textContent || '').replace(/<br\s*\/?>/gi, '\n').replace(/\r/g, '').replace(/[ \t]+\n/g, '\n').trim();
-    const b = (aciklama.match(/B\)\s+(\d{10})/) || [])[1] || '', c = (aciklama.match(/C\)\s+(\d{10}|PERM)/) || [])[1] || '', a = (aciklama.match(/A\)\s+([A-Z]{4})/) || [])[1] || '';
-    const st = ((pm.querySelector('styleUrl') || {}).textContent || '').replace('#', '');
-    cikti.push({ n: ad.trim(), s: sinif[st] || 'DIGER', a, b, c, m: aciklama.replace(/^NOTAM[A-Z]?\s*\n?/, ''), g: halkalar });
+    const o = [];
+    pm.querySelectorAll('Polygon').forEach(pg => { const c = pg.querySelector('outerBoundaryIs coordinates'); const r = c ? koord(c.textContent) : []; if (r.length >= 3) o.push({ t: 'P', g: kmlSadelestir(r, 0.0002) }); });
+    pm.querySelectorAll('LineString').forEach(ln => { const c = ln.querySelector('coordinates'); const r = c ? koord(c.textContent) : []; if (r.length >= 2) o.push({ t: 'L', g: kmlSadelestir(r, 0.0002) }); });
+    pm.querySelectorAll('Point').forEach(pt => { const c = pt.querySelector('coordinates'); const r = c ? koord(c.textContent) : []; if (r.length >= 1) o.push({ t: 'N', g: r[0] }); });
+    if (!o.length) return;
+    const su = ((pm.querySelector(':scope > styleUrl') || {}).textContent || '').replace('#', '');
+    const inline = pm.querySelector(':scope > Style');
+    const st = inline ? stilOku(inline) : (stil[su] || {});
+    ogeler.push({ n: ((pm.querySelector(':scope > name') || {}).textContent || '').trim().slice(0, 120), m: duz((pm.querySelector(':scope > description') || {}).textContent || ''), r: st.r || '', w: st.w || 0, f: st.fd ? 0 : (st.f === null || st.f === undefined ? null : Math.round(st.f * 100) / 100), o });
   });
-  return cikti;
+  return ogeler;
 }
-async function notamDosyaYukle(dosya) {
+function kmlGrubuCiz(id, ogeler) {
+  kmlKaldir(id);
+  const g = L.featureGroup();
+  const simdi = Date.now();
+  let silinen = 0;
+  ogeler.forEach(e => {
+    if (kmlSuresiDolmus(e.m, simdi)) { silinen++; return; }
+    const renk = e.r || '#f97316';
+    e.o.forEach(p => {
+      let l;
+      if (p.t === 'P') l = L.polygon([p.g], { color: renk, weight: Math.min(4, Math.max(1.5, e.w || 1.6)), fillColor: renk, fillOpacity: e.f === null || e.f === undefined ? 0.16 : Math.min(0.5, e.f * 0.5) });
+      else if (p.t === 'L') l = L.polyline(p.g, { color: renk, weight: Math.min(6, Math.max(2, e.w || 2.5)) });
+      else l = L.circleMarker(p.g, { radius: 6, color: '#fff', weight: 1.5, fillColor: renk, fillOpacity: 1 });
+      l.bindPopup(() => kmlPopup(e), { maxWidth: 300 }).addTo(g);
+    });
+  });
+  kmlKatmanlari.set(id, { grup: g, silinen });
+  if (!kmlGizli.has(id)) g.addTo(map);
+  return g;
+}
+function kmlPopup(e) {
+  const kap = el('div', { className: 'pp' });
+  kap.append(el('strong', { textContent: e.n || 'Adsız' }));
+  if (e.m) kap.append(el('pre', { className: 'kml-metin', textContent: e.m }));
+  return kap;
+}
+function kmlKaldir(id) { const k = kmlKatmanlari.get(id); if (k) { map.removeLayer(k.grup); kmlKatmanlari.delete(id); } }
+function kmlHepsiniKaldir() { [...kmlKatmanlari.keys()].forEach(kmlKaldir); kmlDosyalar = []; }
+async function kmlIcerikYukle(id) {
   try {
-    toast('NOTAM dosyası okunuyor…');
-    const liste = notamKmlOku(await dosya.text());
-    if (!liste.length) { toast('Dosyada alan içeren NOTAM yok'); return; }
-    const j = await api('/api/harita-notam-yukle', 'POST', { kaynak: dosya.name, notamlar: liste });
-    if (j && j.success) { await notamYukle(); toast(`${j.sayi} NOTAM yüklendi (${notamCiz()} aktif)`); }
-    else toast((j && j.message) || 'NOTAM yüklenemedi');
-  } catch (e) { toast(e.oturum ? 'Oturum süresi doldu' : (e.message || 'NOTAM yüklenemedi')); }
+    const j = await api('/api/harita-kml-icerik?id=' + encodeURIComponent(id), 'GET');
+    if (j && j.success && Array.isArray(j.ogeler)) { kmlGrubuCiz(id, j.ogeler); return true; }
+  } catch (e) { /* aşağıda bildirilir */ }
+  toast('KML dosyası yüklenemedi');
+  return false;
 }
-
+async function kmlListeYukle() {
+  try {
+    const j = await api('/api/harita-kml', 'GET');
+    if (!(j && j.success)) return;
+    oturumVar = true; kmlDosyalar = j.dosyalar || [];
+    [...kmlKatmanlari.keys()].filter(id => !kmlDosyalar.some(d => d.id === id)).forEach(kmlKaldir);
+    for (const d of kmlDosyalar) if (!kmlGizli.has(d.id) && !kmlKatmanlari.has(d.id)) await kmlIcerikYukle(d.id);
+    sayilariYaz(); if (listeSekme === 'kml' && mod === 'liste') listeCiz();
+  } catch (e) { /* oturum yoksa KML de yok */ }
+}
+function kmlDosyayaYaklas(id) {
+  const k = kmlKatmanlari.get(id);
+  if (!k || !k.grup.getLayers().length) { toast('Haritada gösterilecek bir şey yok'); return; }
+  if (!map.hasLayer(k.grup)) { kmlGizli.delete(id); kmlGizliKaydet(); k.grup.addTo(map); }
+  kullaniciHareketEtti = true; takipKapat();
+  map.fitBounds(k.grup.getBounds(), { padding: [30, 30], maxZoom: 14 });
+}
+async function kmlDosyaEkle(dosya) {
+  if (kmlMesgul) return;
+  if (kmlDosyalar.length >= KML_LIMIT) { toast(`En fazla ${KML_LIMIT} KML dosyası eklenebilir`); return; }
+  kmlMesgul = true;
+  try {
+    toast('KML okunuyor…');
+    const ogeler = kmlCoz(await dosya.text());
+    if (!ogeler.length) { toast('Dosyada alan, çizgi ya da nokta bulunamadı'); return; }
+    const veri = JSON.stringify(ogeler), parcalar = [];
+    for (let b = 0; b < veri.length;) { let s = Math.min(veri.length, b + KML_PARCA); if (s < veri.length) { const c = veri.charCodeAt(s - 1); if (c >= 0xD800 && c <= 0xDBFF) s--; } parcalar.push(veri.slice(b, s)); b = s; }
+    const ad = dosya.name.replace(/\.(kml|xml)$/i, '').slice(0, 60) || 'KML';
+    const bas = await api('/api/harita-kml-baslat', 'POST', { ad, boyut: dosya.size, oge: ogeler.length, parca: parcalar.length });
+    if (!(bas && bas.success)) { toast((bas && bas.message) || 'KML yüklenemedi'); return; }
+    for (let i = 0; i < parcalar.length; i++) {
+      if (parcalar.length > 1) toast(`KML yükleniyor… ${i + 1}/${parcalar.length}`);
+      const r = await api('/api/harita-kml-parca', 'POST', { id: bas.id, sira: i, veri: parcalar[i] });
+      if (!(r && r.success)) { toast((r && r.message) || 'KML yüklenemedi'); return; }
+    }
+    const son = await api('/api/harita-kml-bitir', 'POST', { id: bas.id });
+    if (!(son && son.success)) { toast((son && son.message) || 'KML tamamlanamadı'); return; }
+    kmlDosyalar.push(son.dosya);
+    kmlGizli.delete(son.dosya.id); kmlGizliKaydet();
+    const g = kmlGrubuCiz(son.dosya.id, ogeler);
+    sayilariYaz(); if (mod === 'liste') listeCiz();
+    if (g.getLayers().length) { try { map.fitBounds(g.getBounds(), { padding: [30, 30], maxZoom: 14 }); } catch (e) { /* yoksa geç */ } }
+    toast(`“${son.dosya.ad}” eklendi (${g.getLayers().length} çizim)`);
+  } catch (e) { toast(e.oturum ? 'Oturum süresi doldu' : (e.message || 'KML yüklenemedi')); }
+  finally { kmlMesgul = false; }
+}
+function kmlListesiCiz(kap) {
+  kap.append(el('p', { className: 'kml-bilgi', textContent: `En fazla ${KML_LIMIT} KML dosyası eklenebilir; boyut sınırı yoktur. Haritada çizilir, dokununca açıklaması açılır.` }));
+  const ekle = el('button', { type: 'button', className: 'grup-ekle-btn' }, ikEl('arti'), el('span', { textContent: kmlDosyalar.length >= KML_LIMIT ? 'En fazla 3 dosya' : 'KML dosyası ekle' }));
+  ekle.disabled = kmlDosyalar.length >= KML_LIMIT || kmlMesgul;
+  const gir = el('input', { type: 'file' }); gir.hidden = true;   // accept yok: iOS/Android .kml dosyasını soluk gösterebilir
+  gir.addEventListener('change', async () => { const d = gir.files[0]; gir.value = ''; if (d) await kmlDosyaEkle(d); });
+  ekle.addEventListener('click', () => gir.click());
+  kap.append(el('div', { className: 'grup-ekle' }, ekle, gir));
+  if (!kmlDosyalar.length) { kap.append(el('p', { className: 'mesaj', textContent: 'Henüz KML dosyası yok.' })); return; }
+  kmlDosyalar.forEach(d => {
+    const k = kmlKatmanlari.get(d.id), gizli = kmlGizli.has(d.id);
+    const alt = [`${d.oge} öğe`, kmlBoyutMetni(d.boyut)];
+    if (k && k.silinen) alt.push(`${k.silinen} süresi dolmuş gizli`);
+    const b = el('button', { type: 'button', className: 'satir' }, ikEl('rota'), el('span', { className: 'metin' }, el('b', { textContent: d.ad }), el('small', { textContent: alt.join(' · ') })));
+    b.addEventListener('click', async () => { if (!kmlKatmanlari.has(d.id)) { kmlGizli.delete(d.id); kmlGizliKaydet(); if (!(await kmlIcerikYukle(d.id))) return; } kmlDosyayaYaklas(d.id); });
+    const goz = el('button', { type: 'button', className: 'wp-btn goz', title: gizli ? 'Haritada göster' : 'Haritada gizle' }, ikEl(gizli ? 'gozKapali' : 'goz'));
+    goz.setAttribute('aria-label', d.ad + (gizli ? ' dosyasını haritada göster' : ' dosyasını haritada gizle')); goz.setAttribute('aria-pressed', String(!gizli));
+    goz.addEventListener('click', async () => {
+      if (kmlGizli.has(d.id)) { kmlGizli.delete(d.id); kmlGizliKaydet(); if (kmlKatmanlari.has(d.id)) kmlKatmanlari.get(d.id).grup.addTo(map); else await kmlIcerikYukle(d.id); }
+      else { kmlGizli.add(d.id); kmlGizliKaydet(); if (kmlKatmanlari.has(d.id)) map.removeLayer(kmlKatmanlari.get(d.id).grup); }
+      listeCiz();
+    });
+    const duz = el('button', { type: 'button', className: 'wp-btn', title: 'Dosya adını düzenle' }, ikEl('kalem'));
+    duz.setAttribute('aria-label', d.ad + ' dosyasının adını düzenle');
+    const cop = el('button', { type: 'button', className: 'wp-btn sil', title: 'Dosyayı sil' }, ikEl('cop'));
+    cop.setAttribute('aria-label', d.ad + ' dosyasını sil');
+    const satir = el('div', { className: 'satir-kap' + (gizli ? ' gizli' : '') }, b, duz, goz, cop);
+    duz.addEventListener('click', () => {
+      const inp = el('input', { type: 'text', className: 'filtre', maxLength: 60, value: d.ad }); inp.setAttribute('aria-label', 'Dosya adı');
+      const tamam = el('button', { type: 'button', className: 'btn birincil', textContent: 'Kaydet' });
+      const kaydet = async () => {
+        const ad = inp.value.replace(/[\u0000-\u001f\u007f]/g, ' ').trim().slice(0, 60);
+        if (!ad || ad === d.ad) { listeCiz(); return; }
+        try { const j = await api('/api/harita-kml-adlandir', 'POST', { id: d.id, ad }); if (j && j.success) { d.ad = j.dosya.ad; toast('Ad değişti'); } else toast((j && j.message) || 'Ad değiştirilemedi'); } catch (e) { toast(e.oturum ? 'Oturum süresi doldu' : 'Bağlantı hatası'); }
+        listeCiz();
+      };
+      tamam.addEventListener('click', kaydet);
+      inp.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); kaydet(); } else if (ev.key === 'Escape') listeCiz(); });
+      const kutu = el('div', { className: 'grup-ekle' }, inp, tamam); satir.replaceWith(kutu); inp.focus(); inp.select();
+    });
+    cop.addEventListener('click', async () => {
+      if (!(await onayIste(`“${d.ad}” silinsin mi?`, 'Dosya ve haritadaki çizimleri kaldırılır.', 'Sil', true))) return;
+      try { const j = await api('/api/harita-kml-sil', 'POST', { id: d.id }); if (j && j.success) { kmlKaldir(d.id); kmlGizli.delete(d.id); kmlGizliKaydet(); kmlDosyalar = kmlDosyalar.filter(x => x.id !== d.id); toast('Dosya silindi'); } else toast((j && j.message) || 'Dosya silinemedi'); } catch (e) { toast(e.oturum ? 'Oturum süresi doldu' : 'Bağlantı hatası'); }
+      sayilariYaz(); listeCiz();
+    });
+    kap.append(satir);
+  });
+}
 // ---------- İki parmakla ölçüm: iki nokta arası mesafe (NM) ve iki yönlü radyal ----------
 const olcumKatmani = L.layerGroup().addTo(map);
 let olcumZamani = 0;
@@ -2242,9 +2335,11 @@ let listeSekme = 'nokta';
 $('btnListe').addEventListener('click', () => { mod === 'liste' ? modAc('hud') : modAc('liste'); });
 $('sekNokta').addEventListener('click', () => { listeSekme = 'nokta'; listeCiz(); });
 $('sekRota').addEventListener('click', () => { listeSekme = 'rota'; listeCiz(); });
+$('sekKml').addEventListener('click', () => { listeSekme = 'kml'; listeCiz(); });
 function sayilariYaz() {
   $('sayNokta').textContent = oturumVar && noktalar.length ? String(noktalar.length) : '';
   $('sayRota').textContent = oturumVar && rotalar.length ? String(rotalar.length) : '';
+  $('sayKml').textContent = oturumVar && kmlDosyalar.length ? String(kmlDosyalar.length) : '';
 }
 function noktayaGit(id) {
   const n = noktalar.find(x => x.id === id);
@@ -2259,6 +2354,7 @@ function listeCiz() {
   sayilariYaz();
   $('sekNokta').setAttribute('aria-selected', String(listeSekme === 'nokta'));
   $('sekRota').setAttribute('aria-selected', String(listeSekme === 'rota'));
+  $('sekKml').setAttribute('aria-selected', String(listeSekme === 'kml'));
   const kap = $('listeIcerik');
   kap.replaceChildren();
   if (oturumVar === false) {
@@ -2268,6 +2364,7 @@ function listeCiz() {
     );
     return;
   }
+  if (listeSekme === 'kml') { kmlListesiCiz(kap); return; }
   const hata = listeSekme === 'nokta' ? yuklemeHatasi : rotaYuklemeHatasi;
   if (hata) {
     const b = el('button', { type: 'button', className: 'btn', textContent: 'Tekrar dene' });
