@@ -354,6 +354,7 @@
   .hiz-kutu:focus-within { border-color: var(--mavi); }
   .hiz-kutu i { font-style: normal; color: var(--yazi-soluk); font-size: 13px; font-weight: 700; }
   .rota-liste { list-style: none; margin: 0 -8px; padding: 0 8px; overflow: auto; flex: 1 1 auto; min-height: 0; max-height: 32vh; max-height: 32dvh; overscroll-behavior: contain; border-top: 1px solid var(--cizgi); }
+  body[data-mod="rota"] .rota-liste .wp { scroll-snap-align: start; }
   .wp { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 6px; border-bottom: 1px solid var(--cizgi); border-radius: 12px; }
   .wp.sec { background: var(--ic); }
   .wp-no { width: 30px; height: 30px; border-radius: 50%; background: var(--rota); color: #0b1220; font: 800 13px/30px var(--yazi-tipi); text-align: center; }
@@ -394,7 +395,7 @@
   body[data-mod="rota"] .hiz-kutu { height: 26px; border-radius: 8px; margin-top: 1px; padding: 0 8px; background: color-mix(in srgb, var(--ic) 55%, transparent); }
   body[data-mod="rota"] .hiz-kutu input { font-size: 13px; }
   body[data-mod="rota"] .hiz-kutu i { font-size: 11px; }
-  body[data-mod="rota"] .rota-liste { max-height: 17dvh; }
+  body[data-mod="rota"] .rota-liste { max-height: 77px; scroll-snap-type: y mandatory; }   /* rota eklerken satırda tek nokta görünür; liste kaydırılır, harita ve artı işareti açık kalır */
   body[data-mod="rota"] .wp { grid-template-columns: 22px minmax(0, 1fr) auto; gap: 8px; padding: 4px 4px; }
   body[data-mod="rota"] .wp-no { width: 22px; height: 22px; font-size: 11px; line-height: 22px; }
   body[data-mod="rota"] .wp-ad { font-size: 12.5px; padding: 1px 0; }
@@ -420,7 +421,7 @@
     body[data-mod="rota"] .sag { bottom: 34px; }
     body[data-mod="rota"] #toast { bottom: 20px; }
     body[data-mod="rota"] .leaflet-bottom { margin-bottom: 0; }
-    body[data-mod="rota"] .rota-liste { max-height: 11dvh; }
+    body[data-mod="rota"] .rota-liste { max-height: 77px; scroll-snap-type: y mandatory; }   /* rota eklerken satırda tek nokta görünür; liste kaydırılır, harita ve artı işareti açık kalır */
     body[data-mod="rota"] .rota-eylemler .eylem { min-height: 30px; }
     body[data-mod="rota"] .rota-eylemler { gap: 4px; margin-top: 5px; }
     body[data-mod="rota"] .rota-ozet { padding-bottom: 3px; }
