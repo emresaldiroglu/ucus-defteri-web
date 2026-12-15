@@ -1849,6 +1849,12 @@ map.on('popupopen', e => {
 map.on('zoomend', haEtiketGuncelle);
 haEtiketGuncelle();
 
+// Havaalanı penceresinde rakımın altına pist yönleri (09/27 gibi)
+function pistSatiri(h) {
+  if (!h.p || !h.p.length) return null;
+  const metin = h.p.map(p => `${p[0]}/${p[1]}`).join(' · ');
+  return el('div', { className: 'pp-kod pp-pist' }, el('span', { className: 'pp-et', textContent: 'Pist' }), el('span', { className: 'pp-de', textContent: metin }));
+}
 function haCiz() {
   haKatmani.clearLayers();
   (haVeri || []).forEach(h => {
@@ -1860,7 +1866,7 @@ function haCiz() {
       const kod = h.i ? `${h.k} / ${h.i}` : h.k;
       return popupGovde(`${kod} · ${h.a}`, [h.s, tur].filter(Boolean).join(' · '), h.y, h.x, [
         ['Rotaya ekle', () => { map.closePopup(); rotayaEkle(h.y, h.x, h.k); }, true]
-      ], typeof h.e === 'number' ? h.e * 0.3048 : undefined);
+      ], typeof h.e === 'number' ? h.e * 0.3048 : undefined, pistSatiri(h));
     });
     m.addTo(haKatmani);
   });
