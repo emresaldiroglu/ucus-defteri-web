@@ -2107,8 +2107,8 @@ function kmlGrubuCiz(id, ogeler) {
     if (kmlSuresiDolmus(e.m, simdi)) { silinen++; return; }
     e.o.forEach(p => {
       let l;
-      if (p.t === 'P') l = L.polygon([p.g], { color: KML_RENK, weight: 1.6, fillColor: '#fff', fillOpacity: 0.15 });
-      else if (p.t === 'L') l = L.polyline(p.g, { color: KML_RENK, weight: 1.8 });
+      if (p.t === 'P') l = L.polygon([p.g], (r => r ? { color: r, weight: 1.8, fillColor: r, fillOpacity: Math.min(0.4, e.f || 0.3) } : { color: KML_RENK, weight: 1.6, fillColor: '#fff', fillOpacity: 0.15 })(kmlCanliRenk(e.r)));
+      else if (p.t === 'L') l = L.polyline(p.g, { color: kmlCanliRenk(e.r) || KML_RENK, weight: 1.8 });
       else if (sadeceNokta) l = L.marker(p.g, { icon: noktaIkonu({ sekil: 'damla', renk: 'turuncu', boyut: 0.5, yazi: 8 }) });
       else return;   // şekil içeren dosyalarda noktalar çizilmez
       l.bindPopup(() => kmlPopup(e), { maxWidth: 300 }).addTo(g);
@@ -2117,6 +2117,13 @@ function kmlGrubuCiz(id, ogeler) {
   kmlKatmanlari.set(id, { grup: g, silinen });
   if (!kmlGizli.has(id)) g.addTo(map);
   return g;
+}
+// Gri/siyah tonlar canlı sayılmaz (varsayılan turuncu kalır); kırmızı, turuncu, mavi gibi renkler KML'deki gibi çizilir
+function kmlCanliRenk(r) {
+  const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(r || '');
+  if (!m) return null;
+  const c = [1, 2, 3].map(i => parseInt(m[i], 16));
+  return Math.max(...c) - Math.min(...c) >= 60 ? r : null;
 }
 function kmlPopup(e) {
   const kap = el('div', { className: 'pp' });
