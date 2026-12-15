@@ -1886,11 +1886,11 @@ function pistCiz() {
   const yon3 = d => String(Math.round(d) % 360).padStart(3, '0');
   haVeri.forEach(ha => {
     if (!ha.p || !sinir.contains([ha.y, ha.x])) return;
-    ha.p.forEach(([le, he, la1, lo1, la2, lo2, h1, h2, uz, gn, yuzey]) => {
+    ha.p.forEach(([le, he, la1, lo1, la2, lo2, h1, h2, uz, gn, yuzey, yaklasik]) => {
       const a = [la1, lo1], b = [la2, lo2];
-      const bilgi = () => popupGovde(`${ha.k} · Pist ${le}/${he}`, `${uz} × ${gn} m${yuzey ? ' · ' + yuzey : ''} · yön ${yon3(h1)}° / ${yon3(h2)}° (gerçek kuzeye göre; manyetik değil)`, (la1 + la2) / 2, (lo1 + lo2) / 2, [], typeof ha.e === 'number' ? ha.e * 0.3048 : undefined);
+      const bilgi = () => popupGovde(`${ha.k} · Pist ${le}/${he}`, `${uz} × ${gn} m${yuzey ? ' · ' + yuzey : ''} · yön ${yon3(h1)}° / ${yon3(h2)}° (gerçek kuzeye göre; manyetik değil)${yaklasik ? '. Kaynakta eşik koordinatı yok: konum yaklaşık, havaalanı merkezine göre hesaplandı.' : ''}`, (la1 + la2) / 2, (lo1 + lo2) / 2, [], typeof ha.e === 'number' ? ha.e * 0.3048 : undefined);
       L.polyline([a, b], { color: '#fff', weight: 6, opacity: 0.9, interactive: false }).addTo(pistKatmani);
-      L.polyline([a, b], { color: '#000', weight: 3, opacity: 1 }).bindPopup(bilgi).addTo(pistKatmani);
+      L.polyline([a, b], { color: '#000', weight: 3, opacity: yaklasik ? 0.55 : 1, dashArray: yaklasik ? '8 5' : null }).bindPopup(bilgi).addTo(pistKatmani);
       [[a, h2, le, h1, 'b'], [b, h1, he, h2, 'a']].forEach(([uc, disYon, ad, yon]) => {
         const son = hedefNokta(uc, disYon, PIST_UZANTI_M);
         L.polyline([uc, son], { color: '#000', weight: 1.4, dashArray: '6 5', opacity: 0.9, interactive: false }).addTo(pistKatmani);
