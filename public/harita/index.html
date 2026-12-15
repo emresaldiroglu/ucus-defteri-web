@@ -2045,7 +2045,7 @@ vfrYukle();
 
 // ---------- KML dosyaları (kullanıcıya özel, en fazla 3, boyut sınırı yok) ----------
 const KML_LIMIT = 3;
-const KML_RENK = '#e8710a';   // şekil dış çizgisi ve noktalar: turuncu
+const KML_RENK = '#e8710a';   // noktalar: turuncu
 const KML_PARCA = 900 * 1024;   // karakter; sunucuya parça parça gönderilir
 const KML_AYLAR = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
 const kmlKatmanlari = new Map();   // dosya id → { grup, silinenSayisi }
@@ -2107,8 +2107,8 @@ function kmlGrubuCiz(id, ogeler) {
     if (kmlSuresiDolmus(e.m, simdi)) { silinen++; return; }
     e.o.forEach(p => {
       let l;
-      if (p.t === 'P') l = L.polygon([p.g], (r => r ? { color: r, weight: 1.8, fillColor: r, fillOpacity: Math.min(0.4, e.f || 0.3) } : { color: KML_RENK, weight: 1.6, fillColor: '#fff', fillOpacity: 0.15 })(kmlCanliRenk(e.r)));
-      else if (p.t === 'L') l = L.polyline(p.g, { color: kmlCanliRenk(e.r) || KML_RENK, weight: 1.8 });
+      if (p.t === 'P') l = L.polygon([p.g], (r => r ? { color: r, weight: 1.8, fillColor: r, fillOpacity: Math.min(0.4, e.f || 0.3) } : { color: '#000', weight: 1.6, fillColor: '#fff', fillOpacity: 0.15 })(kmlCanliRenk(e.r)));
+      else if (p.t === 'L') l = L.polyline(p.g, { color: kmlCanliRenk(e.r) || '#000', weight: 1.8 });
       else if (sadeceNokta) l = L.marker(p.g, { icon: noktaIkonu({ sekil: 'damla', renk: 'turuncu', boyut: 0.5, yazi: 8 }) });
       else return;   // şekil içeren dosyalarda noktalar çizilmez
       l.bindPopup(() => kmlPopup(e), { maxWidth: 300 }).addTo(g);
@@ -2118,7 +2118,7 @@ function kmlGrubuCiz(id, ogeler) {
   if (!kmlGizli.has(id)) g.addTo(map);
   return g;
 }
-// Gri/siyah tonlar canlı sayılmaz (varsayılan turuncu kalır); kırmızı, turuncu, mavi gibi renkler KML'deki gibi çizilir
+// Gri/siyah tonlar canlı sayılmaz (siyah çizgi + saydam beyaz iç kalır); kırmızı, turuncu, mavi gibi renkler KML'deki gibi çizilir
 function kmlCanliRenk(r) {
   const m = /^#([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(r || '');
   if (!m) return null;
