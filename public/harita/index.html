@@ -2045,6 +2045,7 @@ vfrYukle();
 
 // ---------- KML dosyaları (kullanıcıya özel, en fazla 3, boyut sınırı yok) ----------
 const KML_LIMIT = 3;
+const KML_RENK = '#e8710a';   // şekil dış çizgisi ve noktalar: turuncu
 const KML_PARCA = 900 * 1024;   // karakter; sunucuya parça parça gönderilir
 const KML_AYLAR = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
 const kmlKatmanlari = new Map();   // dosya id → { grup, silinenSayisi }
@@ -2106,9 +2107,9 @@ function kmlGrubuCiz(id, ogeler) {
     if (kmlSuresiDolmus(e.m, simdi)) { silinen++; return; }
     e.o.forEach(p => {
       let l;
-      if (p.t === 'P') l = L.polygon([p.g], { color: '#000', weight: 1.5, fillColor: '#fff', fillOpacity: 0.15 });
-      else if (p.t === 'L') l = L.polyline(p.g, { color: '#000', weight: 1.5 });
-      else if (sadeceNokta) l = L.circleMarker(p.g, { radius: 0.25, color: '#000', weight: 0, fillColor: '#000', fillOpacity: 1 });
+      if (p.t === 'P') l = L.polygon([p.g], { color: KML_RENK, weight: 1.6, fillColor: '#fff', fillOpacity: 0.15 });
+      else if (p.t === 'L') l = L.polyline(p.g, { color: KML_RENK, weight: 1.8 });
+      else if (sadeceNokta) l = L.marker(p.g, { icon: noktaIkonu({ sekil: 'damla', renk: 'turuncu', boyut: 0.5, yazi: 8 }) });
       else return;   // şekil içeren dosyalarda noktalar çizilmez
       l.bindPopup(() => kmlPopup(e), { maxWidth: 300 }).addTo(g);
     });
