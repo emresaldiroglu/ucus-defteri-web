@@ -379,6 +379,10 @@
   .rota-alt .eylem { min-height: 46px; font-size: 14px; padding: 0 8px; }
   .hata { margin: 10px 0 0; color: var(--kirmizi); font-size: 14px; font-weight: 600; }
 
+  /* Rota penceresi tutamaçtan yukarı kaydırılınca tüm ekranı kaplar, aşağı kaydırılınca eski hâline döner */
+  body[data-mod="rota"].rota-genis .sheet { position: absolute; top: calc(8px + env(safe-area-inset-top, 0px)); left: 8px; right: 8px; bottom: 8px; margin-top: 0; border-radius: 18px; max-height: none; }
+  body[data-mod="rota"].rota-genis .rota-liste { max-height: none; flex: 1 1 auto; scroll-snap-type: none; }
+  body[data-mod="rota"].rota-genis .rota-eylemler { margin-top: auto; }
   /* Rota penceresi: saydam, haritanın üstünde, küçük ve sade; tutamaçtan aşağı kaydırınca kapanır */
   body[data-mod="rota"] .sheet { position: absolute; left: 8px; right: 8px; bottom: 8px; margin-top: 0; max-height: none; border-radius: 18px; border-bottom: 1px solid var(--cizgi); padding: 0 12px 10px; }
   body[data-mod="rota"] .sheet.glass { background: color-mix(in srgb, var(--cam) 40%, transparent); border: 1px solid color-mix(in srgb, var(--cizgi) 70%, transparent); box-shadow: var(--golge); text-shadow: 0 0 3px var(--gece-1); }
@@ -1263,6 +1267,7 @@ let mod = 'hud';
 const MODLAR = { hud: 'modHud', rota: 'modRota', liste: 'modListe' };
 function modAc(ad) {
   mod = ad;
+  document.body.classList.remove('rota-genis');
   Object.keys(MODLAR).forEach(k => { $(MODLAR[k]).hidden = k !== ad; });
   document.body.dataset.mod = ad;
   $('btnListe').setAttribute('aria-expanded', String(ad === 'liste'));
@@ -1281,16 +1286,19 @@ function modAc(ad) {
   tut.addEventListener('pointerdown', e => { if (mod === 'hud') return; y0 = e.clientY; dy = 0; kaydi = false; tut.setPointerCapture(e.pointerId); sheet.style.transition = 'none'; });
   tut.addEventListener('pointermove', e => {
     if (y0 === null) return;
-    dy = Math.max(0, e.clientY - y0);
-    if (dy > 6) kaydi = true;
-    sheet.style.transform = `translateY(${dy}px)`;
+    dy = e.clientY - y0;
+    if (Math.abs(dy) > 6) kaydi = true;
+    sheet.style.transform = dy > 0 ? `translateY(${dy}px)` : '';   // yukarı çekerken pencere yerinde kalır, bırakınca genişler
   });
   const bitir = () => {
     if (y0 === null) return;
-    const kapat = dy > 70;
+    const kapat = dy > 70, genislet = dy < -50;
     y0 = null;
     sheet.style.transition = ''; sheet.style.transform = '';
-    if (kapat) modAc('hud');
+    const genis = document.body.classList.contains('rota-genis');
+    if (genislet && mod === 'rota' && !genis) { document.body.classList.add('rota-genis'); map.invalidateSize({ animate: false }); }   // yukarı kaydır: pencere tüm ekranı kaplar
+    else if (kapat && genis) { document.body.classList.remove('rota-genis'); map.invalidateSize({ animate: false }); }   // aşağı kaydır: eski hâline döner
+    else if (kapat) modAc('hud');
   };
   tut.addEventListener('pointerup', bitir);
   tut.addEventListener('pointercancel', bitir);
