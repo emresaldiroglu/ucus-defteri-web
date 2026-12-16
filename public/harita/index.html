@@ -379,6 +379,18 @@
   .rota-alt .eylem { min-height: 46px; font-size: 14px; padding: 0 8px; }
   .hata { margin: 10px 0 0; color: var(--kirmizi); font-size: 14px; font-weight: 600; }
 
+  /* Liste penceresi (Noktalar / Rotalar / KML) de aynı şekilde genişler */
+  body[data-mod="liste"].liste-genis .sheet { position: absolute; top: calc(8px + env(safe-area-inset-top, 0px)); left: 8px; right: 8px; bottom: 8px; margin-top: 0; border-radius: 18px; max-height: none; }
+  body[data-mod="liste"].liste-genis .liste-icerik { height: auto; flex: 1 1 auto; }
+  body[data-mod="liste"].liste-genis #modListe { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+  /* Tutamaç: kaydırılabildiğini sezdirir ama bağırmaz; yukarıda silik bir ok, açıkken aşağı döner, açılışta iki kez hafifçe zıplar */
+  body[data-mod="rota"] .tutamac, body[data-mod="liste"] .tutamac { height: 24px; }
+  body[data-mod="rota"] .tutamac button, body[data-mod="liste"] .tutamac button { height: 24px; width: 120px; }
+  body[data-mod="rota"] .tutamac span, body[data-mod="liste"] .tutamac span { position: relative; width: 44px; height: 5px; margin-top: 8px; background: color-mix(in srgb, var(--yazi-soluk) 60%, transparent); }
+  body[data-mod="rota"] .tutamac span::before, body[data-mod="liste"] .tutamac span::before { content: ""; position: absolute; left: 50%; top: -9px; width: 7px; height: 7px; margin-left: -3.5px; border-top: 2px solid color-mix(in srgb, var(--yazi-soluk) 55%, transparent); border-left: 2px solid color-mix(in srgb, var(--yazi-soluk) 55%, transparent); transform: rotate(45deg); animation: tut-ipucu 1.1s ease-in-out 2 .4s; }
+  body.rota-genis .tutamac span::before, body.liste-genis .tutamac span::before { top: -3px; transform: rotate(225deg); animation: none; }
+  @keyframes tut-ipucu { 0%, 100% { transform: rotate(45deg) translate(0, 0); } 50% { transform: rotate(45deg) translate(-3px, -3px); } }
+  @media (prefers-reduced-motion: reduce) { body[data-mod] .tutamac span::before { animation: none !important; } }
   /* Rota penceresi tutamaçtan yukarı kaydırılınca tüm ekranı kaplar, aşağı kaydırılınca eski hâline döner */
   body[data-mod="rota"].rota-genis .sheet { position: absolute; top: calc(8px + env(safe-area-inset-top, 0px)); left: 8px; right: 8px; bottom: 8px; margin-top: 0; border-radius: 18px; max-height: none; }
   body[data-mod="rota"].rota-genis .rota-liste { max-height: none; flex: 1 1 auto; scroll-snap-type: none; }
@@ -1267,7 +1279,7 @@ let mod = 'hud';
 const MODLAR = { hud: 'modHud', rota: 'modRota', liste: 'modListe' };
 function modAc(ad) {
   mod = ad;
-  document.body.classList.remove('rota-genis');
+  document.body.classList.remove('rota-genis', 'liste-genis');
   Object.keys(MODLAR).forEach(k => { $(MODLAR[k]).hidden = k !== ad; });
   document.body.dataset.mod = ad;
   $('btnListe').setAttribute('aria-expanded', String(ad === 'liste'));
@@ -1295,9 +1307,9 @@ function modAc(ad) {
     const kapat = dy > 70, genislet = dy < -50;
     y0 = null;
     sheet.style.transition = ''; sheet.style.transform = '';
-    const genis = document.body.classList.contains('rota-genis');
-    if (genislet && mod === 'rota' && !genis) { document.body.classList.add('rota-genis'); map.invalidateSize({ animate: false }); }   // yukarı kaydır: pencere tüm ekranı kaplar
-    else if (kapat && genis) { document.body.classList.remove('rota-genis'); map.invalidateSize({ animate: false }); }   // aşağı kaydır: eski hâline döner
+    const sinif = mod === 'rota' ? 'rota-genis' : 'liste-genis', genis = document.body.classList.contains(sinif);
+    if (genislet && mod !== 'hud' && !genis) { document.body.classList.add(sinif); map.invalidateSize({ animate: false }); }   // yukarı kaydır: pencere tüm ekranı kaplar
+    else if (kapat && genis) { document.body.classList.remove(sinif); map.invalidateSize({ animate: false }); }   // aşağı kaydır: eski hâline döner
     else if (kapat) modAc('hud');
   };
   tut.addEventListener('pointerup', bitir);
