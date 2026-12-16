@@ -209,11 +209,49 @@ a { text-decoration: none; color: inherit; }
     };
   }
 
-  // Ayın aydınlık oranı (0-1) ve büyüyor mu
+  // Ayın aydınlık oranı: Meeus (Astronomical Algorithms, böl. 47-48) kısaltılmış serileri.
+  // Ortalama evre formülünden farklı olarak ay yörüngesinin eliptikliğini hesaba katar (hata < %0,3).
+  var AY_BOYLAM = [ // D, M, M', F, Σl (1e-6°), Σr (1e-3 km)
+    [0,0,1,0,6288774,-20905355],[2,0,-1,0,1274027,-3699111],[2,0,0,0,658314,-2955968],[0,0,2,0,213618,-569925],
+    [0,1,0,0,-185116,48888],[0,0,0,2,-114332,-3149],[2,0,-2,0,58793,246158],[2,-1,-1,0,57066,-152138],
+    [2,0,1,0,53322,-170733],[2,-1,0,0,45758,-204586],[0,1,-1,0,-40923,-129620],[1,0,0,0,-34720,108743],
+    [0,1,1,0,-30383,104755],[2,0,0,-2,15327,10321],[0,0,1,2,-12528,0],[0,0,1,-2,10980,79661],
+    [4,0,-1,0,10675,-34782],[0,0,3,0,10034,-23210],[4,0,-2,0,8548,-21636],[2,1,-1,0,-7888,24208],
+    [2,1,0,0,-6766,30824],[1,0,-1,0,-5163,-8379],[1,1,0,0,4987,-16675],[2,-1,1,0,4036,-12831],
+    [2,0,2,0,3994,-10445],[4,0,0,0,3861,-11650],[2,0,-3,0,3665,14403],[0,1,-2,0,-2689,-7003],
+    [2,0,-1,2,-2602,0],[2,-1,-2,0,2390,10056],[1,0,1,0,-2348,6322],[2,-2,0,0,2236,-9884]];
+  var AY_ENLEM = [ // D, M, M', F, Σb (1e-6°)
+    [0,0,0,1,5128122],[0,0,1,1,280602],[0,0,1,-1,277693],[2,0,0,-1,173237],[2,0,-1,1,55413],[2,0,-1,-1,46271],
+    [2,0,0,1,32573],[0,0,2,1,17198],[2,0,1,-1,9266],[0,0,2,-1,8822],[2,-1,0,-1,8216],[2,0,-2,-1,4324],
+    [2,0,1,1,4200],[2,1,0,-1,-3359]];
   function ayDurumu(t) {
-    var syn = 29.530588853, jd = t.getTime() / 86400000 + 2440587.5;
-    var yas = ((jd - 2451550.1) % syn + syn) % syn;
-    return { oran: (1 - Math.cos(2 * Math.PI * yas / syn)) / 2, buyuyor: yas < syn / 2 };
+    var r = Math.PI / 180, d = t.getTime() / 86400000 + 2440587.5 - 2451545.0, T = d / 36525;
+    var L = 218.3164477 + 481267.88123421 * T, D = 297.8501921 + 445267.1114034 * T,
+        M = 357.5291092 + 35999.0502909 * T, Mk = 134.9633964 + 477198.8675055 * T, F = 93.272095 + 483202.0175233 * T,
+        E = 1 - 0.002516 * T - 0.0000074 * T * T;
+    var A1 = 119.75 + 131.849 * T, A2 = 53.09 + 479264.29 * T, A3 = 313.45 + 481266.484 * T;
+    var sl = 0, sr = 0, sb = 0, i, x, e;
+    for (i = 0; i < AY_BOYLAM.length; i++) {
+      x = AY_BOYLAM[i]; e = Math.abs(x[1]) === 1 ? E : 1;
+      var arg = (x[0] * D + x[1] * M + x[2] * Mk + x[3] * F) * r;
+      sl += x[4] * e * Math.sin(arg); sr += x[5] * e * Math.cos(arg);
+    }
+    for (i = 0; i < AY_ENLEM.length; i++) {
+      x = AY_ENLEM[i]; e = Math.abs(x[1]) === 1 ? E : 1;
+      sb += x[4] * e * Math.sin((x[0] * D + x[1] * M + x[2] * Mk + x[3] * F) * r);
+    }
+    sl += 3958 * Math.sin(A1 * r) + 1962 * Math.sin((L - F) * r) + 318 * Math.sin(A2 * r);
+    sb += -2235 * Math.sin(L * r) + 382 * Math.sin(A3 * r) + 175 * Math.sin((A1 - F) * r) + 175 * Math.sin((A1 + F) * r) + 127 * Math.sin((L - Mk) * r) - 115 * Math.sin((L + Mk) * r);
+    var ayBoylam = L + sl / 1e6, ayEnlem = sb / 1e6, ayUzak = 385000.56 + sr / 1000;
+    // Güneş
+    var Ms = 357.52911 + 35999.05029 * T, L0 = 280.46646 + 36000.76983 * T;
+    var C = (1.914602 - 0.004817 * T) * Math.sin(Ms * r) + 0.019993 * Math.sin(2 * Ms * r) + 0.000289 * Math.sin(3 * Ms * r);
+    var gBoylam = L0 + C, nu = Ms + C, ex = 0.016708634 - 0.000042037 * T;
+    var gUzak = 149597870.7 * 1.000001018 * (1 - ex * ex) / (1 + ex * Math.cos(nu * r));
+    var fark = (ayBoylam - gBoylam) * r;
+    var cosPsi = Math.cos(ayEnlem * r) * Math.cos(fark), psi = Math.acos(Math.max(-1, Math.min(1, cosPsi)));
+    var faz = Math.atan2(gUzak * Math.sin(psi), ayUzak - gUzak * cosPsi);
+    return { oran: (1 + Math.cos(faz)) / 2, buyuyor: Math.sin(fark) > 0 };
   }
   function ayCiz(d) {
     var f = d.oran, rx = 9 * Math.abs(1 - 2 * f), yol = '';
@@ -250,11 +288,17 @@ a { text-decoration: none; color: inherit; }
     ayCiz(ay);
   }
 
+  function dms(v, art, eksi) {
+    var m = Math.abs(v), d = Math.floor(m), dk = Math.floor((m - d) * 60), sn = Math.round(((m - d) * 60 - dk) * 60);
+    if (sn === 60) { sn = 0; dk++; } if (dk === 60) { dk = 0; d++; }
+    return d + '°' + ('0' + dk).slice(-2) + '\u2032' + ('0' + sn).slice(-2) + '\u2033' + (v >= 0 ? art : eksi);
+  }
+
   function konumYaz(not) {
     var yazi;
     if (not) yazi = not;
     else {
-      yazi = Math.abs(konum.lat).toFixed(2) + '°' + (konum.lat >= 0 ? 'K' : 'G') + ' ' + Math.abs(konum.lon).toFixed(2) + '°' + (konum.lon >= 0 ? 'D' : 'B');
+      yazi = dms(konum.lat, 'K', 'G') + ' ' + dms(konum.lon, 'D', 'B');
       if (kaynak === 'varsayilan') yazi += ' · İstanbul';
     }
     document.getElementById('konumYazi').textContent = yazi;
