@@ -38,6 +38,9 @@ a { text-decoration: none; color: inherit; }
 .saatBlok { margin-top: 12px; text-align: center; }
 .saat { font-family: "Space Grotesk", Inter, system-ui, sans-serif; font-weight: 700; font-size: 58px; line-height: 1; letter-spacing: -.03em; color: var(--saat); font-variant-numeric: tabular-nums; }
 .tarih { margin-top: 6px; font-size: 14px; color: var(--alt-etiket); }
+.konum { margin: 8px auto 0; display: flex; align-items: center; gap: 6px; padding: 6px 12px; min-height: 32px; border-radius: 16px; border: 1px solid var(--cam-cizgi); background: var(--cam); color: var(--alt-etiket); font: 500 12px ui-monospace, "JetBrains Mono", Menlo, monospace; letter-spacing: .02em; cursor: pointer; }
+.konum:active { transform: scale(.96); }
+.konum.yukleniyor svg { animation: don .9s linear infinite; }
 .serit { margin: 14px auto 0; display: flex; align-items: center; padding: 9px 6px; border-radius: 18px; background: var(--cam); border: 1px solid var(--cam-cizgi); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 .oge { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; justify-content: center; }
 .oge small { display: block; font-family: ui-monospace, "JetBrains Mono", Menlo, monospace; font-weight: 500; font-size: 9px; letter-spacing: .06em; color: var(--alt-etiket); }
@@ -63,6 +66,7 @@ a { text-decoration: none; color: inherit; }
 .atif a { text-decoration: underline; text-underline-offset: 2px; }
 .logbook:active, .kart:active { transform: scale(.985); }
 .logbook, .kart { transition: transform .15s; }
+@keyframes don { to { transform: rotate(360deg); } }
 @keyframes gir { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 @keyframes suz { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
 @keyframes pervane { 0% { transform: scaleX(1); } 50% { transform: scaleX(-1); } 100% { transform: scaleX(1); } }
@@ -102,6 +106,7 @@ a { text-decoration: none; color: inherit; }
   <div class="saatBlok gir g2">
     <div class="saat" id="saat">--:--</div>
     <div class="tarih" id="tarih"></div>
+    <button type="button" class="konum" id="konumBtn" aria-label="Konumu yenile"><svg id="konumIkon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.500C19 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg><span id="konumYazi">Konum</span></button>
     <div class="serit">
       <div class="oge"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e8920a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9V3M9 6l3-3 3 3"/><path d="M5 18a7 7 0 0 1 14 0"/><path d="M2 21h20"/></svg><div><small>GÜN DOĞUMU</small><span id="dogum">--:--</span></div></div>
       <div class="ayrac"></div>
@@ -169,10 +174,10 @@ a { text-decoration: none; color: inherit; }
 (function () {
   'use strict';
   var VARSAYILAN = { lat: 41.0082, lon: 28.9784 }; // konum alınamazsa İstanbul
-  var konum = VARSAYILAN;
+  var konum = VARSAYILAN, kaynak = 'varsayilan';
   try {
     var k = JSON.parse(localStorage.getItem('ana.konum') || 'null');
-    if (k && isFinite(k.lat) && isFinite(k.lon)) konum = k;
+    if (k && isFinite(k.lat) && isFinite(k.lon)) { konum = k; kaynak = 'son'; }
   } catch (e) {}
 
   // Yıldızlar (sabit tohumlu, her açılışta aynı dizilim)
@@ -244,18 +249,44 @@ a { text-decoration: none; color: inherit; }
     document.getElementById('ayYuzde').textContent = '%' + Math.round(ay.oran * 100);
     ayCiz(ay);
   }
+
+  function konumYaz(not) {
+    var yazi;
+    if (not) yazi = not;
+    else {
+      yazi = Math.abs(konum.lat).toFixed(2) + '°' + (konum.lat >= 0 ? 'K' : 'G') + ' ' + Math.abs(konum.lon).toFixed(2) + '°' + (konum.lon >= 0 ? 'D' : 'B');
+      if (kaynak === 'varsayilan') yazi += ' · İstanbul';
+    }
+    document.getElementById('konumYazi').textContent = yazi;
+  }
   guncelle();
   setInterval(guncelle, 15000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) guncelle(); });
 
-  // Konum: izin verilirse güncellenir; verilmezse son bilinen ya da İstanbul kullanılır
-  if (navigator.geolocation) {
+  // Konum: izin verilirse güncellenir; verilmezse son bilinen ya da İstanbul kullanılır.
+  // Konum yazısına basılınca anlık konum yeniden alınır.
+  var btn = document.getElementById('konumBtn'), bekliyor = false, notZaman = 0;
+  function konumAl(elle) {
+    if (bekliyor) return;
+    if (!navigator.geolocation) { konumYaz(elle ? 'Konum desteklenmiyor' : null); if (elle) notZaman = setTimeout(function () { konumYaz(); }, 2500); return; }
+    bekliyor = true; clearTimeout(notZaman);
+    btn.classList.add('yukleniyor');
+    if (elle) konumYaz('Konum alınıyor…');
     navigator.geolocation.getCurrentPosition(function (p) {
-      konum = { lat: p.coords.latitude, lon: p.coords.longitude };
+      konum = { lat: p.coords.latitude, lon: p.coords.longitude }; kaynak = 'cihaz';
       try { localStorage.setItem('ana.konum', JSON.stringify(konum)); } catch (e) {}
-      guncelle();
-    }, function () {}, { enableHighAccuracy: false, timeout: 8000, maximumAge: 6 * 3600 * 1000 });
+      bekliyor = false; btn.classList.remove('yukleniyor'); konumYaz(); guncelle();
+    }, function (h) {
+      bekliyor = false; btn.classList.remove('yukleniyor');
+      if (elle) {
+        konumYaz(h && h.code === 1 ? 'Konum izni verilmedi' : 'Konum alınamadı');
+        notZaman = setTimeout(function () { konumYaz(); }, 2500);
+      } else konumYaz();
+    }, elle ? { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 } : { enableHighAccuracy: false, timeout: 8000, maximumAge: 6 * 3600 * 1000 });
   }
+  btn.addEventListener('click', function () { konumAl(true); });
+  konumYaz();
+  konumAl(false);
 })();
 </script>
 </body>
