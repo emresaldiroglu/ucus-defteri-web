@@ -1,8 +1,8 @@
 <!doctype html>
-<html lang="tr">
+<html lang="tr" data-tema="gece">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0a1230">
 <title>Uçuş Logbook</title>
 <link rel="manifest" href="/manifest.webmanifest">
@@ -16,7 +16,7 @@
   --kdu-zemin:linear-gradient(160deg, rgba(52,211,153,.2) 0%, rgba(52,211,153,.05) 60%); --kdu-cizgi:rgba(52,211,153,.4);
   --baslik:#e8eefb; --etiket-zemin:rgba(10,16,32,.55); --etiket-cizgi:rgba(255,200,87,.35); --etiket:#ffd98a; --kart-metin:#dbe5f7; --nisan:#e8eefb;
   --arka:radial-gradient(70% 36% at 50% 4%, rgba(120,150,255,.28) 0%, rgba(120,150,255,0) 70%), linear-gradient(180deg,#050816 0%,#0a1230 55%,#0d1c3d 100%); --yildiz:1; --gunes:0; }
-body[data-tema="gunduz"] { --yazi:#0d2347; --yazi2:#3b567d; --yazi3:#4a6a94; --saat:#0d2347; --cam:rgba(255,255,255,.55); --cam-cizgi:rgba(13,35,71,.12);
+html[data-tema="gunduz"] { --yazi:#0d2347; --yazi2:#3b567d; --yazi3:#4a6a94; --saat:#0d2347; --cam:rgba(255,255,255,.55); --cam-cizgi:rgba(13,35,71,.12);
   --alt-etiket:#3b567d; --ay-cizgi:#4a6a94; --cikis-zemin:rgba(220,50,50,.10); --cikis:#d64545;
   --logbook-zemin:linear-gradient(155deg, rgba(255,255,255,.78) 0%, rgba(255,236,190,.62) 100%); --logbook-cizgi:rgba(224,150,0,.45); --logbook-golge:0 18px 40px rgba(20,60,120,.22), inset 0 1px 0 rgba(255,255,255,.8);
   --harita-zemin:linear-gradient(160deg, rgba(255,255,255,.78) 0%, rgba(190,222,255,.6) 100%); --harita-cizgi:rgba(74,163,255,.4);
@@ -24,40 +24,45 @@ body[data-tema="gunduz"] { --yazi:#0d2347; --yazi2:#3b567d; --yazi3:#4a6a94; --s
   --baslik:#0d2347; --etiket-zemin:rgba(255,255,255,.7); --etiket-cizgi:rgba(224,150,0,.4); --etiket:#7a4a00; --kart-metin:#1d3557; --nisan:#0d2347;
   --arka:linear-gradient(180deg, #4fa6f2 0%, #8cc8fa 38%, #cfe9fd 78%, #eaf5ff 100%); --yildiz:0; --gunes:1; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html, body { margin: 0; min-height: 100%; }
-body { background: var(--arka); background-attachment: fixed; color: var(--yazi); font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; min-height: 100dvh; position: relative; overflow-x: hidden; }
+html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; touch-action: manipulation; -webkit-text-size-adjust: 100%; }
+html { background: var(--arka); }
+body { color: var(--yazi); font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; position: fixed; inset: 0; }
 a { text-decoration: none; color: inherit; }
 .gok { position: fixed; inset: 0; pointer-events: none; }
 .gok svg { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity .6s; }
 .gok .geceKatman { opacity: var(--yildiz); } .gok .gunduzKatman { opacity: var(--gunes); }
-.sayfa { position: relative; max-width: 430px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column;
-  padding: max(28px, calc(env(safe-area-inset-top, 0px) + 16px)) max(20px, env(safe-area-inset-right, 0px)) max(22px, calc(env(safe-area-inset-bottom, 0px) + 12px)) max(20px, env(safe-area-inset-left, 0px)); }
+.sayfa { position: fixed; inset: 0; display: flex; justify-content: center; }
+.ic { width: 100%; max-width: 430px; height: 100%; display: flex; flex-direction: column; overflow: hidden; overscroll-behavior: contain;
+  padding: max(clamp(14px, 3dvh, 28px), calc(env(safe-area-inset-top, 0px) + 8px)) max(20px, env(safe-area-inset-right, 0px)) max(14px, calc(env(safe-area-inset-bottom, 0px) + 6px)) max(20px, env(safe-area-inset-left, 0px)); }
+.ic.hazir { overflow-y: auto; overflow-x: hidden; } /* sığmayan çok kısa ekranlarda kaydırma yedeği; giriş animasyonu bitene kadar kapalı */
 .ust { display: flex; align-items: center; justify-content: space-between; height: 44px; }
 .ust b { font-family: "Space Grotesk", Inter, system-ui, sans-serif; font-weight: 700; font-size: 17px; letter-spacing: -.01em; color: var(--baslik); }
 .cikis { width: 44px; height: 44px; border-radius: 22px; border: 0; padding: 0; display: grid; place-items: center; background: var(--cikis-zemin); color: var(--cikis); }
-.saatBlok { margin-top: 12px; text-align: center; }
-.saat { font-family: "Space Grotesk", Inter, system-ui, sans-serif; font-weight: 700; font-size: 58px; line-height: 1; letter-spacing: -.03em; color: var(--saat); font-variant-numeric: tabular-nums; }
-.saat .sn { font-size: 28px; letter-spacing: -.01em; opacity: .65; margin-left: 2px; }
+.saatBlok { margin-top: clamp(2px, 1.4dvh, 12px); flex: none; text-align: center; }
+.saat { font-size: clamp(44px, 7.2dvh, 58px) !important; font-family: "Space Grotesk", Inter, system-ui, sans-serif; font-weight: 700; font-size: 58px; line-height: 1; letter-spacing: -.03em; color: var(--saat); font-variant-numeric: tabular-nums; }
+.saat .sn { font-size: clamp(22px, 3.4dvh, 28px); letter-spacing: -.01em; opacity: .65; margin-left: 2px; }
 .tarih { margin-top: 6px; font-size: 14px; color: var(--alt-etiket); }
 .konum { margin: 8px auto 0; display: flex; align-items: center; gap: 6px; padding: 6px 12px; min-height: 32px; border-radius: 16px; border: 1px solid var(--cam-cizgi); background: var(--cam); color: var(--alt-etiket); font: 500 12px ui-monospace, "JetBrains Mono", Menlo, monospace; letter-spacing: .02em; cursor: pointer; }
 .konum:active { transform: scale(.96); }
 .konum.yukleniyor svg { animation: don .9s linear infinite; }
-.serit { margin: 14px auto 0; display: flex; flex-direction: column; padding: 9px 6px; border-radius: 18px; background: var(--cam); border: 1px solid var(--cam-cizgi); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.serit { margin: clamp(8px, 1.6dvh, 14px) auto 0; display: flex; flex-direction: column; padding: 9px 6px; border-radius: 18px; background: var(--cam); border: 1px solid var(--cam-cizgi); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 .satir { display: flex; align-items: center; }
 .yatayAyrac { height: 1px; margin: 8px 10px; background: var(--cam-cizgi); }
 .oge { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; justify-content: center; }
 .oge small { display: block; font-family: ui-monospace, "JetBrains Mono", Menlo, monospace; font-weight: 500; font-size: 9px; letter-spacing: .06em; color: var(--alt-etiket); }
 .oge span { display: block; font-family: "Space Grotesk", Inter, system-ui, sans-serif; font-weight: 700; font-size: 15px; color: var(--saat); }
 .ayrac { width: 1px; height: 26px; background: var(--cam-cizgi); }
-.logbook { position: relative; margin-top: 16px; display: flex; flex-direction: column; justify-content: space-between; min-height: 288px; padding: 22px; border-radius: 28px; background: var(--logbook-zemin); border: 1px solid var(--logbook-cizgi); box-shadow: var(--logbook-golge); overflow: hidden; }
+.logbook { position: relative; margin-top: clamp(10px, 1.9dvh, 16px); flex: 1 1 auto; display: flex; flex-direction: column; justify-content: space-between; padding: clamp(14px, 2.6dvh, 22px); border-radius: 28px; background: var(--logbook-zemin); border: 1px solid var(--logbook-cizgi); box-shadow: var(--logbook-golge); overflow: hidden; }
 .etiket { position: relative; align-self: flex-start; padding: 6px 10px; border-radius: 8px; background: var(--etiket-zemin); border: 1px solid var(--etiket-cizgi); font-family: ui-monospace, "JetBrains Mono", Menlo, monospace; font-weight: 500; font-size: 11px; letter-spacing: .14em; color: var(--etiket); }
-.heli { position: absolute; left: 4%; top: 70px; width: 92%; aspect-ratio: 720 / 188; pointer-events: none; filter: drop-shadow(0 10px 18px rgba(0,0,0,.4)); }
+.heliAlan { flex: 1 1 0; min-height: 44px; display: grid; place-items: center; container-type: size; margin: 4px 0; }
+.heli { position: relative; width: 92%; aspect-ratio: 720 / 188; pointer-events: none; filter: drop-shadow(0 10px 18px rgba(0,0,0,.4)); }
+@supports (width: 1cqw) { .heli { width: min(96cqw, 380cqh); } }
 .heli img, .heli svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .heli svg { overflow: visible; }
-.logbook h2 { margin: 0; font-family: "Space Grotesk", Inter, system-ui, sans-serif; font-weight: 700; font-size: 34px; letter-spacing: -.02em; color: var(--baslik); position: relative; }
-.logbook p { margin: 8px 0 0; font-size: 15px; line-height: 1.45; color: var(--kart-metin); max-width: 260px; position: relative; }
-.ikili { margin-top: 14px; display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; }
-.kart { position: relative; display: flex; flex-direction: column; justify-content: space-between; min-height: 172px; padding: 18px; border-radius: 24px; overflow: hidden; }
+.logbook h2 { margin: 0; font-family: "Space Grotesk", Inter, system-ui, sans-serif; font-weight: 700; font-size: clamp(26px, 4.1dvh, 34px); letter-spacing: -.02em; color: var(--baslik); position: relative; }
+.logbook p { margin: 6px 0 0; font-size: clamp(13px, 1.8dvh, 15px); line-height: 1.45; color: var(--kart-metin); max-width: 260px; position: relative; }
+.ikili { margin-top: clamp(10px, 1.6dvh, 14px); flex: none; display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; }
+.kart { position: relative; display: flex; flex-direction: column; justify-content: space-between; min-height: clamp(118px, 20dvh, 172px); padding: clamp(12px, 2.1dvh, 18px); border-radius: 24px; overflow: hidden; }
 .kart.harita { background: var(--harita-zemin); border: 1px solid var(--harita-cizgi); }
 .kart.kdu { background: var(--kdu-zemin); border: 1px solid var(--kdu-cizgi); }
 .kart .dekor { position: absolute; pointer-events: none; }
@@ -65,10 +70,21 @@ a { text-decoration: none; color: inherit; }
 .harita .ikon { background: rgba(74,163,255,.2); } .kdu .ikon { background: rgba(52,211,153,.18); }
 .kart h3 { margin: 0; font-family: "Space Grotesk", Inter, system-ui, sans-serif; font-weight: 700; font-size: 22px; letter-spacing: -.01em; color: var(--baslik); }
 .kart p { margin: 4px 0 0; font-size: 13px; line-height: 1.4; color: var(--yazi2); }
-.atif { margin-top: auto; padding-top: 14px; text-align: center; font-size: 9px; line-height: 1.4; color: var(--yazi3); }
+.atif { flex: none; margin-top: 0; padding-top: clamp(6px, 1.6dvh, 14px); text-align: center; font-size: 9px; line-height: 1.4; color: var(--yazi3); }
 .atif a { text-decoration: underline; text-underline-offset: 2px; }
 .logbook:active, .kart:active { transform: scale(.985); }
 .logbook, .kart { transition: transform .15s; }
+@media (max-height: 720px) {
+  .ust { height: 38px; } .cikis { width: 38px; height: 38px; }
+  .konum { margin-top: 4px; min-height: 28px; padding: 4px 10px; font-size: 11px; }
+  .serit { padding: 5px 6px; } .yatayAyrac { margin: 5px 10px; }
+  .oge svg { width: 20px; height: 20px; } .oge span { font-size: 14px; }
+  .etiket { padding: 4px 8px; font-size: 10px; }
+  .kart .ikon { width: 38px; height: 38px; border-radius: 12px; } .kart .ikon svg { width: 22px; height: 22px; }
+  .kart h3 { font-size: 19px; } .kart p { font-size: 12px; margin-top: 2px; }
+}
+@media (max-height: 700px) { .kart .dekor { display: none; } }
+@media (max-height: 620px) { .logbook p, .kart p { display: none; } .kart { min-height: 96px; } }
 @keyframes don { to { transform: rotate(360deg); } }
 @keyframes gir { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 @keyframes suz { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
@@ -86,7 +102,7 @@ a { text-decoration: none; color: inherit; }
 @media (prefers-reduced-motion: reduce) { .gir { opacity: 1; animation: none; } .suz, .ana-rotor, .kuyruk, .isik-beacon, .isik-strobe { animation: none; } .isik-beacon, .isik-strobe { opacity: .9; } .logbook, .kart { transition: none; } }
 </style>
 </head>
-<body data-tema="gece">
+<body>
 <div class="gok" aria-hidden="true">
   <svg class="geceKatman" viewBox="0 0 390 844" preserveAspectRatio="xMidYMin slice">
     <defs><radialGradient id="ay"><stop offset="0" stop-color="#cfdcff" stop-opacity="0.45"/><stop offset="0.4" stop-color="#8fa8ff" stop-opacity="0.16"/><stop offset="1" stop-color="#8fa8ff" stop-opacity="0"/></radialGradient></defs>
@@ -100,7 +116,7 @@ a { text-decoration: none; color: inherit; }
   </svg>
 </div>
 
-<main class="sayfa">
+<main class="sayfa"><div class="ic" id="ic">
   <div class="ust gir g1">
     <b>Hoş geldin</b>
     <a class="cikis" href="/logout" aria-label="Çıkış yap"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3"/><path d="M16 8l4 4-4 4"/><path d="M20 12H9"/></svg></a>
@@ -126,6 +142,8 @@ a { text-decoration: none; color: inherit; }
   </div>
 
   <a class="logbook gir g3" href="/login" aria-label="Logbook">
+    <div class="etiket">UÇUŞ KAYITLARI</div>
+    <div class="heliAlan">
     <div class="heli suz">
       <img src="/ana/helikopter.png" alt="Helikopter" width="720" height="188">
       <svg viewBox="0 0 720 188" fill="none" aria-hidden="true">
@@ -148,7 +166,7 @@ a { text-decoration: none; color: inherit; }
         <g class="isik-strobe"><circle cx="604" cy="156" r="12" fill="url(#isikB)"/><circle cx="604" cy="156" r="2.4" fill="#ffffff"/></g>
       </svg>
     </div>
-    <div class="etiket">UÇUŞ KAYITLARI</div>
+    </div>
     <div>
       <h2>Logbook</h2>
       <p>Uçuşlarını kaydet, geçmişini ve saatlerini incele.</p>
@@ -177,7 +195,7 @@ a { text-decoration: none; color: inherit; }
   </div>
 
   <div class="atif">Helikopter görseli: <a href="https://www.vecteezy.com" target="_blank" rel="noopener">Vecteezy.com</a></div>
-</main>
+</div></main>
 
 <script>
 (function () {
@@ -295,7 +313,7 @@ a { text-decoration: none; color: inherit; }
     if (f > 0.02) {
       yol = 'M12 3A9 9 0 0 1 12 21A' + rx.toFixed(2) + ' 9 0 0 ' + (f > 0.5 ? 1 : 0) + ' 12 3z';
     }
-    var doldur = document.body.getAttribute('data-tema') === 'gunduz' ? '#4a6a94' : '#cfdcff';
+    var doldur = document.documentElement.getAttribute('data-tema') === 'gunduz' ? '#4a6a94' : '#cfdcff';
     document.getElementById('ayIkon').innerHTML = '<circle cx="12" cy="12" r="9" stroke="' + doldur + '" stroke-width="1.6"/>' +
       (yol ? '<path d="' + yol + '" fill="' + doldur + '"' + (d.buyuyor ? '' : ' transform="translate(24 0) scale(-1 1)"') + '/>' : '');
   }
@@ -329,7 +347,7 @@ a { text-decoration: none; color: inherit; }
       document.getElementById('batim').textContent = ss(z.batim);
     }
     var tema = gece ? 'gece' : 'gunduz';
-    document.body.setAttribute('data-tema', tema);
+    document.documentElement.setAttribute('data-tema', tema);
     var tc = document.querySelector('meta[name="theme-color"]');
     if (tc) tc.setAttribute('content', gece ? '#0a1230' : '#4fa6f2');
     var ay = ayDurumu(simdi);
@@ -355,6 +373,7 @@ a { text-decoration: none; color: inherit; }
     }
     document.getElementById('konumYazi').textContent = yazi;
   }
+  setTimeout(function () { document.getElementById('ic').classList.add('hazir'); }, 1400);
   guncelle();
   saniyeDongusu();
   setInterval(guncelle, 60000);
