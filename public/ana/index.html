@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a1230">
+<title>Uçuş Logbook</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>
+:root { --yazi:#e8eefb; --yazi2:#b4c3de; --yazi3:#8ea0c0; --saat:#f2f6ff; --cam:rgba(255,255,255,.06); --cam-cizgi:rgba(255,255,255,.12);
+  --alt-etiket:#a9bad8; --cikis-zemin:rgba(255,90,90,.12); --cikis:#ff8f8f;
+  --logbook-zemin:linear-gradient(155deg, rgba(255,200,87,.26) 0%, rgba(255,200,87,.06) 45%, rgba(255,255,255,.04) 100%); --logbook-cizgi:rgba(255,200,87,.4); --logbook-golge:0 18px 40px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.12);
+  --harita-zemin:linear-gradient(160deg, rgba(74,163,255,.22) 0%, rgba(74,163,255,.05) 60%); --harita-cizgi:rgba(74,163,255,.4);
+  --kdu-zemin:linear-gradient(160deg, rgba(52,211,153,.2) 0%, rgba(52,211,153,.05) 60%); --kdu-cizgi:rgba(52,211,153,.4);
+  --baslik:#e8eefb; --etiket-zemin:rgba(10,16,32,.55); --etiket-cizgi:rgba(255,200,87,.35); --etiket:#ffd98a; --kart-metin:#dbe5f7; --nisan:#e8eefb;
+  --arka:radial-gradient(70% 36% at 50% 4%, rgba(120,150,255,.28) 0%, rgba(120,150,255,0) 70%), linear-gradient(180deg,#050816 0%,#0a1230 55%,#0d1c3d 100%); --yildiz:1; --gunes:0; }
+body[data-tema="gunduz"] { --yazi:#0d2347; --yazi2:#3b567d; --yazi3:#4a6a94; --saat:#0d2347; --cam:rgba(255,255,255,.55); --cam-cizgi:rgba(13,35,71,.12);
+  --alt-etiket:#3b567d; --cikis-zemin:rgba(220,50,50,.10); --cikis:#d64545;
+  --logbook-zemin:linear-gradient(155deg, rgba(255,255,255,.78) 0%, rgba(255,236,190,.62) 100%); --logbook-cizgi:rgba(224,150,0,.45); --logbook-golge:0 18px 40px rgba(20,60,120,.22), inset 0 1px 0 rgba(255,255,255,.8);
+  --harita-zemin:linear-gradient(160deg, rgba(255,255,255,.78) 0%, rgba(190,222,255,.6) 100%); --harita-cizgi:rgba(74,163,255,.4);
+  --kdu-zemin:linear-gradient(160deg, rgba(255,255,255,.78) 0%, rgba(190,245,222,.6) 100%); --kdu-cizgi:rgba(52,211,153,.5);
+  --baslik:#0d2347; --etiket-zemin:rgba(255,255,255,.7); --etiket-cizgi:rgba(224,150,0,.4); --etiket:#7a4a00; --kart-metin:#1d3557; --nisan:#0d2347;
+  --arka:linear-gradient(180deg, #4fa6f2 0%, #8cc8fa 38%, #cfe9fd 78%, #eaf5ff 100%); --yildiz:0; --gunes:1; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; min-height: 100%; }
+body { background: var(--arka); background-attachment: fixed; color: var(--yazi); font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; min-height: 100dvh; position: relative; overflow-x: hidden; }
+a { text-decoration: none; color: inherit; }
+.gok { position: fixed; inset: 0; pointer-events: none; }
+.gok svg { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity .6s; }
+.gok .geceKatman { opacity: var(--yildiz); } .gok .gunduzKatman { opacity: var(--gunes); }
+.sayfa { position: relative; max-width: 430px; margin: 0 auto; min-height: 100dvh; display: flex; flex-direction: column;
+  padding: max(28px, calc(env(safe-area-inset-top, 0px) + 16px)) max(20px, env(safe-area-inset-right, 0px)) max(22px, calc(env(safe-area-inset-bottom, 0px) + 12px)) max(20px, env(safe-area-inset-left, 0px)); }
+.ust { display: flex; align-items: center; justify-content: space-between; height: 44px; }
+.ust b { font-family: "Space Grotesk", Inter, system-ui, sans-serif; font-weight: 700; font-size: 17px; letter-spacing: -.01em; color: var(--baslik); }
+.cikis { width: 44px; height: 44px; border-radius: 22px; border: 0; padding: 0; display: grid; place-items: center; background: var(--cikis-zemin); color: var(--cikis); }
+.saatBlok { margin-top: 12px; text-align: center; }
+.saat { font-family: "Space Grotesk", Inter, system-ui, sans-serif; font-weight: 700; font-size: 58px; line-height: 1; letter-spacing: -.03em; color: var(--saat); font-variant-numeric: tabular-nums; }
+.tarih { margin-top: 6px; font-size: 14px; color: var(--alt-etiket); }
+.serit { margin: 14px auto 0; display: flex; align-items: center; padding: 9px 6px; border-radius: 18px; background: var(--cam); border: 1px solid var(--cam-cizgi); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.oge { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; justify-content: center; }
+.oge small { display: block; font-family: ui-monospace, "JetBrains Mono", Menlo, monospace; font-weight: 500; font-size: 9px; letter-spacing: .06em; color: var(--alt-etiket); }
+.oge span { display: block; font-family: "Space Grotesk", Inter, system-ui, sans-serif; font-weight: 700; font-size: 15px; color: var(--saat); }
+.ayrac { width: 1px; height: 26px; background: var(--cam-cizgi); }
+.logbook { position: relative; margin-top: 16px; display: flex; flex-direction: column; justify-content: space-between; min-height: 288px; padding: 22px; border-radius: 28px; background: var(--logbook-zemin); border: 1px solid var(--logbook-cizgi); box-shadow: var(--logbook-golge); overflow: hidden; }
+.etiket { position: relative; align-self: flex-start; padding: 6px 10px; border-radius: 8px; background: var(--etiket-zemin); border: 1px solid var(--etiket-cizgi); font-family: ui-monospace, "JetBrains Mono", Menlo, monospace; font-weight: 500; font-size: 11px; letter-spacing: .14em; color: var(--etiket); }
+.heli { position: absolute; left: 4%; top: 70px; width: 92%; aspect-ratio: 720 / 188; pointer-events: none; filter: drop-shadow(0 10px 18px rgba(0,0,0,.4)); }
+.heli img, .heli svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.heli svg { overflow: visible; }
+.logbook h2 { margin: 0; font-family: "Space Grotesk", Inter, system-ui, sans-serif; font-weight: 700; font-size: 34px; letter-spacing: -.02em; color: var(--baslik); position: relative; }
+.logbook p { margin: 8px 0 0; font-size: 15px; line-height: 1.45; color: var(--kart-metin); max-width: 260px; position: relative; }
+.ikili { margin-top: 14px; display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; }
+.kart { position: relative; display: flex; flex-direction: column; justify-content: space-between; min-height: 172px; padding: 18px; border-radius: 24px; overflow: hidden; }
+.kart.harita { background: var(--harita-zemin); border: 1px solid var(--harita-cizgi); }
+.kart.kdu { background: var(--kdu-zemin); border: 1px solid var(--kdu-cizgi); }
+.kart .dekor { position: absolute; pointer-events: none; }
+.kart .ikon { position: relative; width: 48px; height: 48px; border-radius: 15px; display: grid; place-items: center; }
+.harita .ikon { background: rgba(74,163,255,.2); } .kdu .ikon { background: rgba(52,211,153,.18); }
+.kart h3 { margin: 0; font-family: "Space Grotesk", Inter, system-ui, sans-serif; font-weight: 700; font-size: 22px; letter-spacing: -.01em; color: var(--baslik); }
+.kart p { margin: 4px 0 0; font-size: 13px; line-height: 1.4; color: var(--yazi2); }
+.atif { margin-top: auto; padding-top: 14px; text-align: center; font-size: 9px; line-height: 1.4; color: var(--yazi3); }
+.atif a { text-decoration: underline; text-underline-offset: 2px; }
+.logbook:active, .kart:active { transform: scale(.985); }
+.logbook, .kart { transition: transform .15s; }
+@keyframes gir { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+@keyframes suz { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+@keyframes pervane { 0% { transform: scaleX(1); } 50% { transform: scaleX(-1); } 100% { transform: scaleX(1); } }
+@keyframes don { to { transform: rotate(360deg); } }
+@keyframes beacon { 0%,12% { opacity: 1; } 16%,100% { opacity: 0; } }
+@keyframes strobe { 0%,2% { opacity: 0; } 3%,7% { opacity: 1; } 10%,15% { opacity: 0; } 16%,20% { opacity: 1; } 24%,100% { opacity: 0; } }
+.gir { opacity: 0; animation: gir .7s cubic-bezier(.2,.7,.2,1) forwards; }
+.g1 { animation-delay: .05s; } .g2 { animation-delay: .18s; } .g3 { animation-delay: .32s; } .g4 { animation-delay: .46s; }
+.suz { animation: suz 5s ease-in-out infinite; }
+.ana-rotor { transform-box: view-box; transform-origin: 298px 62.5px; animation: pervane .8s ease-in-out infinite; }
+.ana-rotor.b { animation-delay: -.2s; }
+.kuyruk { transform-box: view-box; transform-origin: 660px 60px; animation: don .22s linear infinite; }
+.isik-beacon { animation: beacon 1.2s linear infinite; } .isik-strobe { animation: strobe 1.6s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .gir { opacity: 1; animation: none; } .suz, .ana-rotor, .kuyruk, .isik-beacon, .isik-strobe { animation: none; } .isik-beacon, .isik-strobe { opacity: .9; } .logbook, .kart { transition: none; } }
+</style>
+</head>
+<body data-tema="gece">
+<div class="gok" aria-hidden="true">
+  <svg class="geceKatman" viewBox="0 0 390 844" preserveAspectRatio="xMidYMin slice">
+    <defs><radialGradient id="ay"><stop offset="0" stop-color="#cfdcff" stop-opacity="0.45"/><stop offset="0.4" stop-color="#8fa8ff" stop-opacity="0.16"/><stop offset="1" stop-color="#8fa8ff" stop-opacity="0"/></radialGradient></defs>
+    <circle cx="195" cy="80" r="200" fill="url(#ay)"/>
+    <g id="yildizlar" fill="#fff"></g>
+  </svg>
+  <svg class="gunduzKatman" viewBox="0 0 390 844" preserveAspectRatio="xMidYMin slice">
+    <defs><radialGradient id="gunes"><stop offset="0" stop-color="#fff6c9"/><stop offset="0.25" stop-color="#ffe9a0" stop-opacity="0.65"/><stop offset="1" stop-color="#ffe9a0" stop-opacity="0"/></radialGradient><filter id="bulut" x="-20%" y="-50%" width="140%" height="200%"><feGaussianBlur stdDeviation="9"/></filter></defs>
+    <circle cx="195" cy="70" r="190" fill="url(#gunes)"/>
+    <g fill="#ffffff" filter="url(#bulut)" fill-opacity="0.85"><ellipse cx="70" cy="250" rx="90" ry="20"/><ellipse cx="330" cy="330" rx="100" ry="22"/><ellipse cx="40" cy="560" rx="80" ry="18"/><ellipse cx="350" cy="640" rx="90" ry="20"/><ellipse cx="190" cy="800" rx="170" ry="26"/></g>
+  </svg>
+</div>
+
+<main class="sayfa">
+  <div class="ust gir g1">
+    <b>Hoş geldin</b>
+    <a class="cikis" href="/logout" aria-label="Çıkış yap"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3"/><path d="M16 8l4 4-4 4"/><path d="M20 12H9"/></svg></a>
+  </div>
+
+  <div class="saatBlok gir g2">
+    <div class="saat" id="saat">--:--</div>
+    <div class="tarih" id="tarih"></div>
+    <div class="serit">
+      <div class="oge"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e8920a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9V3M9 6l3-3 3 3"/><path d="M5 18a7 7 0 0 1 14 0"/><path d="M2 21h20"/></svg><div><small>GÜN DOĞUMU</small><span id="dogum">--:--</span></div></div>
+      <div class="ayrac"></div>
+      <div class="oge"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f0653a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v6M9 6l3 3 3-3"/><path d="M5 18a7 7 0 0 1 14 0"/><path d="M2 21h20"/></svg><div><small>GÜN BATIMI</small><span id="batim">--:--</span></div></div>
+      <div class="ayrac"></div>
+      <div class="oge"><svg id="ayIkon" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"></svg><div><small>AY</small><span id="ayYuzde">%--</span></div></div>
+    </div>
+  </div>
+
+  <a class="logbook gir g3" href="/login" aria-label="Logbook">
+    <div class="heli suz">
+      <img src="/ana/helikopter.png" alt="Helikopter" width="720" height="188">
+      <svg viewBox="0 0 720 188" fill="none" aria-hidden="true">
+        <defs>
+          <radialGradient id="isikK"><stop offset="0" stop-color="#ff5a4a" stop-opacity="0.95"/><stop offset="0.35" stop-color="#ff3b30" stop-opacity="0.5"/><stop offset="1" stop-color="#ff3b30" stop-opacity="0"/></radialGradient>
+          <radialGradient id="isikB"><stop offset="0" stop-color="#ffffff" stop-opacity="1"/><stop offset="0.3" stop-color="#cfe6ff" stop-opacity="0.6"/><stop offset="1" stop-color="#9ccbff" stop-opacity="0"/></radialGradient>
+        </defs>
+        <g transform="rotate(-2.8 298 62.5)">
+          <ellipse cx="298" cy="62.5" rx="300" ry="7" fill="#ffffff" fill-opacity="0.05"/>
+          <g class="ana-rotor"><rect x="-2" y="60.4" width="600" height="4.2" rx="1.5" fill="#667540" stroke="#141a0a" stroke-width="0.9"/></g>
+          <g class="ana-rotor b"><rect x="-2" y="60.4" width="600" height="4.2" rx="1.5" fill="#667540" stroke="#141a0a" stroke-width="0.9"/></g>
+        </g>
+        <circle cx="660" cy="60" r="57" fill="#e9eed0" fill-opacity="0.06" stroke="#6a6f55" stroke-opacity="0.5" stroke-width="0.8"/>
+        <g class="kuyruk">
+          <rect x="604" y="55.5" width="112" height="9" rx="3" fill="#667540" stroke="#141a0a" stroke-width="0.9"/>
+          <rect x="655.5" y="4" width="9" height="112" rx="3" fill="#667540" stroke="#141a0a" stroke-width="0.9"/>
+        </g>
+        <circle cx="660" cy="60" r="5" fill="#8c8c8c" stroke="#222" stroke-width="1"/>
+        <g class="isik-beacon"><circle cx="353.5" cy="76.5" r="13" fill="url(#isikK)"/><rect x="350.5" y="74" width="6" height="5" rx="1.2" fill="#ff4a3d"/></g>
+        <g class="isik-strobe"><circle cx="604" cy="156" r="12" fill="url(#isikB)"/><circle cx="604" cy="156" r="2.4" fill="#ffffff"/></g>
+      </svg>
+    </div>
+    <div class="etiket">UÇUŞ KAYITLARI</div>
+    <div>
+      <h2>Logbook</h2>
+      <p>Uçuşlarını kaydet, geçmişini ve saatlerini incele.</p>
+    </div>
+  </a>
+
+  <div class="ikili gir g4">
+    <a class="kart harita" href="/harita">
+      <svg class="dekor" style="right:6px;top:12px" width="100" height="80" viewBox="0 0 150 120" fill="none" aria-hidden="true">
+        <g stroke="#4aa3ff" stroke-opacity="0.3" stroke-width="1"><path d="M10 60c20-30 50-30 70-10s40 10 70-14"/><path d="M0 80c25-26 55-24 76-6s44 6 74-16"/><path d="M20 38c18-22 40-20 58-6"/></g>
+        <g stroke="var(--nisan)" stroke-opacity="0.8" stroke-width="1.6" stroke-linecap="round"><path d="M84 36v-12"/><path d="M84 60v12"/><path d="M60 48h-12"/><path d="M108 48h12"/></g>
+        <circle cx="84" cy="48" r="3" fill="#ff6b6b"/>
+      </svg>
+      <div class="ikon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#3d96f0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4L3 6.5v13L9 17l6 3 6-2.5v-13L15 7 9 4z"/><path d="M9 4v13M15 7v13"/></svg></div>
+      <div style="position:relative"><h3>Harita</h3><p>MGRS, rota, hava sahaları, KML</p></div>
+    </a>
+    <a class="kart kdu" href="/kdu.html">
+      <svg class="dekor" style="right:12px;top:14px" width="84" height="65" viewBox="0 0 130 100" fill="none" aria-hidden="true">
+        <rect x="4" y="2" width="100" height="40" rx="6" stroke="#34d399" stroke-opacity="0.45" stroke-width="1.5"/>
+        <path d="M14 14h40M14 24h60M14 34h28" stroke="#34d399" stroke-opacity="0.45" stroke-width="2" stroke-linecap="round"/>
+        <g stroke="#34d399" stroke-opacity="0.3" stroke-width="1.5"><rect x="4" y="52" width="22" height="14" rx="3"/><rect x="32" y="52" width="22" height="14" rx="3"/><rect x="60" y="52" width="22" height="14" rx="3"/><rect x="88" y="52" width="22" height="14" rx="3"/><rect x="4" y="72" width="22" height="14" rx="3"/><rect x="32" y="72" width="22" height="14" rx="3"/></g>
+      </svg>
+      <div class="ikon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#1fb985" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="11" rx="2"/><path d="M8 20h8M12 15v5"/><path d="M7 9h2M11 9h2M15 9h2"/></svg></div>
+      <div style="position:relative"><h3>KDU</h3><p>Keyboard Display Unit</p></div>
+    </a>
+  </div>
+
+  <div class="atif">Helikopter görseli: <a href="https://www.vecteezy.com" target="_blank" rel="noopener">Vecteezy.com</a></div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var VARSAYILAN = { lat: 41.0082, lon: 28.9784 }; // konum alınamazsa İstanbul
+  var konum = VARSAYILAN;
+  try {
+    var k = JSON.parse(localStorage.getItem('ana.konum') || 'null');
+    if (k && isFinite(k.lat) && isFinite(k.lon)) konum = k;
+  } catch (e) {}
+
+  // Yıldızlar (sabit tohumlu, her açılışta aynı dizilim)
+  (function () {
+    var g = document.getElementById('yildizlar'), t = 7, s = '';
+    function r() { t = (t * 16807) % 2147483647; return t / 2147483647; }
+    var yar = [0.6, 0.8, 1, 1.3], opa = [0.25, 0.45, 0.8];
+    for (var i = 0; i < 90; i++) {
+      s += '<circle cx="' + Math.round(r() * 390) + '" cy="' + Math.round(r() * 760) + '" r="' + yar[Math.floor(r() * 4)] + '" fill-opacity="' + opa[Math.floor(r() * 3)] + '"/>';
+    }
+    g.innerHTML = s;
+  })();
+
+  // Güneş doğuş/batış (NOAA yaklaşımı). Dönüş: Date ya da null (kutup gecesi/gündüzü)
+  function gunesZamanlari(tarih, lat, lon) {
+    var gun = new Date(Date.UTC(tarih.getFullYear(), tarih.getMonth(), tarih.getDate(), 12));
+    var n = Math.floor((gun - Date.UTC(gun.getUTCFullYear(), 0, 0)) / 86400000);
+    var g = 2 * Math.PI / 365 * (n - 1), rad = Math.PI / 180;
+    var eqt = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+    var dec = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
+    var c = Math.cos(90.833 * rad) / (Math.cos(lat * rad) * Math.cos(dec)) - Math.tan(lat * rad) * Math.tan(dec);
+    if (c > 1) return { kutup: 'gece' };
+    if (c < -1) return { kutup: 'gunduz' };
+    var ha = Math.acos(c) / rad;
+    var tabani = Date.UTC(gun.getUTCFullYear(), gun.getUTCMonth(), gun.getUTCDate());
+    return {
+      dogum: new Date(tabani + (720 - 4 * (lon + ha) - eqt) * 60000),
+      batim: new Date(tabani + (720 - 4 * (lon - ha) - eqt) * 60000)
+    };
+  }
+
+  // Ayın aydınlık oranı (0-1) ve büyüyor mu
+  function ayDurumu(t) {
+    var syn = 29.530588853, jd = t.getTime() / 86400000 + 2440587.5;
+    var yas = ((jd - 2451550.1) % syn + syn) % syn;
+    return { oran: (1 - Math.cos(2 * Math.PI * yas / syn)) / 2, buyuyor: yas < syn / 2 };
+  }
+  function ayCiz(d) {
+    var f = d.oran, rx = 9 * Math.abs(1 - 2 * f), yol = '';
+    if (f > 0.02) {
+      yol = 'M12 3A9 9 0 0 1 12 21A' + rx.toFixed(2) + ' 9 0 0 ' + (f > 0.5 ? 1 : 0) + ' 12 3z';
+    }
+    var doldur = document.body.getAttribute('data-tema') === 'gunduz' ? '#4a6a94' : '#cfdcff';
+    document.getElementById('ayIkon').innerHTML = '<circle cx="12" cy="12" r="9" stroke="' + doldur + '" stroke-width="1.6"/>' +
+      (yol ? '<path d="' + yol + '" fill="' + doldur + '"' + (d.buyuyor ? '' : ' transform="translate(24 0) scale(-1 1)"') + '/>' : '');
+  }
+
+  var ss = function (d) { return d ? d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', hour12: false }) : '--:--'; };
+
+  function guncelle() {
+    var simdi = new Date();
+    document.getElementById('saat').textContent = ss(simdi);
+    document.getElementById('tarih').textContent = simdi.toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' });
+    var z = gunesZamanlari(simdi, konum.lat, konum.lon), gece;
+    if (z.kutup) {
+      gece = z.kutup === 'gece';
+      document.getElementById('dogum').textContent = '—';
+      document.getElementById('batim').textContent = '—';
+    } else {
+      gece = simdi < z.dogum || simdi > z.batim;
+      document.getElementById('dogum').textContent = ss(z.dogum);
+      document.getElementById('batim').textContent = ss(z.batim);
+    }
+    var tema = gece ? 'gece' : 'gunduz';
+    document.body.setAttribute('data-tema', tema);
+    var tc = document.querySelector('meta[name="theme-color"]');
+    if (tc) tc.setAttribute('content', gece ? '#0a1230' : '#4fa6f2');
+    var ay = ayDurumu(simdi);
+    document.getElementById('ayYuzde').textContent = '%' + Math.round(ay.oran * 100);
+    ayCiz(ay);
+  }
+  guncelle();
+  setInterval(guncelle, 15000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) guncelle(); });
+
+  // Konum: izin verilirse güncellenir; verilmezse son bilinen ya da İstanbul kullanılır
+  if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(function (p) {
+      konum = { lat: p.coords.latitude, lon: p.coords.longitude };
+      try { localStorage.setItem('ana.konum', JSON.stringify(konum)); } catch (e) {}
+      guncelle();
+    }, function () {}, { enableHighAccuracy: false, timeout: 8000, maximumAge: 6 * 3600 * 1000 });
+  }
+})();
+</script>
+</body>
+</html>

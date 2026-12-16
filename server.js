@@ -1283,9 +1283,16 @@ function girisSayfasinaDon(res, anahtar, kod, sekme, dakika) {
 
 // --- ROTALAR ---
 
+// Giriş sonrası ana ekran: Logbook / Harita / KDU seçimi
+app.get(['/ana', '/ana/'], (req, res) => {
+    if (!oturumEmailOku(req)) return res.redirect('/');
+    res.set('Cache-Control', 'no-store');
+    res.sendFile(path.join(__dirname, 'public', 'ana', 'index.html'));
+});
+
 app.get('/', (req, res) => {
-    // Geçerli oturum varsa giriş formu yerine doğrudan panel açılır
-    if (oturumEmailOku(req)) return res.redirect('/login');
+    // Geçerli oturum varsa giriş formu yerine ana ekran açılır
+    if (oturumEmailOku(req)) return res.redirect('/ana');
     res.set('Cache-Control', 'no-store');
     res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
@@ -1372,6 +1379,8 @@ const loginHandler = async (req, res) => {
         }
 
         oturumCerezYaz(req, res, email, kalici);
+        // Formla yeni giriş: önce ana ekran. Logbook kartı /login adresini çerezle açar (panel değişmeden gelir).
+        if (!cerezle) return res.redirect(303, '/ana');
 
         const flights = await Flight.find({ userEmail: email }).sort({ tarih: -1 });
         const kayitliTarihler = await ReportDate.find({ userEmail: email });
