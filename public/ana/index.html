@@ -10,14 +10,14 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <style>
 :root { --yazi:#e8eefb; --yazi2:#b4c3de; --yazi3:#8ea0c0; --saat:#f2f6ff; --cam:rgba(255,255,255,.06); --cam-cizgi:rgba(255,255,255,.12);
-  --alt-etiket:#a9bad8; --cikis-zemin:rgba(255,90,90,.12); --cikis:#ff8f8f;
+  --alt-etiket:#a9bad8; --ay-cizgi:#cfdcff; --cikis-zemin:rgba(255,90,90,.12); --cikis:#ff8f8f;
   --logbook-zemin:linear-gradient(155deg, rgba(255,200,87,.26) 0%, rgba(255,200,87,.06) 45%, rgba(255,255,255,.04) 100%); --logbook-cizgi:rgba(255,200,87,.4); --logbook-golge:0 18px 40px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.12);
   --harita-zemin:linear-gradient(160deg, rgba(74,163,255,.22) 0%, rgba(74,163,255,.05) 60%); --harita-cizgi:rgba(74,163,255,.4);
   --kdu-zemin:linear-gradient(160deg, rgba(52,211,153,.2) 0%, rgba(52,211,153,.05) 60%); --kdu-cizgi:rgba(52,211,153,.4);
   --baslik:#e8eefb; --etiket-zemin:rgba(10,16,32,.55); --etiket-cizgi:rgba(255,200,87,.35); --etiket:#ffd98a; --kart-metin:#dbe5f7; --nisan:#e8eefb;
   --arka:radial-gradient(70% 36% at 50% 4%, rgba(120,150,255,.28) 0%, rgba(120,150,255,0) 70%), linear-gradient(180deg,#050816 0%,#0a1230 55%,#0d1c3d 100%); --yildiz:1; --gunes:0; }
 body[data-tema="gunduz"] { --yazi:#0d2347; --yazi2:#3b567d; --yazi3:#4a6a94; --saat:#0d2347; --cam:rgba(255,255,255,.55); --cam-cizgi:rgba(13,35,71,.12);
-  --alt-etiket:#3b567d; --cikis-zemin:rgba(220,50,50,.10); --cikis:#d64545;
+  --alt-etiket:#3b567d; --ay-cizgi:#4a6a94; --cikis-zemin:rgba(220,50,50,.10); --cikis:#d64545;
   --logbook-zemin:linear-gradient(155deg, rgba(255,255,255,.78) 0%, rgba(255,236,190,.62) 100%); --logbook-cizgi:rgba(224,150,0,.45); --logbook-golge:0 18px 40px rgba(20,60,120,.22), inset 0 1px 0 rgba(255,255,255,.8);
   --harita-zemin:linear-gradient(160deg, rgba(255,255,255,.78) 0%, rgba(190,222,255,.6) 100%); --harita-cizgi:rgba(74,163,255,.4);
   --kdu-zemin:linear-gradient(160deg, rgba(255,255,255,.78) 0%, rgba(190,245,222,.6) 100%); --kdu-cizgi:rgba(52,211,153,.5);
@@ -41,7 +41,9 @@ a { text-decoration: none; color: inherit; }
 .konum { margin: 8px auto 0; display: flex; align-items: center; gap: 6px; padding: 6px 12px; min-height: 32px; border-radius: 16px; border: 1px solid var(--cam-cizgi); background: var(--cam); color: var(--alt-etiket); font: 500 12px ui-monospace, "JetBrains Mono", Menlo, monospace; letter-spacing: .02em; cursor: pointer; }
 .konum:active { transform: scale(.96); }
 .konum.yukleniyor svg { animation: don .9s linear infinite; }
-.serit { margin: 14px auto 0; display: flex; align-items: center; padding: 9px 6px; border-radius: 18px; background: var(--cam); border: 1px solid var(--cam-cizgi); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.serit { margin: 14px auto 0; display: flex; flex-direction: column; padding: 9px 6px; border-radius: 18px; background: var(--cam); border: 1px solid var(--cam-cizgi); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.satir { display: flex; align-items: center; }
+.yatayAyrac { height: 1px; margin: 8px 10px; background: var(--cam-cizgi); }
 .oge { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; justify-content: center; }
 .oge small { display: block; font-family: ui-monospace, "JetBrains Mono", Menlo, monospace; font-weight: 500; font-size: 9px; letter-spacing: .06em; color: var(--alt-etiket); }
 .oge span { display: block; font-family: "Space Grotesk", Inter, system-ui, sans-serif; font-weight: 700; font-size: 15px; color: var(--saat); }
@@ -108,11 +110,17 @@ a { text-decoration: none; color: inherit; }
     <div class="tarih" id="tarih"></div>
     <button type="button" class="konum" id="konumBtn" aria-label="Konumu yenile"><svg id="konumIkon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.500C19 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg><span id="konumYazi">Konum</span></button>
     <div class="serit">
-      <div class="oge"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e8920a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9V3M9 6l3-3 3 3"/><path d="M5 18a7 7 0 0 1 14 0"/><path d="M2 21h20"/></svg><div><small>GÜN DOĞUMU</small><span id="dogum">--:--</span></div></div>
-      <div class="ayrac"></div>
-      <div class="oge"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f0653a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v6M9 6l3 3 3-3"/><path d="M5 18a7 7 0 0 1 14 0"/><path d="M2 21h20"/></svg><div><small>GÜN BATIMI</small><span id="batim">--:--</span></div></div>
-      <div class="ayrac"></div>
-      <div class="oge"><svg id="ayIkon" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"></svg><div><small>AY</small><span id="ayYuzde">%--</span></div></div>
+      <div class="satir">
+        <div class="oge"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#e8920a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9V3M9 6l3-3 3 3"/><path d="M5 18a7 7 0 0 1 14 0"/><path d="M2 21h20"/></svg><div><small>GÜN DOĞUMU</small><span id="dogum">--:--</span></div></div>
+        <div class="ayrac"></div>
+        <div class="oge"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f0653a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v6M9 6l3 3 3-3"/><path d="M5 18a7 7 0 0 1 14 0"/><path d="M2 21h20"/></svg><div><small>GÜN BATIMI</small><span id="batim">--:--</span></div></div>
+      </div>
+      <div class="yatayAyrac"></div>
+      <div class="satir">
+        <div class="oge"><svg id="ayIkon" width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true"></svg><div><small>AY AYDINLIK</small><span id="ayYuzde">%--</span></div></div>
+        <div class="ayrac"></div>
+        <div class="oge"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--ay-cizgi)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="5"/><path d="M12 3v3M4 21h16"/></svg><div><small>AY TRANSİT</small><span id="ayTransit">--:--</span></div></div>
+      </div>
     </div>
   </div>
 
@@ -224,7 +232,7 @@ a { text-decoration: none; color: inherit; }
     [0,0,0,1,5128122],[0,0,1,1,280602],[0,0,1,-1,277693],[2,0,0,-1,173237],[2,0,-1,1,55413],[2,0,-1,-1,46271],
     [2,0,0,1,32573],[0,0,2,1,17198],[2,0,1,-1,9266],[0,0,2,-1,8822],[2,-1,0,-1,8216],[2,0,-2,-1,4324],
     [2,0,1,1,4200],[2,1,0,-1,-3359]];
-  function ayDurumu(t) {
+  function ayKonumu(t) {
     var r = Math.PI / 180, d = t.getTime() / 86400000 + 2440587.5 - 2451545.0, T = d / 36525;
     var L = 218.3164477 + 481267.88123421 * T, D = 297.8501921 + 445267.1114034 * T,
         M = 357.5291092 + 35999.0502909 * T, Mk = 134.9633964 + 477198.8675055 * T, F = 93.272095 + 483202.0175233 * T,
@@ -248,10 +256,38 @@ a { text-decoration: none; color: inherit; }
     var C = (1.914602 - 0.004817 * T) * Math.sin(Ms * r) + 0.019993 * Math.sin(2 * Ms * r) + 0.000289 * Math.sin(3 * Ms * r);
     var gBoylam = L0 + C, nu = Ms + C, ex = 0.016708634 - 0.000042037 * T;
     var gUzak = 149597870.7 * 1.000001018 * (1 - ex * ex) / (1 + ex * Math.cos(nu * r));
-    var fark = (ayBoylam - gBoylam) * r;
+    return { t: t, T: T, d: d, r: r, ayBoylam: ayBoylam, ayEnlem: ayEnlem, ayUzak: ayUzak, gBoylam: gBoylam, gUzak: gUzak };
+  }
+  function ayDurumu(t) {
+    var k = ayKonumu(t), r = k.r, ayEnlem = k.ayEnlem, ayUzak = k.ayUzak, gUzak = k.gUzak;
+    var fark = (k.ayBoylam - k.gBoylam) * r;
     var cosPsi = Math.cos(ayEnlem * r) * Math.cos(fark), psi = Math.acos(Math.max(-1, Math.min(1, cosPsi)));
     var faz = Math.atan2(gUzak * Math.sin(psi), ayUzak - gUzak * cosPsi);
     return { oran: (1 + Math.cos(faz)) / 2, buyuyor: Math.sin(fark) > 0 };
+  }
+  // Ayın yerel meridyenden geçiş (üst kulminasyon) anı: [baslangic, baslangic+36 saat) içindeki ilk geçiş
+  function ayTransit(baslangic, lon) {
+    function lha(ms) { // saat açısı (derece, -180..180); geçişte 0'dan geçerek artar
+      var k = ayKonumu(new Date(ms)), r = k.r, T = k.T;
+      var om = 125.04452 - 1934.136261 * T;
+      var dpsi = (-17.2 * Math.sin(om * r) - 1.32 * Math.sin(2 * (280.4665 + 36000.7698 * T) * r)) / 3600; // nütasyon (boylam)
+      var eps = 23.439291 - 0.0130042 * T + (9.2 * Math.cos(om * r)) / 3600;
+      var lam = (k.ayBoylam + dpsi) * r, bet = k.ayEnlem * r, e = eps * r;
+      var ra = Math.atan2(Math.sin(lam) * Math.cos(e) - Math.tan(bet) * Math.sin(e), Math.cos(lam)) / r;
+      var gmst = 280.46061837 + 360.98564736629 * k.d + 0.000387933 * T * T + dpsi * Math.cos(e);
+      var x = (gmst + lon - ra) % 360; if (x > 180) x -= 360; if (x < -180) x += 360; return x;
+    }
+    var adim = 20 * 60000, onceki = lha(baslangic), t0 = baslangic;
+    for (var t = baslangic + adim; t <= baslangic + 36 * 3600000; t += adim) {
+      var f = lha(t);
+      if (onceki < 0 && f >= 0 && f - onceki < 90) {
+        var lo = t - adim, hi = t;
+        for (var i = 0; i < 30; i++) { var mid = (lo + hi) / 2; if (lha(mid) < 0) lo = mid; else hi = mid; }
+        return new Date((lo + hi) / 2);
+      }
+      onceki = f;
+    }
+    return null;
   }
   function ayCiz(d) {
     var f = d.oran, rx = 9 * Math.abs(1 - 2 * f), yol = '';
@@ -286,6 +322,9 @@ a { text-decoration: none; color: inherit; }
     var ay = ayDurumu(simdi);
     document.getElementById('ayYuzde').textContent = '%' + Math.round(ay.oran * 100);
     ayCiz(ay);
+    var gece0 = new Date(simdi.getFullYear(), simdi.getMonth(), simdi.getDate()).getTime();
+    var tr = ayTransit(gece0, konum.lon);
+    document.getElementById('ayTransit').textContent = tr ? ss(tr) + (tr.getTime() >= gece0 + 86400000 ? ' +1' : '') : '--:--';
   }
 
   function dms(v, art, eksi) {
