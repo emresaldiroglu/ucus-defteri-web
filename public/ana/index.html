@@ -37,6 +37,7 @@ a { text-decoration: none; color: inherit; }
 .cikis { width: 44px; height: 44px; border-radius: 22px; border: 0; padding: 0; display: grid; place-items: center; background: var(--cikis-zemin); color: var(--cikis); }
 .saatBlok { margin-top: 12px; text-align: center; }
 .saat { font-family: "Space Grotesk", Inter, system-ui, sans-serif; font-weight: 700; font-size: 58px; line-height: 1; letter-spacing: -.03em; color: var(--saat); font-variant-numeric: tabular-nums; }
+.saat .sn { font-size: 28px; letter-spacing: -.01em; opacity: .65; margin-left: 2px; }
 .tarih { margin-top: 6px; font-size: 14px; color: var(--alt-etiket); }
 .konum { margin: 8px auto 0; display: flex; align-items: center; gap: 6px; padding: 6px 12px; min-height: 32px; border-radius: 16px; border: 1px solid var(--cam-cizgi); background: var(--cam); color: var(--alt-etiket); font: 500 12px ui-monospace, "JetBrains Mono", Menlo, monospace; letter-spacing: .02em; cursor: pointer; }
 .konum:active { transform: scale(.96); }
@@ -106,7 +107,7 @@ a { text-decoration: none; color: inherit; }
   </div>
 
   <div class="saatBlok gir g2">
-    <div class="saat" id="saat">--:--</div>
+    <div class="saat" id="saat"><span id="saatDk">--:--</span><span class="sn" id="saatSn">:--</span></div>
     <div class="tarih" id="tarih"></div>
     <button type="button" class="konum" id="konumBtn" aria-label="Konumu yenile"><svg id="konumIkon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.500C19 14.800 12 21 12 21z"/><circle cx="12" cy="9.500" r="2.500"/></svg><span id="konumYazi">Konum</span></button>
     <div class="serit">
@@ -301,9 +302,21 @@ a { text-decoration: none; color: inherit; }
 
   var ss = function (d) { return d ? d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', hour12: false }) : '--:--'; };
 
+  // Saat: cihaz saatiyle bire bir, saniye başlarına hizalı güncellenir
+  function saatYaz(d) {
+    document.getElementById('saatDk').textContent = ss(d);
+    document.getElementById('saatSn').textContent = ':' + ('0' + d.getSeconds()).slice(-2);
+  }
+  function saniyeDongusu() {
+    var d = new Date();
+    saatYaz(d);
+    if (d.getSeconds() === 0) guncelle(); // dakika başında tarih, güneş/ay ve tema tazelenir
+    setTimeout(saniyeDongusu, 1000 - (Date.now() % 1000) + 5);
+  }
+
   function guncelle() {
     var simdi = new Date();
-    document.getElementById('saat').textContent = ss(simdi);
+    saatYaz(simdi);
     document.getElementById('tarih').textContent = simdi.toLocaleDateString('tr-TR', { weekday: 'long', day: 'numeric', month: 'long' });
     var z = gunesZamanlari(simdi, konum.lat, konum.lon), gece;
     if (z.kutup) {
@@ -343,8 +356,9 @@ a { text-decoration: none; color: inherit; }
     document.getElementById('konumYazi').textContent = yazi;
   }
   guncelle();
-  setInterval(guncelle, 15000);
-  document.addEventListener('visibilitychange', function () { if (!document.hidden) guncelle(); });
+  saniyeDongusu();
+  setInterval(guncelle, 60000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { guncelle(); saatYaz(new Date()); } });
 
   // Konum: izin verilirse güncellenir; verilmezse son bilinen ya da İstanbul kullanılır.
   // Konum yazısına basılınca anlık konum yeniden alınır.
