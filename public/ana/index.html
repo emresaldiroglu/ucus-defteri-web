@@ -385,15 +385,23 @@ a.secildi { transform: scale(1.02) !important; }
   }
   // Sayfa geçişi: dokunur dokunmaz geçiş perdesi açılır; yeni sayfa gelene kadar ekran donuk kalmaz
   var gecisEl = document.getElementById('gecis'), kok = document.documentElement;
-  function gecisKapat() { kok.classList.remove('gecis-acik'); gecisEl.setAttribute('aria-hidden', 'true'); [].forEach.call(document.querySelectorAll('a.secildi'), function (a) { a.classList.remove('secildi'); }); }
+  var gidiyor = false;
+  function gecisKapat() { gidiyor = false; kok.classList.remove('gecis-acik'); gecisEl.setAttribute('aria-hidden', 'true'); [].forEach.call(document.querySelectorAll('a.secildi'), function (a) { a.classList.remove('secildi'); }); }
   [].forEach.call(document.querySelectorAll('a[data-ad]'), function (a) {
     a.addEventListener('click', function (e) {
       if (e.defaultPrevented || e.button > 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      // Gezinme başlayınca tarayıcı eski sayfayı çizmeyi bırakır (animasyonlar donar, perde hiç görünmez).
+      // Bu yüzden önce perde çizilir, gezinme kısa bir süre sonra başlar.
+      e.preventDefault();
+      if (gidiyor) return; gidiyor = true;
+      var url = a.href;
       document.getElementById('gecisYazi').textContent = a.getAttribute('data-ad') + ' açılıyor…';
       a.classList.add('secildi');
       gecisEl.setAttribute('aria-hidden', 'false');
       kok.classList.add('gecis-acik');
-      setTimeout(gecisKapat, 15000); // gezinme takılırsa ekran kilitli kalmasın
+      void gecisEl.offsetWidth; // perdenin geçişi hemen başlasın
+      requestAnimationFrame(function () { requestAnimationFrame(function () { setTimeout(function () { window.location.assign(url); }, 260); }); });
+      setTimeout(function () { gecisKapat(); gidiyor = false; }, 15000); // gezinme takılırsa ekran kilitli kalmasın
     });
   });
   window.addEventListener('pageshow', function (e) { if (e.persisted) gecisKapat(); }); // geri tuşuyla dönünce perde kapanır
