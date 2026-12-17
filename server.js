@@ -246,8 +246,16 @@ const TOPLU_SURE_LIMITI_SAAT = 1000;
 
 // "Yenilikler" penceresi: yeni bir güncelleme eklendiğinde sürüm numarası artırılır,
 // kullanıcılar bir sonraki girişlerinde pencereyi bir kez görür. Yeni kayıtlara gösterilmez.
-const YENILIK_SURUMU = 14;
+const YENILIK_SURUMU = 15;
 const YENILIKLER = [
+    { baslik: '🏠 Yeni ana ekran', maddeler: [
+        '🏠 Giriş yapınca artık önce yeni ana ekran açılır; oradan Logbook, Harita ya da KDU\'ya geçersin. Logbook\'un kendisi hiç değişmedi.',
+        '🕐 Üstte telefonunun saatiyle saniye saniye işleyen saat, altında tarih ve bulunduğun yerin koordinatı (derece, dakika, saniye) yazar. Koordinata dokunursan konum anında yenilenir. Konum izni vermezsen son bilinen konum ya da İstanbul kullanılır.',
+        '🌅 Bulunduğun yere göre gün doğumu, gün batımı, ayın aydınlık oranı (%) ve ayın saat kaçta tepe noktasından geçtiği (transit) gösterilir. Gündüzse gündüz, geceyse gece teması otomatik açılır.',
+        '🌙 Ay grafiği: gün batımından 30 dk önce başlayıp ertesi gün doğumundan 30 dk sonra biten gece boyunca, her saatte ayın ufuktan kaç derece yukarıda olduğunu çizgiyle gösterir. 30°\'nin üstü kırmızı görünür; sarı nokta şu anı işaretler. Ekran çok uzunsa altında ayın anlık yüksekliği ve yönü (azimut) de yazar.',
+        '🚁 Bir karta dokununca helikopterli geçiş ekranı açılır; geri dönerken "Ana ekran" yazar. Haritadan, Logbook\'tan ya da KDU\'dan telefonun geri hareketiyle de ana ekrana dönebilirsin.',
+        '🔐 Yeni üyelikler yönetici onayından sonra aktif olur. Kayıt olan kişi bunu ekranda görür, onaylanana kadar giriş yapamaz.'
+    ]},
     { baslik: '🌍 Harita', maddeler: [
         '🌍 Üstteki 🌍 düğmesiyle açılan harita telefon için hazır: konumunu MGRS, enlem/boylam ve irtifayla gösterir, ilk açılışta ölçek çubuğu 3 km olacak şekilde yakınlaşır.',
         '🔎 Arama çubuğu adres, koordinat ve MGRS\'nin yanında artık kayıtlı noktalarını, VFR noktalarını ve havaalanlarını (ICAO, IATA, ad, şehir) da bulur. İnternet olmasa da bunlar çıkar.',
@@ -297,6 +305,12 @@ const YENILIKLER = [
 // "Kılavuz": her özelliğin kullanımını anlatan kalıcı yardım listesi. y: true → "yeni" etiketi gösterilir.
 // Yeni bir özellik eklendiğinde buraya maddesi de eklenir.
 const KILAVUZ = [
+    { baslik: '🏠 Ana ekran', maddeler: [
+        { b: 'Ana ekran ve kartlar', y: true, m: 'Giriş yapınca önce ana ekran açılır. Büyük "Logbook" kartı uçuş kayıtlarına, "Harita" kartı haritaya, "KDU" kartı KDU sayfasına götürür. Sağ üstteki düğme oturumu kapatır. Logbook, Harita ve KDU\'dan telefonun geri hareketiyle ana ekrana dönebilirsin; uygulamayı açtığında oturumun açıksa doğrudan ana ekran gelir.' },
+        { b: 'Saat, tarih ve konum', y: true, m: 'Saat telefonunun saatiyle saniye saniye ilerler. Altında tarih ve bulunduğun yerin koordinatı (derece, dakika, saniye) ve yer adı yazar. Koordinata dokunursan konum o anda yeniden alınır. Konum izni verilmezse son bilinen konum, o da yoksa İstanbul kullanılır; izin vermen daha doğru değerler için önerilir.' },
+        { b: 'Gün doğumu, gün batımı ve ay', y: true, m: 'Bulunduğun konuma göre hesaplanır: gün doğumu, gün batımı, ayın aydınlık oranı (%) ve ayın en yüksek noktadan geçtiği saat (AY TRANSİT; ertesi güne sarkıyorsa yanında +1 yazar). Gün doğumu ile gün batımı arasında gündüz teması, dışında gece teması açılır.' },
+        { b: 'Ay yüksekliği grafiği', y: true, m: 'Gün batımından 30 dk önce başlayıp ertesi gün doğumundan 30 dk sonra biten gecede, her saat başında ayın ufuktan kaç derece yukarıda olduğunu çizgi olarak gösterir. Soldaki sayılar derece (0°, 30°, 60°), alttaki sayılar saattir; saatler arasındaki küçük çentikler 15 dakikadır. 30°\'nin üzerindeki bölüm kırmızıdır, sarı nokta şu anı gösterir. Ekran yeterince uzunsa grafiğin üstünde ayın anlık yüksekliği ve azimutu da yazar. Ay ufkun altındayken çizgi 0°\'de düz gider.' }
+    ]},
     { baslik: '🚁 Uçuş ekleme', maddeler: [
         { b: 'Yeni uçuş nasıl eklenir?', m: 'Ana ekrandaki "🚁 Yeni Uçuş Saati Girmek İçin Tıkla" şeridine dokun, form açılır. Tarihi, hava aracını, eğitim sınıflandırmasını (GGG, GŞ, AU(SİM) ya da AU(GŞ)) ve süreyi seç, istersen görev açıklaması yaz, sonra "🚁 Uçuşu Ekle"ye bas. Kaydetmeden önce onay sorulur. Tarih kutusu her zaman bugünle açılır.' },
         { b: 'Süre nasıl girilir? (⏱️)', m: 'Süre kutusuna dokununca iPhone tarzı bir tekerlek açılır. Saati ve dakikayı parmağınla kaydırarak seç, "Tamam"a bas. Tek bir uçuş en fazla 24 saat olabilir.' },
