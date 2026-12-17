@@ -60,7 +60,7 @@ a { text-decoration: none; color: inherit; }
 .ayrac { width: 1px; height: 26px; background: var(--cam-cizgi); }
 .logbook { position: relative; margin-top: clamp(10px, 1.9dvh, 16px); flex: 1 1 auto; display: flex; flex-direction: column; justify-content: space-between; padding: clamp(14px, 2.6dvh, 22px); border-radius: 28px; background: var(--logbook-zemin); border: 1px solid var(--logbook-cizgi); box-shadow: var(--logbook-golge); overflow: hidden; }
 .etiket { position: relative; align-self: flex-start; padding: 6px 10px; border-radius: 8px; background: var(--etiket-zemin); border: 1px solid var(--etiket-cizgi); font-family: ui-monospace, "JetBrains Mono", Menlo, monospace; font-weight: 500; font-size: 11px; letter-spacing: .14em; color: var(--etiket); }
-.heliAlan { flex: 1 1 0; min-height: 44px; display: grid; place-items: center; container-type: size; margin: 4px 0; }
+.heliAlan { flex: 1 1 0; min-height: 20px; display: grid; place-items: center; container-type: size; margin: 4px 0; }
 .heli { position: relative; width: 92%; aspect-ratio: 720 / 188; pointer-events: none; filter: drop-shadow(0 10px 18px rgba(0,0,0,.4)); }
 @supports (width: 1cqw) { .heli { width: min(96cqw, 380cqh); } }
 .heli img, .heli svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
@@ -90,7 +90,6 @@ a { text-decoration: none; color: inherit; }
   .kart h3 { font-size: 19px; } .kart p { font-size: 12px; margin-top: 2px; }
 }
 @media (max-height: 900px) { .ayAci > span, .ayAci > i { display: none; } .ayAci { margin-top: 4px; padding-top: 3px; } }
-@media (max-height: 755px) { .ayAci > span, .ayAci > i { display: inline; } .ayAci { margin-top: 6px; padding-top: 5px; } .ayGraf { display: none; } }
 @media (max-height: 700px) { .kart .dekor { display: none; } }
 @media (max-height: 620px) { .logbook p, .kart p { display: none; } .kart { min-height: 96px; } }
 .gecis { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; opacity: 0; pointer-events: none; transition: opacity .22s ease; --hedef: #ffc857; padding: 0 24px; text-align: center; }
@@ -395,7 +394,7 @@ a.secildi { transform: scale(1.02) !important; }
     for (i = 0; i <= n; i++) { a = ayAcisi(new Date(t0 + (t1 - t0) * i / n), lat, lon).alt; v.push(a); if (a > mx) mx = a; }
     var kompakt = window.innerHeight < 900, KRM = 30; // 30° üstü kırmızı vurgulanır
     var ust = Math.max(KRM, Math.ceil(mx / 10) * 10);
-    var vh = window.innerHeight, VB = vh >= 900 ? 58 : vh >= 820 ? 44 : 34, B = VB - 14, T = 4, L = 24, R = 312, W = R - L, H = B - T;
+    var vh = window.innerHeight, VB = vh >= 900 ? 58 : vh >= 600 ? 46 : 40, B = VB - 14, T = 4, L = 24, R = 312, W = R - L, H = B - T;
     document.getElementById('ayGraf').setAttribute('viewBox', '0 0 320 ' + VB);
     var X = function (ms) { return L + W * (ms - t0) / (t1 - t0); }, Y = function (d) { return B - H * Math.max(0, Math.min(ust, d)) / ust; };
     var o = '', d, yk = Y(KRM).toFixed(1);
