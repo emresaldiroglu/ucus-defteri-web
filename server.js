@@ -29,11 +29,18 @@ function oturumCerezOlustur(email, kalici) {
     return `${payload}.${oturumImzala(payload)}`;
 }
 
+// 2026-02-30 gibi var olmayan günleri reddeder (JS bunları sessizce ertesi aya kaydırır)
+function gercekTarih(t) {
+    const d = new Date(t);
+    return !isNaN(d.getTime()) && d.toISOString().slice(0, 10) === t;
+}
+
 function oturumOku(req) {
     const header = req.headers.cookie || '';
     const parca = header.split(';').map(s => s.trim()).find(s => s.startsWith('oturum='));
     if (!parca) return null;
-    const deger = decodeURIComponent(parca.substring('oturum='.length));
+    let deger;
+    try { deger = decodeURIComponent(parca.substring('oturum='.length)); } catch (e) { return null; } // bozuk çerez sunucuyu düşürmesin
     const [payload, imza] = deger.split('.');
     if (!payload || !imza) return null;
 
@@ -69,6 +76,14 @@ function oturumCerezYaz(req, res, email, kalici) {
 function oturumCerezSil(req, res) {
     const secure = req.secure ? '; Secure' : '';
     res.setHeader('Set-Cookie', `oturum=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure}`);
+}
+
+// Hesap var, askıda değil ve onay beklemiyor mu? (sayfa rotaları için; API'de oturumGerekli aynı kontrolü yapar)
+async function hesapAktifMi(email) {
+    try {
+        const kayit = await User.findOne({ email }, 'askida onayBekliyor').lean();
+        return !!kayit && !kayit.askida && !kayit.onayBekliyor;
+    } catch (e) { console.error(e); return false; }
 }
 
 // API için oturum doğrulama: e-posta istemciden değil, imzalı çerezden alınır
@@ -124,8 +139,10 @@ app.use(bodyParser.json());
 const KDU_ID = process.env.KDU_ID || '14donem';
 const KDU_SIFRE = process.env.KDU_SIFRE || 'jandarma123';
 // KDU sayfası public/ dışında tutulur; yalnızca giriş yapmış kullanıcıya verilir
-app.get('/kdu.html', (req, res) => {
-    if (!oturumOku(req)) return res.redirect('/');
+app.get('/kdu.html', async (req, res) => {
+    const oturum = oturumOku(req);
+    if (!oturum) return res.redirect('/');
+    if (!(await hesapAktifMi(oturum.email))) { oturumCerezSil(req, res); return res.redirect('/'); }
     res.set('Cache-Control', 'no-store');
     // Kullanıcı uygulamaya zaten doğrulanarak girdiği için ID/şifre alanları hazır gelir.
     // Değerler yalnızca giriş yapmış kullanıcıya, sunucudan eklenir (dosyada saklanmaz).
@@ -1304,8 +1321,10 @@ function girisSayfasinaDon(res, anahtar, kod, sekme, dakika) {
 // --- ROTALAR ---
 
 // Giriş sonrası ana ekran: Logbook / Harita / KDU seçimi
-app.get(['/ana', '/ana/'], (req, res) => {
-    if (!oturumEmailOku(req)) return res.redirect('/');
+app.get(['/ana', '/ana/'], async (req, res) => {
+    const email = oturumEmailOku(req);
+    if (!email) return res.redirect('/');
+    if (!(await hesapAktifMi(email))) { oturumCerezSil(req, res); return res.redirect('/'); } // yönlendirme döngüsü olmasın diye çerez silinir
     res.set('Cache-Control', 'no-store');
     res.sendFile(path.join(__dirname, 'public', 'ana', 'index.html'));
 });
@@ -1478,7 +1497,7 @@ function profilDogrula(g) {
     let dogumTarihi = '';
     if (g.dogumTarihi !== undefined && g.dogumTarihi !== null && g.dogumTarihi !== '') {
         const bugun = new Date().toISOString().slice(0, 10);
-        if (!metinMi(g.dogumTarihi) || !/^\d{4}-\d{2}-\d{2}$/.test(g.dogumTarihi) || isNaN(new Date(g.dogumTarihi).getTime())
+        if (!metinMi(g.dogumTarihi) || !/^\d{4}-\d{2}-\d{2}$/.test(g.dogumTarihi) || !gercekTarih(g.dogumTarihi)
             || g.dogumTarihi < '1930-01-01' || g.dogumTarihi > bugun) {
             return { hata: 'Geçerli bir doğum tarihi girin.' };
         }
@@ -1559,7 +1578,7 @@ app.post('/api/update-user-date', oturumGerekli, async (req, res) => {
             return res.json({ success: true });
         } catch (error) { return res.json({ success: false }); }
     }
-    if (!IZINLI_TARIH_ALANLARI.includes(alan) || !metinMi(tarih) || !/^\d{4}-\d{2}-\d{2}$/.test(tarih) || isNaN(new Date(tarih).getTime())) {
+    if (!IZINLI_TARIH_ALANLARI.includes(alan) || !metinMi(tarih) || !/^\d{4}-\d{2}-\d{2}$/.test(tarih) || !gercekTarih(tarih)) {
         return res.json({ success: false, message: "Geçersiz tarih." });
     }
     try {
@@ -1665,7 +1684,7 @@ app.post('/api/yenilik-goruldu', oturumGerekli, async (req, res) => {
 
 function ajandaGovdesiniDogrula(g) {
     g = g || {};
-    const tarihTamam = (t) => metinMi(t) && /^\d{4}-\d{2}-\d{2}$/.test(t) && !isNaN(new Date(t).getTime());
+    const tarihTamam = (t) => metinMi(t) && /^\d{4}-\d{2}-\d{2}$/.test(t) && !!gercekTarih(t);
     if (!metinMi(g.tur) || !AJANDA_TURLERI.includes(g.tur)) return { hata: 'Geçersiz kayıt türü.' };
     if (!tarihTamam(g.baslangic)) return { hata: 'Geçersiz başlangıç tarihi.' };
     const bitis = (g.bitis === undefined || g.bitis === null || g.bitis === '') ? g.baslangic : g.bitis;
@@ -2165,7 +2184,7 @@ function gunOncesiTarih(gun) {
 // Uçuş formunu doğrular; kullanıcı ve yönetici aynı kuralları kullanır
 function ucusGovdesiniDogrula(g) {
     g = g || {};
-    if (!metinMi(g.tarih) || !/^\d{4}-\d{2}-\d{2}$/.test(g.tarih) || isNaN(new Date(g.tarih).getTime())) {
+    if (!metinMi(g.tarih) || !/^\d{4}-\d{2}-\d{2}$/.test(g.tarih) || !gercekTarih(g.tarih)) {
         return { hata: "Geçersiz tarih." };
     }
     if (!HAVA_ARACLARI_LISTESI.includes(g.havaAraciTipi)) {
@@ -2535,7 +2554,7 @@ app.post('/api/admin/tarih', adminApiGerekli, async (req, res) => {
             await logYaz(req.adminEmail, 'Tarih temizlendi', email, alan);
             return res.json({ success: true });
         }
-        if (!metinMi(tarih) || !/^\d{4}-\d{2}-\d{2}$/.test(tarih) || isNaN(new Date(tarih).getTime())) {
+        if (!metinMi(tarih) || !/^\d{4}-\d{2}-\d{2}$/.test(tarih) || !gercekTarih(tarih)) {
             return res.json({ success: false, message: 'Geçersiz tarih.' });
         }
         await ReportDate.findOneAndUpdate({ userEmail: email, alan }, { tarih }, { upsert: true, new: true });
