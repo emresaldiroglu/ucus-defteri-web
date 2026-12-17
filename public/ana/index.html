@@ -85,9 +85,19 @@ a { text-decoration: none; color: inherit; }
 }
 @media (max-height: 700px) { .kart .dekor { display: none; } }
 @media (max-height: 620px) { .logbook p, .kart p { display: none; } .kart { min-height: 96px; } }
-.gecis { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; align-content: center; gap: 16px; background: var(--arka); opacity: 0; pointer-events: none; transition: opacity .22s ease; }
-.gecis svg.halka { width: 56px; height: 56px; animation: don .8s linear infinite; }
-.gecis b { font-family: "Space Grotesk", Inter, system-ui, sans-serif; font-weight: 700; font-size: 17px; letter-spacing: -.01em; color: var(--baslik); }
+.gecis { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; opacity: 0; pointer-events: none; transition: opacity .22s ease; --hedef: #ffc857; padding: 0 24px; text-align: center; }
+.gecis .gHeli { position: relative; width: min(82vw, 340px); aspect-ratio: 720 / 188; filter: drop-shadow(0 14px 22px rgba(0,0,0,.4)); animation: suz 3.2s ease-in-out infinite; }
+.gecis .gHeli img, .gecis .gHeli svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
+.gecis .gHalo { position: absolute; left: 50%; top: 50%; width: 360px; height: 360px; margin: -200px 0 0 -180px; border-radius: 50%; background: radial-gradient(circle, var(--hedef) 0%, transparent 62%); opacity: .22; pointer-events: none; }
+.gecis .gRota { position: relative; width: 190px; height: 2px; margin-top: 30px; border-radius: 2px; background: var(--cam-cizgi); overflow: hidden; }
+.gecis .gRota::after { content: ""; position: absolute; top: 0; bottom: 0; width: 38%; border-radius: 2px; background: var(--hedef); box-shadow: 0 0 12px var(--hedef); animation: gKay 1.15s cubic-bezier(.5,0,.5,1) infinite; }
+@keyframes gKay { from { left: -40%; } to { left: 102%; } }
+.gecis .gEtiket { position: relative; margin-top: 18px; font-family: ui-monospace, "JetBrains Mono", Menlo, monospace; font-weight: 500; font-size: 11px; letter-spacing: .24em; color: var(--alt-etiket); }
+.gecis .gEtiket::after { content: ""; display: inline-block; width: 1.2em; text-align: left; animation: gNokta 1.2s steps(4, end) infinite; }
+@keyframes gNokta { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75%, 100% { content: "..."; } }
+.gecis b { position: relative; margin-top: 6px; font-family: "Space Grotesk", Inter, system-ui, sans-serif; font-weight: 700; font-size: 34px; letter-spacing: -.02em; color: var(--baslik); }
+.gecis .gYukari > * { animation: gir .5s cubic-bezier(.2,.7,.2,1) both; }
+.gecis .gYukari > *:nth-child(2) { animation-delay: .06s; } .gecis .gYukari > *:nth-child(3) { animation-delay: .12s; } .gecis .gYukari > *:nth-child(4) { animation-delay: .18s; }
 html.gecis-acik .gecis { opacity: 1; pointer-events: auto; }
 html.gecis-acik .ic { transform: scale(.97); opacity: 0; transition: transform .28s ease, opacity .22s ease; }
 a.secildi { transform: scale(1.02) !important; }
@@ -105,7 +115,7 @@ a.secildi { transform: scale(1.02) !important; }
 .ana-rotor.b { animation-delay: -.2s; }
 .kuyruk { transform-box: view-box; transform-origin: 660px 60px; animation: don .22s linear infinite; }
 .isik-beacon { animation: beacon 1.2s linear infinite; } .isik-strobe { animation: strobe 1.6s linear infinite; }
-@media (prefers-reduced-motion: reduce) { .gecis svg.halka { animation-duration: 2.4s; } html.gecis-acik .ic { transform: none; } .gir { opacity: 1; animation: none; } .suz, .ana-rotor, .kuyruk, .isik-beacon, .isik-strobe { animation: none; } .isik-beacon, .isik-strobe { opacity: .9; } .logbook, .kart { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .gecis .gHeli, .gecis .gRota::after, .gecis .gEtiket::after { animation: none; } .gecis .gRota::after { left: 30%; } html.gecis-acik .ic { transform: none; } .gir { opacity: 1; animation: none; } .suz, .ana-rotor, .kuyruk, .isik-beacon, .isik-strobe { animation: none; } .isik-beacon, .isik-strobe { opacity: .9; } .logbook, .kart { transition: none; } }
 </style>
 </head>
 <body>
@@ -123,8 +133,30 @@ a.secildi { transform: scale(1.02) !important; }
 </div>
 
 <div class="gecis" id="gecis" role="status" aria-live="polite" aria-hidden="true">
-  <svg class="halka" viewBox="0 0 56 56" fill="none" aria-hidden="true"><circle cx="28" cy="28" r="22" stroke="currentColor" stroke-opacity=".18" stroke-width="4" style="color: var(--baslik)"/><path d="M28 6a22 22 0 0 1 22 22" stroke="#ffc857" stroke-width="4" stroke-linecap="round"/></svg>
-  <b id="gecisYazi">Açılıyor…</b>
+  <div class="gHalo"></div>
+  <div class="gYukari" style="display:flex;flex-direction:column;align-items:center">
+    <div class="gHeli"><img src="/ana/helikopter.png" alt="" width="720" height="188">
+    <svg viewBox="0 0 720 188" fill="none" aria-hidden="true">
+      <defs>
+        <radialGradient id="gisikK"><stop offset="0" stop-color="#ff5a4a" stop-opacity="0.95"/><stop offset="0.35" stop-color="#ff3b30" stop-opacity="0.5"/><stop offset="1" stop-color="#ff3b30" stop-opacity="0"/></radialGradient>
+        <radialGradient id="gisikB"><stop offset="0" stop-color="#ffffff" stop-opacity="1"/><stop offset="0.3" stop-color="#cfe6ff" stop-opacity="0.6"/><stop offset="1" stop-color="#9ccbff" stop-opacity="0"/></radialGradient>
+      </defs>
+      <g transform="rotate(-2.8 298 62.5)">
+        <ellipse cx="298" cy="62.5" rx="300" ry="7" fill="#ffffff" fill-opacity="0.05"/>
+        <g class="ana-rotor"><rect x="-2" y="60.4" width="600" height="4.2" rx="1.5" fill="#667540" stroke="#141a0a" stroke-width="0.9"/></g>
+        <g class="ana-rotor b"><rect x="-2" y="60.4" width="600" height="4.2" rx="1.5" fill="#667540" stroke="#141a0a" stroke-width="0.9"/></g>
+      </g>
+      <circle cx="660" cy="60" r="57" fill="#e9eed0" fill-opacity="0.06" stroke="#6a6f55" stroke-opacity="0.5" stroke-width="0.8"/>
+      <g class="kuyruk"><rect x="604" y="55.5" width="112" height="9" rx="3" fill="#667540" stroke="#141a0a" stroke-width="0.9"/><rect x="655.5" y="4" width="9" height="112" rx="3" fill="#667540" stroke="#141a0a" stroke-width="0.9"/></g>
+      <circle cx="660" cy="60" r="5" fill="#8c8c8c" stroke="#222" stroke-width="1"/>
+      <g class="isik-beacon"><circle cx="353.5" cy="76.5" r="13" fill="url(#gisikK)"/><rect x="350.5" y="74" width="6" height="5" rx="1.2" fill="#ff4a3d"/></g>
+      <g class="isik-strobe"><circle cx="604" cy="156" r="12" fill="url(#gisikB)"/><circle cx="604" cy="156" r="2.4" fill="#ffffff"/></g>
+    </svg>
+    </div>
+    <div class="gRota"></div>
+    <div class="gEtiket">AÇILIYOR</div>
+    <b id="gecisYazi">Logbook</b>
+  </div>
 </div>
 <main class="sayfa"><div class="ic" id="ic">
   <div class="ust gir g1">
@@ -151,7 +183,7 @@ a.secildi { transform: scale(1.02) !important; }
     </div>
   </div>
 
-  <a class="logbook gir g3" href="/login" aria-label="Logbook" data-ad="Logbook">
+  <a class="logbook gir g3" href="/login" aria-label="Logbook" data-ad="Logbook" data-renk="#ffc857">
     <div class="etiket">UÇUŞ KAYITLARI</div>
     <div class="heliAlan">
     <div class="heli suz">
@@ -184,7 +216,7 @@ a.secildi { transform: scale(1.02) !important; }
   </a>
 
   <div class="ikili gir g4">
-    <a class="kart harita" href="/harita" data-ad="Harita">
+    <a class="kart harita" href="/harita" data-ad="Harita" data-renk="#4aa3ff">
       <svg class="dekor" style="right:6px;top:12px" width="100" height="80" viewBox="0 0 150 120" fill="none" aria-hidden="true">
         <g stroke="#4aa3ff" stroke-opacity="0.3" stroke-width="1"><path d="M10 60c20-30 50-30 70-10s40 10 70-14"/><path d="M0 80c25-26 55-24 76-6s44 6 74-16"/><path d="M20 38c18-22 40-20 58-6"/></g>
         <g stroke="var(--nisan)" stroke-opacity="0.8" stroke-width="1.6" stroke-linecap="round"><path d="M84 36v-12"/><path d="M84 60v12"/><path d="M60 48h-12"/><path d="M108 48h12"/></g>
@@ -193,7 +225,7 @@ a.secildi { transform: scale(1.02) !important; }
       <div class="ikon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#3d96f0" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4L3 6.5v13L9 17l6 3 6-2.5v-13L15 7 9 4z"/><path d="M9 4v13M15 7v13"/></svg></div>
       <div style="position:relative"><h3>Harita</h3><p>MGRS, rota, hava sahaları, KML</p></div>
     </a>
-    <a class="kart kdu" href="/kdu.html" data-ad="KDU">
+    <a class="kart kdu" href="/kdu.html" data-ad="KDU" data-renk="#34d399">
       <svg class="dekor" style="right:12px;top:14px" width="84" height="65" viewBox="0 0 130 100" fill="none" aria-hidden="true">
         <rect x="4" y="2" width="100" height="40" rx="6" stroke="#34d399" stroke-opacity="0.45" stroke-width="1.5"/>
         <path d="M14 14h40M14 24h60M14 34h28" stroke="#34d399" stroke-opacity="0.45" stroke-width="2" stroke-linecap="round"/>
@@ -395,7 +427,8 @@ a.secildi { transform: scale(1.02) !important; }
       e.preventDefault();
       if (gidiyor) return; gidiyor = true;
       var url = a.href;
-      document.getElementById('gecisYazi').textContent = a.getAttribute('data-ad') + ' açılıyor…';
+      document.getElementById('gecisYazi').textContent = a.getAttribute('data-ad');
+      gecisEl.style.setProperty('--hedef', a.getAttribute('data-renk') || '#ffc857');
       a.classList.add('secildi');
       gecisEl.setAttribute('aria-hidden', 'false');
       kok.classList.add('gecis-acik');
