@@ -438,12 +438,17 @@ a.secildi { transform: scale(1.02) !important; }
     });
   });
   window.addEventListener('pageshow', function (e) { if (e.persisted) gecisKapat(); }); // geri tuşuyla dönünce perde kapanır
-  // Harita verileri boştayken önceden indirilir (sayfa açılışı hızlanır). Panel ve KDU kişisel/dinamik olduğu için önceden istenmez.
+  // Hedef sayfaların ağır/engelleyici dosyaları boştayken önbelleğe alınır. Yeni sayfa açılırken eski sayfa
+  // donuk kalan süre, çoğunlukla bu dosyaların inmesini beklemekten gelir (Harita: Leaflet; Logbook: panel.js/css).
+  // Kişisel/dinamik sayfaların kendisi (/login, /kdu.html) önceden istenmez.
   setTimeout(function () {
-    ['/harita/havaalanlari.json', '/harita/hava-sahalari.json', '/harita/vfr.json'].forEach(function (u) {
-      var l = document.createElement('link'); l.rel = 'prefetch'; l.href = u; l.as = 'fetch'; l.crossOrigin = 'same-origin'; document.head.appendChild(l);
-    });
-  }, 2500);
+    var same = ['/panel.css', '/panel.js', '/harita/havaalanlari.json', '/harita/hava-sahalari.json', '/harita/vfr.json'];
+    var cdn = ['https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css', 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js'];
+    var pc = document.createElement('link'); pc.rel = 'preconnect'; pc.href = 'https://cdnjs.cloudflare.com'; pc.crossOrigin = ''; document.head.appendChild(pc);
+    function sirayla(i, liste, ayar) { if (i >= liste.length) return; fetch(liste[i], ayar).catch(function () {}).then(function () { sirayla(i + 1, liste, ayar); }); }
+    sirayla(0, same, { credentials: 'same-origin' });
+    sirayla(0, cdn, { mode: 'no-cors' });
+  }, 1200);
 
   setTimeout(function () { document.getElementById('ic').classList.add('hazir'); }, 1400);
   guncelle();
