@@ -340,7 +340,7 @@ const KILAVUZ = [
     { baslik: '⏳ Dönem ve hedef', maddeler: [
         { b: 'Toplam saat ve dönem saati', m: 'Mavi kartta solda tüm zamanların toplam uçuş saatin, sağda güncel dönemin (1 Eylül - 31 Ağustos) saati yazar. Parantez içindeki süre hedefe kalan saattir. Dönem etiketindeki 🔍\'ye dokunursan o dönemdeki uçuşlar listelenir.' },
         { b: 'Hedef ve ilerleme çubuğu', m: 'Çubuk, dönem hedefinin yüzde kaçını tamamladığını gösterir. Altındaki not dönemin bitmesine kaç gün/hafta kaldığını ve hedefi tutturmak için haftada ve günde ortalama ne kadar uçman gerektiğini söyler. Hedef tamamlanınca tebrik mesajı çıkar.' },
-        { b: 'Hedefi değiştirme', m: 'Profil penceresindeki "Dönem Hedefi (saat)" alanına kendi hedefini yazabilirsin (10 ile 1000 saat arası). Boş bırakırsan varsayılan 140 saat kullanılır.' }
+        { b: 'Hedefi değiştirme', m: 'Profil penceresindeki "Dönem Hedefi (saat)" alanına kendi hedefini yazabilirsin (10 ile 1000 saat arası). Yeni üyeler 100 saatle başlar.' }
     ]},
     { baslik: '📆 Sayaçlar ve süreler', maddeler: [
         { b: '🌙 GGG sayacı (60 gün)', m: 'Son gerçek GGG uçuşundan sonra 60 gün gecerlilik sayar (simülatör uçuşları sayılmaz). Kalan gün yeşilse 30\'dan fazla, turuncuysa 16-30, kırmızıysa 15 ve altıdır. Karta dokunursan tüm hava araçlarının durumu ayrı ayrı görünür.' },
@@ -424,7 +424,8 @@ function adminMi(email) {
 
 // --- SABİTLER ---
 
-const DONEM_HEDEF_SAAT = 140;
+const DONEM_HEDEF_SAAT = 140; // hedefi hiç belirlenmemiş eski hesaplar için
+const YENI_UYE_HEDEF_SAAT = 100; // yeni kayıt olanların başlangıç hedefi (profilinden değiştirilebilir)
 const IZINLI_TARIH_ALANLARI = ['muayene1Tarih', 'muayene4Tarih', 'aletKartTarih', 'standTarih'];
 const HAVA_ARACLARI_LISTESI = ['s70', 's70i', 't70', 'atak', 'mi17', 'gökbey', 'cayrokopter', 'ab-205'];
 const EGITIM_TIPLERI = ['ggg', 'gş', 'au(sim)', 'au(gş)'];
@@ -1446,7 +1447,7 @@ app.post('/register', async (req, res) => {
 
         // Yönetici hesapları kilitli kalmasın diye onaysız açılır; diğer herkes yönetici onayını bekler
         const onayGerek = !adminMi(email);
-        const newUser = new User({ email, password: hashedPassword, gorulenSurum: YENILIK_SURUMU, onayBekliyor: onayGerek });
+        const newUser = new User({ email, password: hashedPassword, gorulenSurum: YENILIK_SURUMU, onayBekliyor: onayGerek, profil: { donemHedefSaat: YENI_UYE_HEDEF_SAAT } });
         await newUser.save();
 
         return girisSayfasinaDon(res, 'basari', onayGerek ? 'kayit-onay' : 'kayit', 'login');
