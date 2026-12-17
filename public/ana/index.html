@@ -154,7 +154,7 @@ a.secildi { transform: scale(1.02) !important; }
     </svg>
     </div>
     <div class="gRota"></div>
-    <div class="gEtiket">AÇILIYOR</div>
+    <div class="gEtiket" id="gecisEtiket">AÇILIYOR</div>
     <b id="gecisYazi">Logbook</b>
   </div>
 </div>
@@ -437,7 +437,16 @@ a.secildi { transform: scale(1.02) !important; }
       setTimeout(function () { gecisKapat(); gidiyor = false; }, 15000); // gezinme takılırsa ekran kilitli kalmasın
     });
   });
-  window.addEventListener('pageshow', function (e) { if (e.persisted) gecisKapat(); }); // geri tuşuyla dönünce perde kapanır
+  // Geri tuşuyla dönünce eski perde "Harita açılıyor" diye görünmesin: sayfadan çıkarken yazı "ana ekrana dönülüyor" olur,
+  // dönüşte perde kısa süre bu yazıyla görünüp kapanır.
+  var etiketEl = document.getElementById('gecisEtiket'), yaziEl = document.getElementById('gecisYazi');
+  function donusYazisi() { etiketEl.textContent = 'DÖNÜLÜYOR'; yaziEl.textContent = 'Ana ekran'; gecisEl.style.setProperty('--hedef', '#ffc857'); }
+  window.addEventListener('pagehide', function () { if (gidiyor) donusYazisi(); });
+  window.addEventListener('pageshow', function (e) {
+    if (!e.persisted) return;
+    donusYazisi();
+    setTimeout(function () { gecisKapat(); etiketEl.textContent = 'AÇILIYOR'; }, 650);
+  });
   // Hedef sayfaların ağır/engelleyici dosyaları boştayken önbelleğe alınır. Yeni sayfa açılırken eski sayfa
   // donuk kalan süre, çoğunlukla bu dosyaların inmesini beklemekten gelir (Harita: Leaflet; Logbook: panel.js/css).
   // Kişisel/dinamik sayfaların kendisi (/login, /kdu.html) önceden istenmez.
