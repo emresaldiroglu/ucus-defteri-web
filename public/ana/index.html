@@ -98,6 +98,7 @@ a { text-decoration: none; color: inherit; }
 .gecis b { position: relative; margin-top: 6px; font-family: "Space Grotesk", Inter, system-ui, sans-serif; font-weight: 700; font-size: 34px; letter-spacing: -.02em; color: var(--baslik); }
 .gecis .gYukari > * { animation: gir .5s cubic-bezier(.2,.7,.2,1) both; }
 .gecis .gYukari > *:nth-child(2) { animation-delay: .06s; } .gecis .gYukari > *:nth-child(3) { animation-delay: .12s; } .gecis .gYukari > *:nth-child(4) { animation-delay: .18s; }
+html.gecis-git .gecis .gEtiket, html.gecis-git .gecis b { opacity: 0; transition: none; animation: none; }
 html.gecis-acik .gecis { opacity: 1; pointer-events: auto; }
 html.gecis-acik .ic { transform: scale(.97); opacity: 0; transition: transform .28s ease, opacity .22s ease; }
 a.secildi { transform: scale(1.02) !important; }
@@ -418,7 +419,7 @@ a.secildi { transform: scale(1.02) !important; }
   // Sayfa geçişi: dokunur dokunmaz geçiş perdesi açılır; yeni sayfa gelene kadar ekran donuk kalmaz
   var gecisEl = document.getElementById('gecis'), kok = document.documentElement;
   var gidiyor = false;
-  function gecisKapat() { gidiyor = false; kok.classList.remove('gecis-acik'); gecisEl.setAttribute('aria-hidden', 'true'); [].forEach.call(document.querySelectorAll('a.secildi'), function (a) { a.classList.remove('secildi'); }); }
+  function gecisKapat() { gidiyor = false; kok.classList.remove('gecis-acik', 'gecis-git'); gecisEl.setAttribute('aria-hidden', 'true'); [].forEach.call(document.querySelectorAll('a.secildi'), function (a) { a.classList.remove('secildi'); }); }
   [].forEach.call(document.querySelectorAll('a[data-ad]'), function (a) {
     a.addEventListener('click', function (e) {
       if (e.defaultPrevented || e.button > 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
@@ -433,7 +434,7 @@ a.secildi { transform: scale(1.02) !important; }
       gecisEl.setAttribute('aria-hidden', 'false');
       kok.classList.add('gecis-acik');
       void gecisEl.offsetWidth; // perdenin geçişi hemen başlasın
-      requestAnimationFrame(function () { requestAnimationFrame(function () { setTimeout(function () { window.location.assign(url); }, 260); }); });
+      requestAnimationFrame(function () { requestAnimationFrame(function () { setTimeout(function () { kok.classList.add('gecis-git'); window.location.assign(url); }, 260); }); });
       setTimeout(function () { gecisKapat(); gidiyor = false; }, 15000); // gezinme takılırsa ekran kilitli kalmasın
     });
   });
@@ -444,7 +445,7 @@ a.secildi { transform: scale(1.02) !important; }
   window.addEventListener('pagehide', function () { if (gidiyor) donusYazisi(); });
   window.addEventListener('pageshow', function (e) {
     if (!e.persisted) return;
-    donusYazisi();
+    kok.classList.remove('gecis-git'); donusYazisi();
     setTimeout(function () { gecisKapat(); etiketEl.textContent = 'AÇILIYOR'; }, 650);
   });
   // Hedef sayfaların ağır/engelleyici dosyaları boştayken önbelleğe alınır. Yeni sayfa açılırken eski sayfa
