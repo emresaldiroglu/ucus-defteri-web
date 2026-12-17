@@ -47,7 +47,9 @@ a { text-decoration: none; color: inherit; }
 .konum.yukleniyor svg { animation: don .9s linear infinite; }
 .serit { margin: clamp(8px, 1.6dvh, 14px) auto 0; display: flex; flex-direction: column; padding: 9px 6px; border-radius: 18px; background: var(--cam); border: 1px solid var(--cam-cizgi); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 .satir { display: flex; align-items: center; }
-.ayAci { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 7px; padding-top: 6px; border-top: 1px solid var(--cam-cizgi); font: 500 9px ui-monospace, "JetBrains Mono", Menlo, monospace; letter-spacing: .06em; color: var(--alt-etiket); white-space: nowrap; }
+.ayAci { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 10px; margin-top: 6px; padding-top: 5px; border-top: 1px solid var(--cam-cizgi); font: 500 9px ui-monospace, "JetBrains Mono", Menlo, monospace; letter-spacing: .06em; color: var(--alt-etiket); white-space: nowrap; }
+.ayGraf { display: block; width: 100%; height: auto; margin-top: 4px; overflow: visible; }
+.ayGraf text { font: 500 8px ui-monospace, "JetBrains Mono", Menlo, monospace; fill: var(--alt-etiket); }
 .ayAci b { font-weight: 600; color: var(--saat); letter-spacing: .02em; }
 .ayAci i { width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: .5; }
 .yatayAyrac { height: 1px; margin: 8px 10px; background: var(--cam-cizgi); }
@@ -86,6 +88,8 @@ a { text-decoration: none; color: inherit; }
   .kart .ikon { width: 38px; height: 38px; border-radius: 12px; } .kart .ikon svg { width: 22px; height: 22px; }
   .kart h3 { font-size: 19px; } .kart p { font-size: 12px; margin-top: 2px; }
 }
+@media (max-height: 900px) { .ayAci > span, .ayAci > i { display: none; } .ayAci { margin-top: 4px; padding-top: 3px; } }
+@media (max-height: 790px) { .ayAci > span, .ayAci > i { display: inline; } .ayAci { margin-top: 6px; padding-top: 5px; } .ayGraf { display: none; } }
 @media (max-height: 700px) { .kart .dekor { display: none; } }
 @media (max-height: 620px) { .logbook p, .kart p { display: none; } .kart { min-height: 96px; } }
 .gecis { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; opacity: 0; pointer-events: none; transition: opacity .22s ease; --hedef: #ffc857; padding: 0 24px; text-align: center; }
@@ -185,6 +189,7 @@ a.secildi { transform: scale(1.02) !important; }
         <div class="oge"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--ay-cizgi)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="5"/><path d="M12 3v3M4 21h16"/></svg><div><small>AY TRANSİT</small><span id="ayTransit">--:--</span></div></div>
       </div>
       <div class="ayAci" id="ayAci" aria-label="Ayın yüksekliği ve yönü"><span>YÜKSEKLİK <b id="ayYuk">--°</b></span><i></i><span>AZİMUT <b id="ayAz">--°</b></span></div>
+      <svg class="ayGraf" id="ayGraf" viewBox="0 0 320 58" role="img" aria-label="Ayın gün boyunca saatlere göre yüksekliği"></svg>
     </div>
   </div>
 
@@ -375,6 +380,29 @@ a.secildi { transform: scale(1.02) !important; }
     return { alt: a, az: (az / r + 360) % 360 };
   }
   function yonKisa(az) { return ['K', 'KD', 'D', 'GD', 'G', 'GB', 'B', 'KB'][Math.round(az / 45) % 8]; }
+  // Bugünün (yerel gün) saatlere göre ay yüksekliği grafiği
+  function ayGrafikCiz(simdi, lat, lon) {
+    var g0 = new Date(simdi.getFullYear(), simdi.getMonth(), simdi.getDate()).getTime(), n = 96, v = [], mx = 0, i, a;
+    for (i = 0; i <= n; i++) { a = ayAcisi(new Date(g0 + i * 900000), lat, lon).alt; v.push(a); if (a > mx) mx = a; }
+    var kompakt = window.innerHeight < 900;
+    var adim = mx > 40 ? 20 : 10, ust = Math.max(2 * adim, Math.ceil(mx / adim) * adim);
+    if (kompakt) { ust = Math.max(20, Math.ceil(mx / 10) * 10); adim = ust % 20 ? ust : ust / 2; } // az yer: yalnız 0, orta ve üst çizgi
+    var vh = window.innerHeight, VB = vh >= 900 ? 58 : vh >= 820 ? 44 : 34, B = VB - 14, T = 4, L = 24, R = 312, W = R - L, H = B - T;
+    document.getElementById('ayGraf').setAttribute('viewBox', '0 0 320 ' + VB);
+    var X = function (h) { return L + W * h / 24; }, Y = function (d) { return B - H * Math.max(0, Math.min(ust, d)) / ust; };
+    var o = '', d;
+    for (d = 0; d <= ust; d += adim) o += '<line x1="' + L + '" x2="' + R + '" y1="' + Y(d).toFixed(1) + '" y2="' + Y(d).toFixed(1) + '" stroke="var(--cam-cizgi)" stroke-width="' + (d ? .6 : 1) + '"' + (d ? ' stroke-dasharray="2 3"' : '') + '/><text x="' + (L - 5) + '" y="' + (Y(d) + 2.8).toFixed(1) + '" text-anchor="end">' + d + '°</text>';
+    for (i = 0; i <= 24; i += 6) o += '<text x="' + X(i).toFixed(1) + '" y="' + (B + 12) + '" text-anchor="' + (i === 0 ? 'start' : i === 24 ? 'end' : 'middle') + '">' + ('0' + i).slice(-2) + '</text>';
+    var pts = '', nokta = '';
+    for (i = 0; i <= n; i++) pts += X(i / 4).toFixed(1) + ',' + Y(v[i]).toFixed(1) + ' ';
+    o += '<polygon points="' + X(0).toFixed(1) + ',' + B + ' ' + pts + X(24).toFixed(1) + ',' + B + '" fill="var(--ay-cizgi)" opacity=".16"/>';
+    o += '<polyline points="' + pts + '" fill="none" stroke="var(--ay-cizgi)" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>';
+    for (i = 0; i <= 24; i++) if (v[i * 4] > 0) nokta += '<circle cx="' + X(i).toFixed(1) + '" cy="' + Y(v[i * 4]).toFixed(1) + '" r="1.5" fill="var(--ay-cizgi)"/>';
+    o += nokta;
+    var hs = (simdi.getTime() - g0) / 3600000, cy = Y(ayAcisi(simdi, lat, lon).alt);
+    o += '<line x1="' + X(hs).toFixed(1) + '" x2="' + X(hs).toFixed(1) + '" y1="' + T + '" y2="' + B + '" stroke="#ffc857" stroke-width=".8" opacity=".7"/><circle cx="' + X(hs).toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="3.2" fill="#ffc857" stroke="var(--saat)" stroke-width=".8"/>';
+    document.getElementById('ayGraf').innerHTML = o;
+  }
   function ayCiz(d) {
     var f = d.oran, rx = 9 * Math.abs(1 - 2 * f), yol = '';
     if (f > 0.02) {
@@ -421,6 +449,7 @@ a.secildi { transform: scale(1.02) !important; }
     document.getElementById('ayYuzde').textContent = '%' + Math.round(ay.oran * 100);
     ayCiz(ay);
     var aa = ayAcisi(simdi, konum.lat, konum.lon);
+    ayGrafikCiz(simdi, konum.lat, konum.lon);
     document.getElementById('ayYuk').textContent = (aa.alt >= 0 ? '+' : '−') + Math.abs(aa.alt).toFixed(1).replace('.', ',') + '°';
     document.getElementById('ayAz').textContent = aa.az.toFixed(1).replace('.', ',') + '° ' + yonKisa(aa.az);
     var gece0 = new Date(simdi.getFullYear(), simdi.getMonth(), simdi.getDate()).getTime();
