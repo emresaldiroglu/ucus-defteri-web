@@ -47,6 +47,9 @@ a { text-decoration: none; color: inherit; }
 .konum.yukleniyor svg { animation: don .9s linear infinite; }
 .serit { margin: clamp(8px, 1.6dvh, 14px) auto 0; display: flex; flex-direction: column; padding: 9px 6px; border-radius: 18px; background: var(--cam); border: 1px solid var(--cam-cizgi); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
 .satir { display: flex; align-items: center; }
+.ayAci { display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 7px; padding-top: 6px; border-top: 1px solid var(--cam-cizgi); font: 500 9px ui-monospace, "JetBrains Mono", Menlo, monospace; letter-spacing: .06em; color: var(--alt-etiket); white-space: nowrap; }
+.ayAci b { font-weight: 600; color: var(--saat); letter-spacing: .02em; }
+.ayAci i { width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: .5; }
 .yatayAyrac { height: 1px; margin: 8px 10px; background: var(--cam-cizgi); }
 .oge { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; justify-content: center; }
 .oge small { display: block; font-family: ui-monospace, "JetBrains Mono", Menlo, monospace; font-weight: 500; font-size: 9px; letter-spacing: .06em; color: var(--alt-etiket); }
@@ -181,6 +184,7 @@ a.secildi { transform: scale(1.02) !important; }
         <div class="ayrac"></div>
         <div class="oge"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--ay-cizgi)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="5"/><path d="M12 3v3M4 21h16"/></svg><div><small>AY TRANSİT</small><span id="ayTransit">--:--</span></div></div>
       </div>
+      <div class="ayAci" id="ayAci" aria-label="Ayın yüksekliği ve yönü"><span>YÜKSEKLİK <b id="ayYuk">--°</b></span><i></i><span>AZİMUT <b id="ayAz">--°</b></span></div>
     </div>
   </div>
 
@@ -351,6 +355,26 @@ a.secildi { transform: scale(1.02) !important; }
     }
     return null;
   }
+  // Ayın bulunduğun yerdeki yüksekliği ve azimutu (kuzeyden saat yönünde); paralaks ve kırılma düzeltmeli
+  function ayAcisi(t, lat, lon) {
+    var k = ayKonumu(t), r = k.r, T = k.T;
+    var om = 125.04452 - 1934.136261 * T;
+    var dpsi = (-17.2 * Math.sin(om * r) - 1.32 * Math.sin(2 * (280.4665 + 36000.7698 * T) * r)) / 3600;
+    var eps = 23.439291 - 0.0130042 * T + (9.2 * Math.cos(om * r)) / 3600;
+    var lam = (k.ayBoylam + dpsi) * r, bet = k.ayEnlem * r, e = eps * r;
+    var ra = Math.atan2(Math.sin(lam) * Math.cos(e) - Math.tan(bet) * Math.sin(e), Math.cos(lam));
+    var dec = Math.asin(Math.sin(bet) * Math.cos(e) + Math.cos(bet) * Math.sin(e) * Math.sin(lam));
+    var gmst = 280.46061837 + 360.98564736629 * k.d + 0.000387933 * T * T + dpsi * Math.cos(e);
+    var H = (gmst + lon) * r - ra, phi = lat * r;
+    var sinAlt = Math.sin(phi) * Math.sin(dec) + Math.cos(phi) * Math.cos(dec) * Math.cos(H);
+    var alt = Math.asin(sinAlt);
+    var az = Math.atan2(-Math.cos(dec) * Math.sin(H), Math.sin(dec) * Math.cos(phi) - Math.cos(dec) * Math.sin(phi) * Math.cos(H));
+    alt -= Math.asin(6378.14 / k.ayUzak) * Math.cos(alt); // paralaks
+    var a = alt / r;
+    if (a > -1) a += (1.02 / Math.tan((a + 10.3 / (a + 5.11)) * r)) / 60; // atmosferik kırılma (Bennett)
+    return { alt: a, az: (az / r + 360) % 360 };
+  }
+  function yonKisa(az) { return ['K', 'KD', 'D', 'GD', 'G', 'GB', 'B', 'KB'][Math.round(az / 45) % 8]; }
   function ayCiz(d) {
     var f = d.oran, rx = 9 * Math.abs(1 - 2 * f), yol = '';
     if (f > 0.02) {
@@ -396,6 +420,9 @@ a.secildi { transform: scale(1.02) !important; }
     var ay = ayDurumu(simdi);
     document.getElementById('ayYuzde').textContent = '%' + Math.round(ay.oran * 100);
     ayCiz(ay);
+    var aa = ayAcisi(simdi, konum.lat, konum.lon);
+    document.getElementById('ayYuk').textContent = (aa.alt >= 0 ? '+' : '−') + Math.abs(aa.alt).toFixed(1).replace('.', ',') + '°';
+    document.getElementById('ayAz').textContent = aa.az.toFixed(1).replace('.', ',') + '° ' + yonKisa(aa.az);
     var gece0 = new Date(simdi.getFullYear(), simdi.getMonth(), simdi.getDate()).getTime();
     var tr = ayTransit(gece0, konum.lon);
     document.getElementById('ayTransit').textContent = tr ? ss(tr) + (tr.getTime() >= gece0 + 86400000 ? ' +1' : '') : '--:--';
