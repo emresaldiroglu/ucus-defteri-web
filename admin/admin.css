@@ -172,3 +172,6 @@ input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px
 .rozet.kirmizi { background: #fdecea; color: #a32020; border: 1px solid #f5b5ae; }
 .not-alt { margin-top: 8px; }
 #yoneticiNotu { height: auto; min-height: 70px; }
+
+/* Yeni kayıt onayı */
+.onay-uyari { margin: 8px 0; padding: 8px 12px; border-radius: 8px; background: #fdf2e3; border: 1px solid #f0cf9a; color: #8a5200; font-size: 14px; font-weight: 600; }

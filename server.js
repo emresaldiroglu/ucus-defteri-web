@@ -79,7 +79,7 @@ async function oturumGerekli(req, res, next) {
     }
     // Hesap silinmişse eski çerez artık işlem yapamaz
     try {
-        const kayit = await User.findOne({ email: oturum.email }, 'askida').lean();
+        const kayit = await User.findOne({ email: oturum.email }, 'askida onayBekliyor').lean();
         if (!kayit) {
             oturumCerezSil(req, res);
             return res.status(401).json({ success: false, message: "Hesap bulunamadı, lütfen tekrar giriş yapın." });
@@ -87,6 +87,10 @@ async function oturumGerekli(req, res, next) {
         if (kayit.askida) {
             oturumCerezSil(req, res);
             return res.status(401).json({ success: false, message: "Hesabınız askıya alınmış. Yöneticiyle iletişime geçin." });
+        }
+        if (kayit.onayBekliyor) {
+            oturumCerezSil(req, res);
+            return res.status(401).json({ success: false, message: "Hesabınız yönetici onayı bekliyor." });
         }
     } catch (e) {
         console.error(e);
@@ -182,6 +186,8 @@ const UserSchema = new mongoose.Schema({
     gorulenSurum: { type: Number, default: 0 },
     // Yönetici alanları: hesap askıya alma, son giriş zamanı, yönetici notu (kullanıcıya gösterilmez)
     askida: { type: Boolean, default: false },
+    // Yeni kayıtlar yönetici onayına kadar giriş yapamaz. Alan olmayan (eski) hesaplar onaylı sayılır.
+    onayBekliyor: { type: Boolean, default: false },
     sonGiris: Date,
     yoneticiNotu: String,
     // Kişisel bilgiler (hepsi isteğe bağlı; yalnızca kullanıcının kendisi görür/değiştirir)
@@ -1367,6 +1373,11 @@ const loginHandler = async (req, res) => {
             oturumCerezSil(req, res);
             return girisSayfasinaDon(res, 'hata', 'askida', 'login');
         }
+        if (user.onayBekliyor) {
+            // Şifre doğru: kullanıcıya hesabının onay beklediği söylenir (şifresi yanlış olana hesabın varlığı belli edilmez)
+            oturumCerezSil(req, res);
+            return girisSayfasinaDon(res, 'hata', 'onay-bekliyor', 'login');
+        }
         if (!cerezle) girisSiniriHesap.temizle(hesapAnahtar);
         // Son giriş zamanı: şifreyle girişte her seferinde, çerezle açılışta en fazla saatte bir yazılır
         try {
@@ -1419,10 +1430,12 @@ app.post('/register', async (req, res) => {
         const salt = await bcrypt.genSalt(10);
         const hashedPassword = await bcrypt.hash(password, salt);
 
-        const newUser = new User({ email, password: hashedPassword, gorulenSurum: YENILIK_SURUMU });
+        // Yönetici hesapları kilitli kalmasın diye onaysız açılır; diğer herkes yönetici onayını bekler
+        const onayGerek = !adminMi(email);
+        const newUser = new User({ email, password: hashedPassword, gorulenSurum: YENILIK_SURUMU, onayBekliyor: onayGerek });
         await newUser.save();
 
-        return girisSayfasinaDon(res, 'basari', 'kayit', 'login');
+        return girisSayfasinaDon(res, 'basari', onayGerek ? 'kayit-onay' : 'kayit', 'login');
     } catch (error) {
         console.error(error);
         return girisSayfasinaDon(res, 'hata', 'sunucu', 'register');
@@ -2237,7 +2250,7 @@ Object.keys(ADMIN_DOSYALARI).forEach(url => {
 // Tüm kullanıcılar için uçuş sayısı, toplam saat, dönem saati ve son uçuş tarihi
 async function kullaniciOzetleriniHesapla() {
     const [kullanicilar, ucuslar] = await Promise.all([
-        User.find({}, 'email profil.donemHedefSaat askida sonGiris').lean(),
+        User.find({}, 'email profil.donemHedefSaat askida onayBekliyor sonGiris').lean(),
         Flight.find({}, 'userEmail tarih sure').lean()
     ]);
     const donem = donemSiniri();
@@ -2253,6 +2266,7 @@ async function kullaniciOzetleriniHesapla() {
             hedefDakika: ((u.profil && u.profil.donemHedefSaat) || DONEM_HEDEF_SAAT) * 60,
             sonUcus: null,
             askida: u.askida === true,
+            onayBekliyor: u.onayBekliyor === true,
             sonGiris: u.sonGiris ? new Date(u.sonGiris).toISOString() : null
         });
     });
@@ -2276,6 +2290,7 @@ app.get('/api/admin/kullanicilar', adminApiGerekli, async (req, res) => {
         const otuzGun = gunOncesiTarih(30);
         const ozet = {
             kullaniciSayisi: liste.length,
+            onayBekleyen: liste.filter(u => u.onayBekliyor).length,
             buAyKayit: liste.filter(u => u.kayit && new Date(u.kayit) >= ayBasi).length,
             aktif30: liste.filter(u => u.sonUcus && u.sonUcus >= otuzGun).length,
             ucusSayisi: liste.reduce((t, u) => t + u.ucusSayisi, 0),
@@ -2293,7 +2308,7 @@ app.get('/api/admin/kullanici', adminApiGerekli, async (req, res) => {
     const email = epostaTemizle(req.query && req.query.email);
     if (!email) return res.json({ success: false, message: 'E-posta gerekli.' });
     try {
-        const user = await User.findOne({ email }, 'email profil.donemHedefSaat askida sonGiris yoneticiNotu').lean();
+        const user = await User.findOne({ email }, 'email profil.donemHedefSaat askida onayBekliyor sonGiris yoneticiNotu').lean();
         if (!user) return res.json({ success: false, message: 'Kullanıcı bulunamadı.' });
 
         const ucuslar = await Flight.find({ userEmail: emailFiltresi(email) })
@@ -2308,6 +2323,7 @@ app.get('/api/admin/kullanici', adminApiGerekli, async (req, res) => {
                 email: user.email,
                 kayit: user._id && user._id.getTimestamp ? user._id.getTimestamp().toISOString() : null,
                 askida: user.askida === true,
+                onayBekliyor: user.onayBekliyor === true,
                 sonGiris: user.sonGiris ? new Date(user.sonGiris).toISOString() : null,
                 not: user.yoneticiNotu || ''
             },
@@ -2342,6 +2358,23 @@ app.post('/api/admin/askiya-al', adminApiGerekli, async (req, res) => {
         await User.updateOne({ email }, { $set: { askida } });
         await logYaz(req.adminEmail, askida ? 'Hesap askıya alındı' : 'Askı kaldırıldı', email, '');
         res.json({ success: true, askida });
+    } catch (e) {
+        console.error(e);
+        res.json({ success: false, message: 'İşlem yapılamadı.' });
+    }
+});
+
+// Yeni kaydı onaylar (giriş izni verir). Reddetmek için hesap silinir.
+app.post('/api/admin/onayla', adminApiGerekli, async (req, res) => {
+    const email = epostaTemizle(req.body && req.body.email);
+    if (!email) return res.json({ success: false, message: 'E-posta gerekli.' });
+    try {
+        const user = await User.findOne({ email }, 'email onayBekliyor').lean();
+        if (!user) return res.json({ success: false, message: 'Kullanıcı bulunamadı.' });
+        if (!user.onayBekliyor) return res.json({ success: true, onayBekliyor: false });
+        await User.updateOne({ email }, { $set: { onayBekliyor: false } });
+        await logYaz(req.adminEmail, 'Kayıt onaylandı', email, '');
+        res.json({ success: true, onayBekliyor: false });
     } catch (e) {
         console.error(e);
         res.json({ success: false, message: 'İşlem yapılamadı.' });

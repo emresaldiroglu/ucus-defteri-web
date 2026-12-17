@@ -185,6 +185,7 @@
         kap.textContent = '';
         kap.appendChild(ozetKarti('Kullanıcı', String(o.kullaniciSayisi)));
         kap.appendChild(ozetKarti('Bu ay yeni kayıt', String(o.buAyKayit)));
+        if (o.onayBekleyen > 0) kap.appendChild(ozetKarti('Onay bekleyen', String(o.onayBekleyen)));
         kap.appendChild(ozetKarti('Aktif (30 gün)', String(o.aktif30), 'uçuş girenler'));
         kap.appendChild(ozetKarti('Toplam uçuş', String(o.ucusSayisi)));
         kap.appendChild(ozetKarti('Toplam saat', dk(o.toplamDakika)));
@@ -204,6 +205,7 @@
             if (f === 'pasif') return u.ucusSayisi > 0 && u.sonUcus < otuz;
             if (f === 'hic') return u.ucusSayisi === 0;
             if (f === 'askida') return u.askida === true;
+            if (f === 'onay') return u.onayBekliyor === true;
             if (f === 'girmeyen') return !u.sonGiris || u.sonGiris.slice(0, 10) < otuz;
             return true;
         });
@@ -229,6 +231,7 @@
         tr.dataset.email = u.email;
 
         var eposta = hucre(tr, 'c-eposta', '', u.email, true);
+        if (u.onayBekliyor) eposta.appendChild(eleman('span', 'rozet turuncu', 'Onay bekliyor'));
         if (u.askida) eposta.appendChild(eleman('span', 'rozet kirmizi', 'Askıda'));
         if (u.ucusSayisi === 0) eposta.appendChild(eleman('span', 'rozet gri', 'Uçuş yok'));
         else if (u.sonUcus < tarihOnce(30)) eposta.appendChild(eleman('span', 'rozet turuncu', 'Pasif'));
@@ -323,8 +326,10 @@
         ust.appendChild(geri);
         ust.appendChild(eleman('h2', null, u.email));
         ust.appendChild(eleman('div', 'kayit', 'Kayıt: ' + (u.kayit ? trZaman(u.kayit) : '-') + '  ·  Son giriş: ' + (u.sonGiris ? trZaman(u.sonGiris) : 'kayıt yok')));
+        if (u.onayBekliyor) ust.appendChild(eleman('div', 'onay-uyari', 'Bu kayıt onay bekliyor: kullanıcı onaylanana kadar giriş yapamaz.'));
         if (u.askida) ust.appendChild(eleman('div', 'askida-uyari', 'Bu hesap askıda: kullanıcı giriş yapamaz. Verileri duruyor.'));
         var bg = eleman('div', 'buton-grubu');
+        if (u.onayBekliyor) bg.appendChild(dugme('✅ Kaydı onayla', 'btn btn-tamam', 'kayit-onayla'));
         bg.appendChild(dugme('🚁 Uçuş ekle', 'btn btn-tamam', 'ucus-ekle'));
         bg.appendChild(dugme('🔑 Şifre sıfırla', 'btn btn-mavi', 'sifre-sifirla'));
         bg.appendChild(dugme(u.askida ? 'Askıyı kaldır' : 'Hesabı askıya al', 'btn btn-ikincil', 'hesap-askiya-al'));
@@ -532,6 +537,16 @@
 
     /* ---------- ŞİFRE SIFIRLAMA ve HESAP SİLME ---------- */
 
+    async function kayitOnayla() {
+        var u = durum.detay.kullanici;
+        var ok = await onayIste('Kaydı onayla', u.email + ' artık giriş yapabilecek.', 'Onayla');
+        if (!ok) return;
+        var r = await api('/api/admin/onayla', 'POST', { email: u.email });
+        if (r.oturumYok) return;
+        if (r.success) { bildir('Kayıt onaylandı.', 'basari'); await detayYenile(); }
+        else bildir(r.message || 'İşlem yapılamadı.', 'hata');
+    }
+
     async function hesapAskiyaAl() {
         var u = durum.detay.kullanici;
         var yeni = !u.askida;
@@ -708,6 +723,7 @@
             case 'tarih-temizle': tarihTemizle(d.alan); break;
             case 'sifre-sifirla': sifreSifirla(); break;
             case 'hesap-askiya-al': hesapAskiyaAl(); break;
+            case 'kayit-onayla': kayitOnayla(); break;
             case 'not-kaydet': notKaydet(h); break;
             case 'sifre-kopyala': sifreKopyala(); break;
             case 'kullanici-sil': kullaniciSilAc(); break;
