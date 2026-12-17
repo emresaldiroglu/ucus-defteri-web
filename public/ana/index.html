@@ -49,6 +49,7 @@ a { text-decoration: none; color: inherit; }
 .satir { display: flex; align-items: center; }
 .ayAci { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 10px; margin-top: 6px; padding-top: 5px; border-top: 1px solid var(--cam-cizgi); font: 500 9px ui-monospace, "JetBrains Mono", Menlo, monospace; letter-spacing: .06em; color: var(--alt-etiket); white-space: nowrap; }
 .ayGraf { display: block; width: 100%; height: auto; margin-top: 4px; overflow: visible; }
+.ayGraf text.sa { font-size: 6.5px; letter-spacing: -.02em; }
 .ayGraf text { font: 500 8px ui-monospace, "JetBrains Mono", Menlo, monospace; fill: var(--alt-etiket); }
 .ayAci b { font-weight: 600; color: var(--saat); letter-spacing: .02em; }
 .ayAci i { width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: .5; }
@@ -392,25 +393,36 @@ a.secildi { transform: scale(1.02) !important; }
   function ayGrafikCiz(simdi, lat, lon) {
     var pen = gecePenceresi(simdi, lat, lon), t0 = pen[0], t1 = pen[1], n = Math.round((t1 - t0) / 900000), v = [], mx = 0, i, a;
     for (i = 0; i <= n; i++) { a = ayAcisi(new Date(t0 + (t1 - t0) * i / n), lat, lon).alt; v.push(a); if (a > mx) mx = a; }
-    var kompakt = window.innerHeight < 900;
-    var adim = mx > 40 ? 20 : 10, ust = Math.max(2 * adim, Math.ceil(mx / adim) * adim);
-    if (kompakt) { ust = Math.max(20, Math.ceil(mx / 10) * 10); adim = ust % 20 ? ust : ust / 2; } // az yer: yalnız 0, orta ve üst çizgi
+    var kompakt = window.innerHeight < 900, KRM = 30; // 30° üstü kırmızı vurgulanır
+    var ust = Math.max(KRM, Math.ceil(mx / 10) * 10);
     var vh = window.innerHeight, VB = vh >= 900 ? 58 : vh >= 820 ? 44 : 34, B = VB - 14, T = 4, L = 24, R = 312, W = R - L, H = B - T;
     document.getElementById('ayGraf').setAttribute('viewBox', '0 0 320 ' + VB);
     var X = function (ms) { return L + W * (ms - t0) / (t1 - t0); }, Y = function (d) { return B - H * Math.max(0, Math.min(ust, d)) / ust; };
-    var o = '', d;
-    for (d = 0; d <= ust; d += adim) o += '<line x1="' + L + '" x2="' + R + '" y1="' + Y(d).toFixed(1) + '" y2="' + Y(d).toFixed(1) + '" stroke="var(--cam-cizgi)" stroke-width="' + (d ? .6 : 1) + '"' + (d ? ' stroke-dasharray="2 3"' : '') + '/><text x="' + (L - 5) + '" y="' + (Y(d) + 2.8).toFixed(1) + '" text-anchor="end">' + d + '°</text>';
+    var o = '', d, yk = Y(KRM).toFixed(1);
+    o += '<defs><clipPath id="ayUst"><rect x="0" y="0" width="320" height="' + yk + '"/></clipPath></defs>';
+    for (d = 0; d <= ust; d += (kompakt ? 10 : 10)) {
+      var ana = d % 30 === 0, yy = Y(d).toFixed(1);
+      if (!ana && kompakt) continue;
+      o += '<line x1="' + L + '" x2="' + R + '" y1="' + yy + '" y2="' + yy + '" stroke="' + (d === KRM ? '#ff6b6b' : 'var(--cam-cizgi)') + '" stroke-width="' + (d === 0 ? 1 : ana ? .7 : .4) + '"' + (d ? ' stroke-dasharray="2 3"' : '') + (d === KRM ? ' opacity=".8"' : '') + '/>';
+      if (ana) o += '<text x="' + (L - 5) + '" y="' + (Number(yy) + 2.8).toFixed(1) + '" text-anchor="end">' + d + '°</text>';
+    }
     var pts = '', nokta = '', h = new Date(t0); h.setMinutes(0, 0, 0);
-    for (var ms = h.getTime(); ms <= t1; ms += 3600000) {
+    for (var ms = h.getTime(); ms <= t1; ms += 900000) {
       if (ms < t0) continue;
-      var sa = new Date(ms).getHours(), xx = X(ms).toFixed(1), ia = Math.round((ms - t0) / (t1 - t0) * n), va = v[Math.min(n, ia)];
-      if (sa % 2 === 0) o += '<line x1="' + xx + '" x2="' + xx + '" y1="' + B + '" y2="' + (B + 2.5) + '" stroke="var(--alt-etiket)" stroke-width=".6"/><text x="' + xx + '" y="' + (B + 11) + '" text-anchor="middle">' + ('0' + sa).slice(-2) + '</text>';
-      if (va > 0) nokta += '<circle cx="' + xx + '" cy="' + Y(va).toFixed(1) + '" r="1.5" fill="var(--ay-cizgi)"/>';
+      var tam = new Date(ms).getMinutes() === 0, xx = X(ms).toFixed(1), ia = Math.round((ms - t0) / (t1 - t0) * n), va = v[Math.min(n, ia)];
+      o += '<line x1="' + xx + '" x2="' + xx + '" y1="' + B + '" y2="' + (B + (tam ? 2.8 : 1.5)) + '" stroke="var(--alt-etiket)" stroke-width="' + (tam ? .6 : .4) + '"/>';
+      if (tam) {
+        o += '<text class="sa" x="' + xx + '" y="' + (B + 10.5) + '" text-anchor="middle">' + ('0' + new Date(ms).getHours()).slice(-2) + '</text>';
+        if (va > 0) nokta += '<circle cx="' + xx + '" cy="' + Y(va).toFixed(1) + '" r="1.4" fill="' + (va > KRM ? '#ff6b6b' : 'var(--ay-cizgi)') + '"/>';
+      }
     }
     for (i = 0; i <= n; i++) pts += X(t0 + (t1 - t0) * i / n).toFixed(1) + ',' + Y(v[i]).toFixed(1) + ' ';
-    o += '<polygon points="' + L + ',' + B + ' ' + pts + R + ',' + B + '" fill="var(--ay-cizgi)" opacity=".16"/>';
-    o += '<polyline points="' + pts + '" fill="none" stroke="var(--ay-cizgi)" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>' + nokta;
-    var simdiMs = Math.max(t0, Math.min(t1, simdi.getTime())), sx = X(simdiMs).toFixed(1);
+    var alan = L + ',' + B + ' ' + pts + R + ',' + B;
+    o += '<polygon points="' + alan + '" fill="var(--ay-cizgi)" opacity=".16"/>';
+    o += '<polygon points="' + alan + '" fill="#ff5a5a" opacity=".26" clip-path="url(#ayUst)"/>';
+    o += '<polyline points="' + pts + '" fill="none" stroke="var(--ay-cizgi)" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>';
+    o += '<polyline points="' + pts + '" fill="none" stroke="#ff6b6b" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" clip-path="url(#ayUst)"/>' + nokta;
+    var sx = X(simdi.getTime()).toFixed(1);
     if (simdi.getTime() >= t0 && simdi.getTime() <= t1) o += '<line x1="' + sx + '" x2="' + sx + '" y1="' + T + '" y2="' + B + '" stroke="#ffc857" stroke-width=".8" opacity=".7"/><circle cx="' + sx + '" cy="' + Y(ayAcisi(simdi, lat, lon).alt).toFixed(1) + '" r="3.2" fill="#ffc857" stroke="var(--saat)" stroke-width=".8"/>';
     document.getElementById('ayGraf').innerHTML = o;
   }
