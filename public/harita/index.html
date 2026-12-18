@@ -1970,9 +1970,11 @@ function frekansSayfasi(h) {
     });
     kap.append(g);
   } else {
-    kap.append(el('div', { className: 'pp-frek-not', textContent: 'Bu havaalanı için frekans verisi yok.' }));
+    kap.append(el('div', { className: 'pp-frek-not', textContent: 'Bu havaalanı için frekans verisi yok; AIP AD 2.18’e bakın.' }));
   }
-  kap.append(el('div', { className: 'pp-frek-not', textContent: 'Topluluk verisi (OurAirports); resmî değildir, eksik ya da eski olabilir. Uçuştan önce güncel AIP AD 2 ile doğrulayın.' }));
+  const kaynak = h.fs === 'a' ? 'Kaynak: AIP Türkiye AD 2.18 (DHMİ). Sayfa tarihi eski olabilir; değerler otomatik okunmuştur, hata içerebilir.'
+    : h.fs === 'o' ? 'Kaynak: topluluk verisi (OurAirports); resmî değildir, eksik ya da eski olabilir.' : 'Bu havaalanı için frekans okunamadı.';
+  kap.append(el('div', { className: 'pp-frek-not', textContent: kaynak + ' Uçuştan önce güncel AIP AD 2 ile doğrulayın.' }));
   return kap;
 }
 function haSekmeliPopup(h, kap, popupGetir) {
