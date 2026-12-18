@@ -1246,10 +1246,23 @@ const KATMAN_RENK = {
   'Topoğrafik': 'linear-gradient(135deg,#d7e4b6,#c8a77a)', 'Arazi (Esri)': 'linear-gradient(135deg,#e5dcc3,#b7cfa0)',
   'Karanlık': 'linear-gradient(135deg,#1b2230,#2d3648)'
 };
+// Anahtar gerekmeyen katmanlar yukarıda; MapTiler (daha yeni uydu) yalnızca sunucuda MAPTILER_KEY tanımlıysa eklenir
 let aktifKatman = 'Harita';
 const kayitliKatman = depoOku('harita.katman');
 if (kayitliKatman && katmanlar[kayitliKatman]) aktifKatman = kayitliKatman;
 katmanlar[aktifKatman].addTo(map);
+(async function mapTilerEkle() {
+  try {
+    const r = await fetch('/api/harita-ayar', { cache: 'no-store' });
+    const j = await r.json();
+    if (!j || !j.maptilerKey) return;
+    const ad = 'Uydu (MapTiler)';
+    katmanlar[ad] = karo('https://api.maptiler.com/maps/satellite/256/{z}/{x}/{y}.jpg?key=' + encodeURIComponent(j.maptilerKey), { maxNativeZoom: 20, attribution: '© MapTiler © OpenStreetMap contributors' });
+    KATMAN_RENK[ad] = 'linear-gradient(135deg,#1d4630,#8d7c4f)';
+    if (depoOku('harita.katman') === ad) katmanSec(ad);
+    else if ($('katmanKart') && !$('katmanKart').hidden) katmanIzgarasiCiz();
+  } catch (e) { /* anahtar yoksa ya da ağ yoksa diğer katmanlar çalışır */ }
+})();
 function katmanSec(ad) {
   if (!katmanlar[ad] || ad === aktifKatman) return;
   map.removeLayer(katmanlar[aktifKatman]);

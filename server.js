@@ -1980,6 +1980,13 @@ async function haritaCtrYanit(res, email) {
     res.json({ success: true, ctr });
 }
 
+// Harita ayarları: MapTiler anahtarı (Render ortam değişkeni MAPTILER_KEY). Anahtar tarayıcıya gider; MapTiler panelinde
+// "izinli adresler" ile yalnızca bu siteyle sınırlanmalıdır.
+app.get('/api/harita-ayar', oturumGerekli, (req, res) => {
+    res.set('Cache-Control', 'no-store');
+    res.json({ success: true, maptilerKey: process.env.MAPTILER_KEY || '' });
+});
+
 app.get('/api/harita-ctr', oturumGerekli, async (req, res) => {
     try { await haritaCtrYanit(res, req.oturumEmail); }
     catch (e) { res.json({ success: false, message: 'CTR bilgileri alınamadı.' }); }
