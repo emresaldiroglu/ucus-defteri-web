@@ -1234,6 +1234,8 @@ const katmanlar = {
     karo(ESRI + 'World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 19, attribution: 'Esri, Maxar, Earthstar Geographics' }),
     karo(ESRI + 'Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 19, attribution: 'Esri' })
   ]),
+  'Uydu (Clarity)': karo('https://clarity.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 19, attribution: 'Esri Clarity, Maxar, Earthstar Geographics' }),
+  'Sentinel-2 (2024)': karo('https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2024_3857/default/g/{z}/{y}/{x}.jpg', { maxNativeZoom: 15, attribution: 'Sentinel-2 cloudless 2024 by EOX – Contains modified Copernicus Sentinel data 2024' }),
   'Topoğrafik': karo('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', { subdomains: 'abc', maxNativeZoom: 17, attribution: '© OpenStreetMap, SRTM | © OpenTopoMap' }),
   'Arazi (Esri)': karo(ESRI + 'World_Topo_Map/MapServer/tile/{z}/{y}/{x}', { maxNativeZoom: 19, attribution: 'Esri, HERE, Garmin, USGS' }),
   'Karanlık': karo('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { subdomains: 'abcd', maxNativeZoom: 20, attribution: '© OpenStreetMap, © CARTO' })
@@ -1241,6 +1243,7 @@ const katmanlar = {
 const KATMAN_RENK = {
   'Harita': 'linear-gradient(135deg,#f2efe9,#c8dbb0)', 'Sokak (açık)': 'linear-gradient(135deg,#f6f4ef,#d5e3ea)',
   'Uydu': 'linear-gradient(135deg,#2f4a2e,#6b5d3e)', 'Uydu + yer adları': 'linear-gradient(135deg,#2f4a2e,#6b5d3e)',
+  'Uydu (Clarity)': 'linear-gradient(135deg,#27493a,#8a7a52)', 'Sentinel-2 (2024)': 'linear-gradient(135deg,#1f4b3f,#7d8f5a)',
   'Topoğrafik': 'linear-gradient(135deg,#d7e4b6,#c8a77a)', 'Arazi (Esri)': 'linear-gradient(135deg,#e5dcc3,#b7cfa0)',
   'Karanlık': 'linear-gradient(135deg,#1b2230,#2d3648)'
 };
