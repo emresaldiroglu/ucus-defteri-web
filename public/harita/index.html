@@ -462,6 +462,14 @@
   .pp-kod { display: flex; gap: 8px; }
   .pp-et { flex: none; min-width: 52px; font-weight: 800; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; padding-top: 1px; }
   .pp-de { min-width: 0; }
+  .pp-sek { display: flex; gap: 4px; margin: 8px 0 2px; padding: 3px; border-radius: 10px; background: color-mix(in srgb, var(--yazi) 8%, transparent); }
+  .pp-sek button { flex: 1; border: 0; border-radius: 8px; padding: 6px 4px; font: 700 12px/1 var(--mono); letter-spacing: .04em; color: var(--yazi-soluk); background: transparent; cursor: pointer; }
+  .pp-sek button[aria-selected="true"] { color: var(--yazi); background: var(--cam); box-shadow: 0 1px 3px rgba(0,0,0,.25); }
+  .pp-frek { display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; margin-top: 8px; font: 12px/1.35 var(--mono); }
+  .pp-frek .fq-t { font-weight: 800; font-size: 10.5px; letter-spacing: .08em; padding-top: 2px; color: var(--yazi-soluk); }
+  .pp-frek .fq-m { font-weight: 700; color: var(--altin); cursor: pointer; font-size: 14px; }
+  .pp-frek .fq-m small { font-weight: 500; font-size: 10.5px; color: var(--yazi-soluk); margin-left: 6px; }
+  .pp-frek-not { margin-top: 8px; font-size: 11px; line-height: 1.4; color: var(--yazi-soluk); }
   .pp-pist { cursor: default; overflow-wrap: normal; }
   .pp-pist .pp-de { white-space: nowrap; }
   .pp-mgrs .pp-de { color: var(--altin); font-weight: 700; }
@@ -1948,6 +1956,42 @@ function pistSatiri(h) {
   if (190 / (0.6 * metin.length) < 8) d.lastChild.style.whiteSpace = 'normal';   // çok pistli büyük havaalanı: en küçük yazıda bile sığmıyorsa iki satır
   return d;
 }
+// Havaalanı penceresi iki sayfalı: "Bilgi" (mevcut içerik) ve "Frekans"
+const FRK_AD = { TWR: 'KULE', GND: 'YER', APP: 'YAKLAŞMA', DEP: 'KALKIŞ', ATIS: 'ATIS', CLD: 'CLEARANCE', RMP: 'RAMPA' };
+function frekansSayfasi(h) {
+  const kap = el('div', { className: 'pp-sayfa-frek' });
+  if (h.f && h.f.length) {
+    const g = el('div', { className: 'pp-frek' });
+    h.f.forEach(([tip, mhz, ac]) => {
+      const m = el('span', { className: 'fq-m', title: 'Kopyalamak için dokunun', textContent: mhz.toFixed(3) });
+      if (ac) m.append(el('small', { textContent: ac }));
+      m.addEventListener('click', () => kopyala(mhz.toFixed(3), FRK_AD[tip] || tip));
+      g.append(el('span', { className: 'fq-t', textContent: FRK_AD[tip] || tip }), m);
+    });
+    kap.append(g);
+  } else {
+    kap.append(el('div', { className: 'pp-frek-not', textContent: 'Bu havaalanı için frekans verisi yok.' }));
+  }
+  kap.append(el('div', { className: 'pp-frek-not', textContent: 'Topluluk verisi (OurAirports); resmî değildir, eksik ya da eski olabilir. Uçuştan önce güncel AIP AD 2 ile doğrulayın.' }));
+  return kap;
+}
+function haSekmeliPopup(h, kap, popupGetir) {
+  const baslik = kap.firstChild, bt = kap.querySelector('.pp-bt');
+  const bilgi = el('div', { className: 'pp-sayfa-bilgi' });
+  Array.from(kap.childNodes).forEach(n => { if (n !== baslik && n !== bt) bilgi.append(n); });
+  const frek = frekansSayfasi(h); frek.hidden = true;
+  const bBilgi = el('button', { type: 'button', role: 'tab', textContent: 'BİLGİ' }), bFrek = el('button', { type: 'button', role: 'tab', textContent: 'FREKANS' });
+  const sec = (f, guncelle) => {
+    bilgi.hidden = f; frek.hidden = !f;
+    bBilgi.setAttribute('aria-selected', String(!f)); bFrek.setAttribute('aria-selected', String(f));
+    if (guncelle) { const p = popupGetir(); if (p && p.isOpen()) p._updateLayout(), p._updatePosition(); }   // içerik yeniden kurulmadan yalnız boyut/konum güncellenir
+  };
+  bBilgi.addEventListener('click', () => sec(false, true)); bFrek.addEventListener('click', () => sec(true, true));
+  const sek = el('div', { className: 'pp-sek', role: 'tablist' }, bBilgi, bFrek);
+  kap.replaceChildren(baslik, sek, bilgi, frek, bt);
+  sec(false);
+  return kap;
+}
 function haCiz() {
   haKatmani.clearLayers();
   (haVeri || []).forEach(h => {
@@ -1957,9 +2001,10 @@ function haCiz() {
     m.bindPopup(() => {
       const tur = h.m ? 'Askeri' : (h.h ? 'Tarifeli sivil' : 'Sivil');
       const kod = h.i ? `${h.k} / ${h.i}` : h.k;
-      return popupGovde(`${kod} · ${h.a}`, [h.s, tur].filter(Boolean).join(' · '), h.y, h.x, [
+      const govde = popupGovde(`${kod} · ${h.a}`, [h.s, tur].filter(Boolean).join(' · '), h.y, h.x, [
         ['Rotaya ekle', () => { map.closePopup(); rotayaEkle(h.y, h.x, h.k); }, true]
       ], typeof h.e === 'number' ? h.e * 0.3048 : undefined, pistSatiri(h));
+      return haSekmeliPopup(h, govde, () => m.getPopup());
     });
     m.addTo(haKatmani);
   });
